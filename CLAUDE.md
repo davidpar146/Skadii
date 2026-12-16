@@ -9,7 +9,7 @@
 
 PWA (Progressive Web App) de un solo archivo para la operación de **SKADIICELL S.A.S.**
 (venta y servicio de equipos iPhone). Toda la aplicación vive en **`index.html`**
-(~12.200 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
+(~12.500 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
 
 - **Sin frameworks**: JavaScript vanilla. No hay React, Vue, ni bundlers.
 - **Sin compilación**: el archivo se sirve tal cual. No hay `npm build`, no hay `dist/`.
@@ -119,8 +119,17 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 - Los asesores ven Disponible y En mantenimiento. El modo administrador (permiso `administrador` + clave) ve costos y
   márgenes, agrega/edita equipos, carga el Excel, edita precios y coteja el conteo; se cierra al salir del módulo o tras
   5 minutos en segundo plano (`eqSalirAdmin`). Guardar equipo, precios, aplicar conteo y deshacer conteo van con `sinDobleToque`.
-- **Cargar Excel / Cotejar conteo** (`eqInterpretarExcel`): exige las columnas "IMEI" y "Equipo" (formato del Excel de
-  IMAX); el `.xlsx` se convierte en una hoja temporal de Drive para leerlo y se borra. Pendiente adaptarlo al Excel de Skadii.
+- **Cargar Excel / Cotejar conteo** (`eqProcesarExcel` → `eqInterpretarExcel(filas, mapa)`): acepta `.xlsx`, `.xls`, `.csv` y
+  `.ods`; se convierte en una hoja temporal de Drive para leerlo y se borra. Usa la pestaña "Equipos" o la primera donde haya
+  IMEI, y los números largos sin formato (un IMEI no llega como `3,56E+14`). Las columnas se reconocen por varios nombres
+  (`EQ_EXCEL_CAMPOS`: "IMEI", "Serial / IMEI", "Equipo", "Descripción", "Referencia", "Modelo", "Capacidad", "Color", "Estado",
+  "Valor compra"…), aunque haya títulos arriba; si no, por el contenido (15 dígitos / nombre de iPhone). Equipo + modelo +
+  capacidad + color se unen en un solo nombre. El formato de IMAX ("IMEI", "Equipo", "Propiedad"…) se lee igual que antes.
+  Cargar **siempre** muestra el modal `eq-columnas-modal` con las columnas y una vista previa: nada se escribe hasta
+  "Continuar" (`sinDobleToque`). Si no reconoce el IMEI (o el equipo, al cargar), el administrador elige la columna y queda
+  recordada en el celular para los Excel con los mismos encabezados (`skadii-eq-columnas`, solo posiciones). Un estado que
+  la app no conoce entra como Por revisar con el del Excel en Notas (`eqEstadoDeExcel`). El conteo puede traer solo IMEI.
+  Ojo: `eqImeiDeExcel` (limpia la celda del Excel) no es `eqLimpiarImei` (la de las conexiones con los demás módulos).
 - Conexiones (`eqRegistrarDesdeRemision`, `eqRevertirAnulacion`, `eqRegistrarDesdeGarantia`, `eqRegistrarDesdeMantenimiento`
   → `eqAplicarOperacion`): venta de equipo propio → Vendido; retoma (solo iPhone) → Por revisar con costo = valor de la
   retoma; anulación → lo vendido vuelve a Disponible y la retoma queda para verificar; garantía → el que sale, Vendido; el

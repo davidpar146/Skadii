@@ -2538,8 +2538,8 @@
                 <button class="btn btn-primary" style="flex:1; min-width:150px; padding:0.6rem; font-size:0.85rem;" onclick="eqAbrirPrecios()">💲 Lista de precios</button>
                 <button class="btn btn-primary" id="eq-btn-conteo" style="flex:1; min-width:150px; padding:0.6rem; font-size:0.85rem;" onclick="eqElegirConteo()">📋 Cotejar conteo</button>
                 <button class="btn btn-secondary" id="eq-btn-deshacer-conteo" style="display:none; flex:1; min-width:150px; padding:0.6rem; font-size:0.85rem;" onclick="eqAbrirDeshacerConteo()">↩️ Deshacer conteo</button>
-                <input type="file" id="eq-archivo-excel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none;" onchange="eqImportarExcel(event)">
-                <input type="file" id="eq-archivo-conteo" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none;" onchange="eqCotejarConteo(event)">
+                <input type="file" id="eq-archivo-excel" accept=".xlsx,.xls,.csv,.ods,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/vnd.oasis.opendocument.spreadsheet" style="display:none;" onchange="eqImportarExcel(event)">
+                <input type="file" id="eq-archivo-conteo" accept=".xlsx,.xls,.csv,.ods,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/vnd.oasis.opendocument.spreadsheet" style="display:none;" onchange="eqCotejarConteo(event)">
             </div>
             <div class="form-group" style="margin-bottom:0.6rem;">
                 <input type="text" id="eq-buscar" placeholder="🔍 Buscar modelo, color o IMEI..." oninput="eqRender()">
@@ -2660,6 +2660,18 @@
                 <button class="modal-close" onclick="eqCerrarModal('eq-import-modal')">×</button>
             </div>
             <div id="eq-import-resultado"></div>
+        </div>
+    </div>
+
+    <!-- Equipos: revisar o elegir qué columna del Excel es cada dato (nada se guarda hasta "Continuar") -->
+    <div id="eq-columnas-modal" class="modal">
+        <div class="modal-content" style="max-width:560px;">
+            <div class="modal-header">
+                <h3>🧩 Columnas del Excel</h3>
+                <button class="modal-close" onclick="eqCerrarModal('eq-columnas-modal')">×</button>
+            </div>
+            <div id="eq-columnas-campos"></div>
+            <button class="btn btn-success" id="eq-btn-columnas" style="margin-top:0.75rem;" onclick="sinDobleToque(this, 'eq-columnas', eqContinuarConColumnas)">➡️ Continuar</button>
         </div>
     </div>
 
@@ -10237,10 +10249,12 @@
             const original = String(texto || '').trim();
             let t = ' ' + original.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '') + ' ';
             if (/IPAD|CARGADOR|AIRPODS|WATCH|MACBOOK|CABLE|FORRO/.test(t)) return { esIphone: false, original };
+            // Otras marcas (retomas o Excel con todo): "SAMSUNG A15" no es un iPhone 15
+            if (/SAMSUNG|GALAXY|XIAOMI|REDMI|MOTOROLA|\bMOTO\b|HUAWEI|OPPO|HONOR|TECNO|INFINIX|REALME|NOKIA|PIXEL/.test(t)) return { esIphone: false, original };
             t = t.replace(/I\s*PH?ONE|IPHON(?=\s)/g, ' IPHONE ').replace(/\bMAZ\b/g, 'MAX').replace(/PROMAX/g, 'PRO MAX');
             let capacidad = '';
-            let m = t.match(/(\d{2,4})\s*(GB|TB)/);
-            if (m) { capacidad = m[2] === 'TB' ? `${m[1]} TB` : `${m[1]} GB`; t = t.replace(m[0], ' '); }
+            let m = t.match(/(\d{2,4})\s*(GB|TB)|(\d)\s*TB/);
+            if (m) { capacidad = m[3] ? `${m[3]} TB` : m[2] === 'TB' ? `${m[1]} TB` : `${m[1]} GB`; t = t.replace(m[0], ' '); }
             else {
                 m = t.match(/(?:^|[^\d])(64|128|256|512|1024)(?!\d)/);
                 if (m) { capacidad = `${m[1]} GB`; t = t.replace(m[1], ' '); }
@@ -10692,7 +10706,8 @@
         function eqSalirAdmin() {
             if (!eqAdmin) return;
             eqAdmin = null;
-            ['eq-auth-modal', 'eq-equipo-modal', 'eq-precios-modal', 'eq-import-modal', 'eq-conteo-modal', 'eq-deshacer-modal'].forEach(eqCerrarModal);
+            ['eq-auth-modal', 'eq-equipo-modal', 'eq-precios-modal', 'eq-import-modal', 'eq-conteo-modal', 'eq-deshacer-modal', 'eq-columnas-modal'].forEach(eqCerrarModal);
+            eqColPend = null;
             eqActualizarBarraAdmin();
             eqRender();
         }
@@ -10825,111 +10840,412 @@
             document.getElementById(idInput).click();
         }
 
-        // filas: valores de la hoja "Equipos" del Excel (primera fila = encabezados)
-        function eqInterpretarExcel(filas) {
-            const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
-            const h = (filas[0] || []).map(norm);
-            const col = n => h.indexOf(n);
-            const iImei = col('imei'), iEquipo = col('equipo');
-            if (iImei < 0 || iEquipo < 0) throw new Error('El Excel no tiene las columnas "IMEI" y "Equipo"');
-            const c = { prop: col('propiedad'), est: col('estado'), fecha: col('fecha del ultimo movimiento'), mov: col('ultimo movimiento'),
-                costo: col('costo'), mant: col('costos de mantenimiento'), tec: col('tecnico'), bat: col('bateria'), cond: col('condicion') };
-            const v = (f, i) => i >= 0 ? String(f[i] ?? '').trim() : '';
+        // ----- Columnas del Excel -----
+        // Cada dato se busca por varios nombres (sin tildes ni mayúsculas): el Excel de IMAX trae "IMEI" y "Equipo"; el del
+        // programa anterior de Skadii puede traer "Serial / IMEI", "Descripción", "Modelo", "Capacidad"... La fila de los
+        // nombres puede no ser la primera (títulos arriba). Si no aparecen el IMEI o el equipo, se buscan por el contenido
+        // (15 dígitos / nombre de iPhone) y, si tampoco, el administrador elige la columna (eqPedirColumnas). Lo que elija
+        // se recuerda en el celular para el próximo Excel con los mismos encabezados (skadii-eq-columnas, solo posiciones).
+        const EQ_EXCEL_CAMPOS = {
+            imei: ['imei', 'imei 1', 'imei1', 'imei principal', 'imei / serial', 'imei/serial', 'serial / imei', 'serial imei',
+                'imei o serial', 'numero imei', 'numero de imei', 'no imei', 'nro imei', 'n imei'],
+            equipo: ['equipo', 'descripcion', 'descripcion del equipo', 'producto', 'articulo', 'referencia', 'nombre',
+                'nombre del equipo', 'nombre del producto', 'item', 'dispositivo', 'detalle'],
+            modelo: ['modelo', 'modelo del equipo', 'linea'],
+            capacidad: ['capacidad', 'almacenamiento', 'memoria', 'gb', 'capacidad gb'],
+            color: ['color'],
+            prop: ['propiedad', 'propietario', 'dueno', 'origen', 'tipo de equipo'],
+            est: ['estado', 'estado del equipo', 'status', 'situacion'],
+            fecha: ['fecha ingreso', 'fecha de ingreso', 'fecha compra', 'fecha de compra', 'fecha entrada', 'fecha de entrada',
+                'fecha del ultimo movimiento', 'fecha'],
+            mov: ['ultimo movimiento'],
+            costo: ['costo', 'costo compra', 'costo de compra', 'precio compra', 'precio de compra', 'valor compra',
+                'valor de compra', 'costo unitario', 'valor costo'],
+            mant: ['costos de mantenimiento', 'costo mantenimiento', 'costo de mantenimiento', 'costos mantenimiento',
+                'mantenimiento', 'reparacion', 'costo reparacion'],
+            tec: ['tecnico'],
+            bat: ['bateria', 'salud bateria', 'salud de bateria', 'salud de la bateria', 'condicion bateria',
+                'condicion de bateria', '% bateria', 'porcentaje bateria', 'estado bateria'],
+            cond: ['condicion', 'estado fisico', 'grado', 'calidad', 'estetica'],
+            proveedor: ['proveedor'],
+            notas: ['notas', 'nota', 'observaciones', 'observacion', 'comentarios', 'comentario']
+        };
+        // [campo, nombre en pantalla]: los principales y los de "Más datos"
+        const EQ_EXCEL_ETIQUETAS = [['imei', 'IMEI'], ['equipo', 'Equipo / descripción'], ['modelo', 'Modelo'],
+            ['capacidad', 'Capacidad'], ['color', 'Color'], ['est', 'Estado'], ['costo', 'Costo'], ['bat', 'Batería'],
+            ['cond', 'Condición'], ['fecha', 'Fecha de ingreso']];
+        const EQ_EXCEL_ETIQUETAS_MAS = [['prop', 'Propiedad (prestado / consignación)'], ['mant', 'Costo de mantenimiento'],
+            ['mov', 'Último movimiento'], ['tec', 'Técnico'], ['proveedor', 'Proveedor'], ['notas', 'Notas']];
+
+        function eqNormEnc(s) {
+            return String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/[._:#°º()\[\]*]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+        // "35 678901 234567 8", "356789012345678 / 357..." (dos SIM) → el primer IMEI; lo que no parezca IMEI queda igual
+        function eqImeiDeExcel(v) {
+            const s = String(v ?? '').replace(/[\s-]/g, '');
+            if (/^\d+$/.test(s)) return s;
+            const m = s.match(/\d{15}/);
+            return m ? m[0] : s;
+        }
+        function eqEsImei(v) { return /^\d{15}$/.test(eqImeiDeExcel(v)); }
+        function eqLetraCol(i) {
+            let s = '';
+            for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s;
+            return s;
+        }
+        function eqNombreCol(filas, enc, i) {
+            const t = enc >= 0 ? String((filas[enc] || [])[i] ?? '').trim() : '';
+            return t ? `${eqLetraCol(i)} · ${t}` : `Columna ${eqLetraCol(i)}`;
+        }
+
+        // Fila de los nombres (entre las 15 primeras; -1 si no hay) y columna de cada dato: { enc, col: {imei, equipo, ...} }
+        function eqDetectarColumnas(filas) {
+            const buscar = r => {
+                const h = (filas[r] || []).map(eqNormEnc);
+                const col = {};
+                const usada = i => Object.values(col).includes(i);
+                Object.entries(EQ_EXCEL_CAMPOS).forEach(([campo, nombres]) => {
+                    for (const n of nombres) {
+                        const i = h.findIndex((x, j) => x === n && !usada(j));
+                        if (i >= 0) { col[campo] = i; return; }
+                    }
+                });
+                if (col.imei == null) { const i = h.findIndex((x, j) => /\bimei\b/.test(x) && !/imei ?2/.test(x) && !usada(j)); if (i >= 0) col.imei = i; }
+                if (col.bat == null) { const i = h.findIndex((x, j) => /\bbateria\b/.test(x) && !usada(j)); if (i >= 0) col.bat = i; }
+                return col;
+            };
+            let mejor = null;
+            for (let r = 0; r < Math.min(filas.length, 15); r++) {
+                const col = buscar(r);
+                if (col.imei == null && col.equipo == null && col.modelo == null) continue;
+                const puntos = Object.keys(col).length + (col.imei != null ? 10 : 0);
+                if (!mejor || puntos > mejor.puntos) mejor = { enc: r, col, puntos };
+            }
+            let enc = mejor ? mejor.enc : -1;
+            const col = mejor ? mejor.col : {};
+            // Por contenido: la columna donde la mayoría de valores son IMEI / nombres de iPhone
+            const datos = filas.slice(enc + 1, enc + 301);
+            const ncols = datos.reduce((n, f) => Math.max(n, (f || []).length), 0);
+            const porContenido = prueba => {
+                let mejorCol = -1, mejorN = 0;
+                for (let c = 0; c < ncols; c++) {
+                    if (Object.values(col).includes(c)) continue;
+                    const vals = datos.map(f => String((f || [])[c] ?? '').trim()).filter(Boolean);
+                    const n = vals.filter(prueba).length;
+                    if (n > mejorN && n >= vals.length * 0.5) { mejorCol = c; mejorN = n; }
+                }
+                return mejorCol;
+            };
+            if (col.imei == null) {
+                const c = porContenido(eqEsImei);
+                if (c >= 0) {
+                    col.imei = c;
+                    // Sin nombres reconocidos: la fila anterior al primer IMEI hace de encabezado (o no hay, -1)
+                    if (!mejor) enc = filas.findIndex(f => eqEsImei((f || [])[c])) - 1;
+                }
+            }
+            if (col.equipo == null && col.modelo == null) {
+                const c = porContenido(v => { const p = eqParsearEquipo(v); return p.esIphone && !!p.modelo; });
+                if (c >= 0) col.equipo = c;
+            }
+            return { enc, col };
+        }
+
+        // Qué falta para seguir: el IMEI siempre; el equipo (o el modelo) solo para cargar (el conteo puede traer solo IMEI)
+        function eqColumnasFaltan(accion, col) {
+            if (col.imei == null) return 'Elige la columna del IMEI';
+            if (accion === 'importar' && col.equipo == null && col.modelo == null) return 'Elige la columna del equipo (o la del modelo)';
+            return '';
+        }
+
+        // Nombre del equipo armado con las columnas equipo + modelo + capacidad + color, sin repetir lo que ya trae
+        function eqDescripcionFila(f, col) {
+            const partes = [];
+            ['equipo', 'modelo', 'capacidad', 'color'].forEach(k => {
+                let val = col[k] != null && col[k] >= 0 ? String((f || [])[col[k]] ?? '').trim() : '';
+                if (!val || eqNormEnc(partes.join(' ')).includes(eqNormEnc(val))) return;
+                if (k === 'capacidad' && /^\d+$/.test(val)) val = +val <= 2 ? `${val} TB` : `${val} GB`;
+                partes.push(val);
+            });
+            return partes.join(' ');
+        }
+
+        // Estado escrito en el Excel → estado de la app; '' si no se reconoce (queda Por revisar con una nota)
+        function eqEstadoDeExcel(s) {
+            const n = eqNormEnc(s);
+            const igual = EQ_ESTADOS.find(x => eqNormEnc(x) === n);
+            if (igual) return igual;
+            if (/^(en )?(bodega|stock|inventario|tienda|vitrina|venta)$|^disponibles?$|^activo$|^para (la )?venta$/.test(n)) return 'Disponible';
+            if (/vendid|facturad/.test(n)) return 'Vendido';
+            if (/mantenimiento|reparaci|taller|servicio tecnico/.test(n)) return 'En mantenimiento';
+            if (/consignaci/.test(n)) return 'En consignación';
+            if (/baja|perdid|robad|proveedor/.test(n)) return 'De baja';
+            if (/revis|verific|pendiente/.test(n)) return 'Por revisar';
+            return '';
+        }
+
+        // filas: valores de la hoja del Excel · mapa: { enc, col } (eqDetectarColumnas o lo elegido por el administrador)
+        // soloImei: para el conteo, que puede traer solo la lista de IMEI
+        function eqInterpretarExcel(filas, mapa, { soloImei = false } = {}) {
+            mapa = mapa || eqDetectarColumnas(filas);
+            const c = mapa.col || {};
+            if (eqColumnasFaltan(soloImei ? 'cotejar' : 'importar', c)) throw new Error('El Excel no tiene las columnas "IMEI" y "Equipo"');
+            const v = (f, i) => i != null && i >= 0 ? String((f || [])[i] ?? '').trim() : '';
             const nuevos = [], omitidos = [], vistos = new Set();
-            filas.slice(1).forEach(f => {
-                const imei = v(f, iImei).replace(/\s+/g, '');
-                const desc = v(f, iEquipo);
+            filas.slice(mapa.enc + 1).forEach(f => {
+                const imei = eqImeiDeExcel(v(f, c.imei));
+                const desc = eqDescripcionFila(f, c);
                 if (!imei && !desc) return;
                 if (!imei) { omitidos.push(`${desc}: sin IMEI`); return; }
-                if (/consignaci|prestad/i.test(v(f, c.prop))) { omitidos.push(`${desc} (${imei}): equipo prestado`); return; }
-                const p = eqParsearEquipo(desc);
-                if (!p.esIphone) { omitidos.push(`${desc} (${imei}): no es iPhone`); return; }
-                if (vistos.has(imei)) { omitidos.push(`${desc} (${imei}): IMEI repetido en el Excel`); return; }
+                if (/consignaci|prestad/i.test(v(f, c.prop))) { omitidos.push(`${desc || imei} (${imei}): equipo prestado`); return; }
+                const p = desc || !soloImei ? eqParsearEquipo(desc) : { esIphone: true, modelo: '', capacidad: '', color: '', ok: true };
+                if (!p.esIphone) { omitidos.push(`${desc || 'Sin nombre'} (${imei}): no es iPhone`); return; }
+                if (vistos.has(imei)) { omitidos.push(`${desc || 'Sin nombre'} (${imei}): IMEI repetido en el Excel`); return; }
                 vistos.add(imei);
-                let estado = v(f, c.est) || 'Disponible';
+                const estadoExcel = v(f, c.est);
+                let estado = estadoExcel || 'Disponible';
                 const notas = [];
                 const consig = estado.match(/^en consignaci[oó]n con (.+)$/i);
                 if (consig) { estado = 'En consignación'; notas.push(`Con ${consig[1]}`); }
-                estado = EQ_ESTADOS.find(s => norm(s) === norm(estado)) || estado;
+                else estado = eqEstadoDeExcel(estado);
+                if (!estado) { estado = 'Por revisar'; notas.push(`Estado en el Excel: ${estadoExcel}`); }
                 if (v(f, c.tec)) notas.push(`Técnico: ${v(f, c.tec)}`);
+                if (v(f, c.proveedor)) notas.push(`Proveedor: ${v(f, c.proveedor)}`);
+                if (v(f, c.notas)) notas.push(v(f, c.notas));
                 if (!p.ok) notas.push('⚠️ Revisar: el nombre no trae capacidad');
                 const fecha = eqFechaISO(v(f, c.fecha)) || eqHoy();   // sin fecha de ingreso: se usa la del último movimiento
                 nuevos.push({
                     imei, modelo: p.modelo, capacidad: p.capacidad, color: p.color, condicion: v(f, c.cond),
                     bateria: v(f, c.bat).replace(/\s+%/, '%'), estado, fechaIngreso: fecha, fechaMov: fecha,
                     ultimoMov: v(f, c.mov) || 'Carga inicial', costo: eqParsearMonto(v(f, c.costo)), costoMant: eqParsearMonto(v(f, c.mant)),
-                    precioVenta: 0, remision: '', original: desc, notas: notas.join(' · ')
+                    precioVenta: 0, remision: '', original: desc || 'Sin nombre en el Excel', notas: notas.join(' · ')
                 });
             });
             return { nuevos, omitidos };
+        }
+
+        // Columnas elegidas a mano antes para un Excel con estos mismos encabezados (o null)
+        function eqFirmaColumnas(filas, enc) { return enc >= 0 ? (filas[enc] || []).map(eqNormEnc).join('|') : ''; }
+        function eqColumnasRecordadas(filas) {
+            try {
+                const r = JSON.parse(localStorage.getItem('skadii-eq-columnas') || 'null');
+                if (r && r.enc >= 0 && r.firma && r.col && r.col.imei != null && eqFirmaColumnas(filas, r.enc) === r.firma) return { enc: r.enc, col: r.col };
+            } catch (e) { /* sin almacenamiento: se detectan de nuevo */ }
+            return null;
+        }
+        function eqRecordarColumnas(p) {
+            const firma = eqFirmaColumnas(p.filas, p.enc);
+            if (!firma) return;
+            try { localStorage.setItem('skadii-eq-columnas', JSON.stringify({ firma, enc: p.enc, col: p.col })); } catch (e) { /* no importa */ }
+        }
+        function eqTextoColumnas(p) {
+            const nombres = Object.fromEntries([...EQ_EXCEL_ETIQUETAS, ...EQ_EXCEL_ETIQUETAS_MAS]);
+            return Object.entries(p.col).filter(([k, i]) => nombres[k] && i != null && i >= 0)
+                .map(([k, i]) => `${nombres[k]}: ${eqNombreCol(p.filas, p.enc, i)}`).join(' · ');
         }
 
         async function eqImportarExcel(event) {
             const archivo = event.target.files[0];
             event.target.value = '';
             if (!archivo || !eqAdmin || eqGuardando) return;
+            await eqProcesarExcel('importar', archivo);
+        }
+
+        // ⬆️ Cargar Excel (accion 'importar') y 📋 Cotejar conteo ('cotejar'): lee el archivo y reconoce las columnas.
+        //  · Cargar: siempre muestra las columnas con una vista previa; nada se escribe hasta tocar "Continuar".
+        //  · Cotejar: si se reconoció el IMEI abre de una la revisión (que tampoco escribe hasta "Aplicar"); si no, pregunta.
+        async function eqProcesarExcel(accion, archivo) {
             eqGuardando = true;
-            const btn = document.getElementById('eq-btn-importar');
+            const btn = document.getElementById(accion === 'importar' ? 'eq-btn-importar' : 'eq-btn-conteo');
             const textoBtn = btn.innerHTML;
-            btn.disabled = true; btn.innerHTML = '⏳ Cargando Excel...';
+            btn.disabled = true; btn.innerHTML = accion === 'importar' ? '⏳ Cargando Excel...' : '⏳ Leyendo conteo...';
             try {
-                // 1) Leer el Excel  2) Interpretar y agregar solo los IMEI que no estén ya en el inventario
-                const { nuevos, omitidos } = eqInterpretarExcel(await eqLeerExcelSubido(archivo));
-                eqUltimoExcel = nuevos;
-                const id = eqSheetId || await eqBuscarArchivo() || await eqCrearArchivo();
-                const actuales = await eqLeerFilasEquipos(id);
-                const listaActual = [...actuales.values()];
-                const enExcel = new Set(nuevos.map(e => e.imei));
-                const yaEstaban = nuevos.filter(e => actuales.has(e.imei)).length;
-                // Con el Excel completo del programa: lo vendido / de baja que nunca estuvo en la página no es inventario,
-                // y un IMEI con un dígito corregido es un equipo que ya está (se corrige en 📋 Revisar, con revisión)
-                const aAgregar = [];
-                nuevos.forEach(e => {
-                    if (actuales.has(e.imei)) return;
-                    if (e.estado === 'Vendido' || e.estado === 'De baja') { omitidos.push(`${e.original} (${e.imei}): ${e.estado.toLowerCase()}, no es inventario`); return; }
-                    const previo = eqImeiCorregidoDe(e, listaActual, enExcel);
-                    if (previo) { omitidos.push(`${e.original} (${e.imei}): es el IMEI corregido de ${previo.imei}; se corrige en 📋 Revisar los Disponibles`); return; }
-                    aAgregar.push(e);
-                });
-                if (aAgregar.length) {
-                    await gapi.client.sheets.spreadsheets.values.append({
-                        spreadsheetId: id, range: 'Equipos!A:P', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
-                        resource: { values: aAgregar.map(eqObjetoAFila) }
-                    });
-                    await eqRegistrarMovimientos(id, aAgregar.map(e => [e.imei, eqNombre(e), 'Carga inicial desde Excel', `Estado: ${e.estado}`]));
+                const filas = await eqLeerExcelSubido(archivo);
+                if (!filas.some(f => (f || []).some(x => String(x ?? '').trim()))) throw new Error('El archivo está vacío');
+                const mapa = eqColumnasRecordadas(filas) || eqDetectarColumnas(filas);
+                const falta = eqColumnasFaltan(accion, mapa.col);
+                if (accion === 'cotejar' && !falta) {
+                    await eqAbrirCotejo(eqInterpretarExcel(filas, mapa, { soloImei: true }).nuevos, eqTextoColumnas({ ...mapa, filas }));
+                } else {
+                    eqPedirColumnas(accion, filas, mapa, !falta);
                 }
-                const sinCap = aAgregar.filter(e => !e.capacidad).length;
-                document.getElementById('eq-import-resultado').innerHTML = `
-                    <p style="font-weight:600; color:var(--success); margin-bottom:0.5rem;">✅ ${aAgregar.length} equipo(s) agregados al inventario</p>
-                    ${yaEstaban ? `<p style="font-size:0.85rem; margin-bottom:0.4rem;">↩️ ${yaEstaban} ya estaban en el inventario (no se tocaron)</p>` : ''}
-                    ${sinCap ? `<p style="font-size:0.85rem; margin-bottom:0.4rem; color:#b45309;">⚠️ ${sinCap} sin capacidad en el nombre: quedan en el inventario marcados para revisar (✏️ Editar)</p>` : ''}
-                    ${omitidos.length ? `<p style="font-size:0.85rem; margin-bottom:0.3rem;">⏭️ ${omitidos.length} omitido(s):</p>
-                        <div style="font-size:0.75rem; color:var(--gray-600); max-height:180px; overflow-y:auto; background:var(--gray-50); border-radius:6px; padding:0.4rem 0.6rem;">
-                            ${omitidos.map(o => `<div>• ${escHtml(o)}</div>`).join('')}</div>` : ''}
-                    ${nuevos.some(e => e.estado === 'Disponible') ? `
-                        <button class="btn btn-primary" style="margin-top:0.75rem;" onclick="eqCotejarUltimoExcel()">📋 Revisar los Disponibles con este mismo Excel</button>
-                        <p style="font-size:0.75rem; color:var(--gray-500); margin-top:0.3rem;">Compara qué está Disponible en el Excel y en la página, y te deja corregirlo antes de aplicar.</p>` : ''}`;
-                document.getElementById('eq-import-modal').classList.add('active');
-                await eqCargar();
             } catch (e) {
-                console.error('Error cargando Excel de equipos:', e);
-                mostrarToast(eqMensajeError(e, 'No se pudo cargar el Excel'), 7000);
+                console.error('Error leyendo el Excel de equipos:', e);
+                mostrarToast(eqMensajeError(e, accion === 'importar' ? 'No se pudo cargar el Excel' : 'No se pudo leer el conteo'), 7000);
             } finally {
                 eqGuardando = false;
                 btn.disabled = false; btn.innerHTML = textoBtn;
             }
         }
 
-        // Sube el .xlsx convertido a hoja de Google temporal (para leerlo sin librerías externas), lee la hoja
-        // "Equipos" (o la primera) y borra el temporal. Devuelve las filas; la primera son los encabezados.
+        // ----- Revisar / elegir las columnas (modal eq-columnas-modal) -----
+        let eqColPend = null;   // { accion, filas, enc, col, auto }: el Excel leído que espera "Continuar"
+
+        function eqPedirColumnas(accion, filas, mapa, auto) {
+            eqColPend = { accion, filas, enc: mapa.enc, col: { ...mapa.col }, auto };
+            eqRenderColumnas();
+            document.getElementById('eq-columnas-modal').classList.add('active');
+        }
+
+        function eqRenderColumnas() {
+            const p = eqColPend;
+            if (!p) return;
+            const filas = p.filas;
+            const ncols = filas.slice(0, Math.max(p.enc, 0) + 300).reduce((n, f) => Math.max(n, (f || []).length), 0);
+            const resumenFila = i => (filas[i] || []).map(x => String(x ?? '').trim()).filter(Boolean).slice(0, 4).join(' · ').slice(0, 60);
+            const ejemplo = i => {
+                const f = filas.slice(p.enc + 1).find(x => String((x || [])[i] ?? '').trim());
+                return f ? ` (ej.: ${String(f[i]).trim().slice(0, 25)})` : '';
+            };
+            const obligatorio = campo => campo === 'imei' || (p.accion === 'importar' && campo === 'equipo');
+            const selector = ([campo, etiqueta]) => `
+                <div class="form-group" style="margin-bottom:0.5rem;">
+                    <label>${escHtml(etiqueta)}${obligatorio(campo) ? ' *' : ''}</label>
+                    <select class="eq-col-sel" data-campo="${campo}" onchange="eqColumnasCambiar()">
+                        <option value="">— No viene en el Excel —</option>
+                        ${Array.from({ length: ncols }, (_, i) => `<option value="${i}"${p.col[campo] === i ? ' selected' : ''}>${escHtml(eqNombreCol(filas, p.enc, i) + ejemplo(i))}</option>`).join('')}
+                    </select>
+                </div>`;
+            document.getElementById('eq-columnas-campos').innerHTML = `
+                <p style="font-size:0.85rem; color:var(--gray-600); margin-bottom:0.6rem;">${p.auto
+                    ? 'Así se leyó el Excel. Revisa que cada dato esté en su columna (mira la vista previa abajo); si algo no cuadra, cámbialo aquí.'
+                    : `No se reconocieron todas las columnas de este Excel. Elige en cuál está el IMEI${p.accion === 'importar' ? ' y en cuál el equipo (o el modelo)' : ''}; lo demás es opcional. La próxima vez que subas un Excel con estos mismos encabezados no se volverá a preguntar.`}</p>
+                <div class="form-group" style="margin-bottom:0.5rem;">
+                    <label>Fila con los nombres de las columnas</label>
+                    <select id="eq-col-enc" onchange="eqColumnasCambiar()">
+                        <option value="-1"${p.enc < 0 ? ' selected' : ''}>El archivo no trae nombres de columnas</option>
+                        ${Array.from({ length: Math.min(filas.length, 15) }, (_, i) => `<option value="${i}"${p.enc === i ? ' selected' : ''}>Fila ${i + 1}: ${escHtml(resumenFila(i) || '(vacía)')}</option>`).join('')}
+                    </select>
+                </div>
+                ${EQ_EXCEL_ETIQUETAS.map(selector).join('')}
+                <details style="margin-bottom:0.5rem;">
+                    <summary style="cursor:pointer; font-size:0.85rem; color:var(--gray-600); margin-bottom:0.4rem;">Más datos (opcional)</summary>
+                    ${EQ_EXCEL_ETIQUETAS_MAS.map(selector).join('')}
+                </details>
+                <div id="eq-col-vista"></div>`;
+            eqColumnasVista();
+        }
+
+        function eqColumnasCambiar() {
+            const p = eqColPend;
+            if (!p) return;
+            document.querySelectorAll('#eq-columnas-campos .eq-col-sel').forEach(s => {
+                if (s.value === '') delete p.col[s.dataset.campo];
+                else p.col[s.dataset.campo] = parseInt(s.value, 10);
+            });
+            const enc = parseInt(document.getElementById('eq-col-enc').value, 10);
+            if (enc !== p.enc) { p.enc = enc; eqRenderColumnas(); }   // cambian los nombres y ejemplos de cada columna
+            else eqColumnasVista();
+        }
+
+        function eqColumnasVista() {
+            const p = eqColPend;
+            const caja = document.getElementById('eq-col-vista');
+            if (!p || !caja) return;
+            const falta = eqColumnasFaltan(p.accion, p.col);
+            if (falta) { caja.innerHTML = `<p style="font-size:0.85rem; color:var(--danger); font-weight:600;">⚠️ ${escHtml(falta)}</p>`; return; }
+            const interp = eqInterpretarExcel(p.filas, p, { soloImei: p.accion === 'cotejar' });
+            // Al cargar, lo vendido o dado de baja no entra al inventario: se cuenta como omitido
+            const nuevos = p.accion === 'importar' ? interp.nuevos.filter(e => e.estado !== 'Vendido' && e.estado !== 'De baja') : interp.nuevos;
+            const omitidos = interp.omitidos.length + interp.nuevos.length - nuevos.length;
+            const raros = nuevos.filter(e => !/^\d{15}$/.test(e.imei)).length;
+            caja.innerHTML = `
+                <div style="background:var(--gray-50); border-radius:8px; padding:0.6rem 0.7rem; font-size:0.8rem;">
+                    <div style="font-weight:600; margin-bottom:0.3rem;">Vista previa: ${nuevos.length} equipo(s)${omitidos ? ` · ${omitidos} omitido(s)` : ''}</div>
+                    ${nuevos.slice(0, 5).map(e => `<div>• ${escHtml(e.imei)} · ${escHtml(e.modelo ? eqNombre(e) : e.original)} · ${escHtml(e.estado)}</div>`).join('')
+                        || '<div>Con estas columnas no se lee ningún equipo.</div>'}
+                    ${nuevos.length > 5 ? `<div style="color:var(--gray-500);">… y ${nuevos.length - 5} más</div>` : ''}
+                    ${raros ? `<div style="color:#b45309; margin-top:0.3rem;">⚠️ ${raros} IMEI no tienen 15 dígitos: revisa que la columna del IMEI sea la correcta.</div>` : ''}
+                </div>`;
+        }
+
+        async function eqContinuarConColumnas() {
+            const p = eqColPend;
+            if (!p || !eqAdmin || eqGuardando) return;
+            eqColumnasCambiar();
+            const falta = eqColumnasFaltan(p.accion, p.col);
+            if (falta) { mostrarToast('⚠️ ' + falta); return; }
+            const interp = eqInterpretarExcel(p.filas, p, { soloImei: p.accion === 'cotejar' });
+            if (!interp.nuevos.length) { mostrarToast('⚠️ Con estas columnas no se lee ningún equipo'); return; }
+            eqGuardando = true;
+            try {
+                if (p.accion === 'importar') await eqAgregarDelExcel(interp, eqTextoColumnas(p));
+                else await eqAbrirCotejo(interp.nuevos, eqTextoColumnas(p));
+                eqRecordarColumnas(p);
+                if (eqColPend === p) eqColPend = null;
+                eqCerrarModal('eq-columnas-modal');
+            } catch (e) {
+                console.error('Error con el Excel de equipos:', e);
+                mostrarToast(eqMensajeError(e, p.accion === 'importar' ? 'No se pudo cargar el Excel' : 'No se pudo leer el conteo'), 7000);
+            } finally {
+                eqGuardando = false;
+            }
+        }
+
+        // Agrega al inventario solo los IMEI que no estén ya (nunca sobrescribe) y muestra el resultado
+        async function eqAgregarDelExcel({ nuevos, omitidos }, textoColumnas) {
+            eqUltimoExcel = nuevos;
+            const id = eqSheetId || await eqBuscarArchivo() || await eqCrearArchivo();
+            const actuales = await eqLeerFilasEquipos(id);
+            const listaActual = [...actuales.values()];
+            const enExcel = new Set(nuevos.map(e => e.imei));
+            const yaEstaban = nuevos.filter(e => actuales.has(e.imei)).length;
+            // Con el Excel completo del programa: lo vendido / de baja que nunca estuvo en la página no es inventario,
+            // y un IMEI con un dígito corregido es un equipo que ya está (se corrige en 📋 Revisar, con revisión)
+            const aAgregar = [];
+            nuevos.forEach(e => {
+                if (actuales.has(e.imei)) return;
+                if (e.estado === 'Vendido' || e.estado === 'De baja') { omitidos.push(`${e.original} (${e.imei}): ${e.estado.toLowerCase()}, no es inventario`); return; }
+                const previo = eqImeiCorregidoDe(e, listaActual, enExcel);
+                if (previo) { omitidos.push(`${e.original} (${e.imei}): es el IMEI corregido de ${previo.imei}; se corrige en 📋 Revisar los Disponibles`); return; }
+                aAgregar.push(e);
+            });
+            if (aAgregar.length) {
+                await gapi.client.sheets.spreadsheets.values.append({
+                    spreadsheetId: id, range: 'Equipos!A:P', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
+                    resource: { values: aAgregar.map(eqObjetoAFila) }
+                });
+                await eqRegistrarMovimientos(id, aAgregar.map(e => [e.imei, eqNombre(e), 'Carga inicial desde Excel', `Estado: ${e.estado}`]));
+            }
+            const sinCap = aAgregar.filter(e => !e.capacidad).length;
+            const porRevisar = aAgregar.filter(e => /Estado en el Excel:/.test(e.notas)).length;
+            document.getElementById('eq-import-resultado').innerHTML = `
+                <p style="font-weight:600; color:var(--success); margin-bottom:0.5rem;">✅ ${aAgregar.length} equipo(s) agregados al inventario</p>
+                ${yaEstaban ? `<p style="font-size:0.85rem; margin-bottom:0.4rem;">↩️ ${yaEstaban} ya estaban en el inventario (no se tocaron)</p>` : ''}
+                ${sinCap ? `<p style="font-size:0.85rem; margin-bottom:0.4rem; color:#b45309;">⚠️ ${sinCap} sin capacidad en el nombre: quedan en el inventario marcados para revisar (✏️ Editar)</p>` : ''}
+                ${porRevisar ? `<p style="font-size:0.85rem; margin-bottom:0.4rem; color:#b45309;">⚠️ ${porRevisar} con un estado que la app no conoce: quedan en Por revisar con el estado del Excel en las notas</p>` : ''}
+                ${omitidos.length ? `<p style="font-size:0.85rem; margin-bottom:0.3rem;">⏭️ ${omitidos.length} omitido(s):</p>
+                    <div style="font-size:0.75rem; color:var(--gray-600); max-height:180px; overflow-y:auto; background:var(--gray-50); border-radius:6px; padding:0.4rem 0.6rem;">
+                        ${omitidos.map(o => `<div>• ${escHtml(o)}</div>`).join('')}</div>` : ''}
+                ${textoColumnas ? `<p style="font-size:0.72rem; color:var(--gray-500); margin-top:0.5rem;">Columnas leídas: ${escHtml(textoColumnas)}</p>` : ''}
+                ${nuevos.some(e => e.estado === 'Disponible') ? `
+                    <button class="btn btn-primary" style="margin-top:0.75rem;" onclick="eqCotejarUltimoExcel()">📋 Revisar los Disponibles con este mismo Excel</button>
+                    <p style="font-size:0.75rem; color:var(--gray-500); margin-top:0.3rem;">Compara qué está Disponible en el Excel y en la página, y te deja corregirlo antes de aplicar.</p>` : ''}`;
+            document.getElementById('eq-import-modal').classList.add('active');
+            await eqCargar();
+        }
+
+        // Tipo de cada archivo para que Drive lo convierta en hoja de Google (el celular a veces no lo dice)
+        const EQ_TIPOS_HOJA = {
+            xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xls: 'application/vnd.ms-excel',
+            ods: 'application/vnd.oasis.opendocument.spreadsheet', csv: 'text/csv'
+        };
+
+        // Sube el archivo (.xlsx, .xls, .csv u .ods) convertido a hoja de Google temporal (para leerlo sin librerías
+        // externas), lee sus pestañas y borra el temporal. Devuelve las filas de la pestaña "Equipos" o de la primera
+        // donde se reconozca el IMEI (si ninguna, la primera con datos). Los números largos (IMEI) se toman del valor
+        // sin formato: con formato pueden venir como 3,56789E+14 o con puntos de miles.
         async function eqLeerExcelSubido(archivo) {
             let tmpId = null;
             try {
+                const ext = ((String(archivo.name || '').match(/\.([a-z0-9]+)$/i) || [])[1] || '').toLowerCase();
+                const tipo = EQ_TIPOS_HOJA[ext] || archivo.type || EQ_TIPOS_HOJA.xlsx;
                 const form = new FormData();
                 form.append('metadata', new Blob([JSON.stringify({
                     name: `TEMP-IMPORTACION-${Date.now()}`, mimeType: 'application/vnd.google-apps.spreadsheet', parents: [FOLDER_IDS.principal]
                 })], { type: 'application/json' }));
-                form.append('file', new Blob([archivo], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+                form.append('file', new Blob([archivo], { type: tipo }));
                 const resp = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
                     method: 'POST', headers: { 'Authorization': 'Bearer ' + accessToken }, body: form
                 });
@@ -10939,10 +11255,23 @@
                 }
                 tmpId = (await resp.json()).id;
                 const meta = await gapi.client.sheets.spreadsheets.get({ spreadsheetId: tmpId, fields: 'sheets.properties.title' });
-                const titulos = meta.result.sheets.map(s => s.properties.title);
-                const hoja = titulos.includes('Equipos') ? 'Equipos' : titulos[0];
-                const val = await gapi.client.sheets.spreadsheets.values.get({ spreadsheetId: tmpId, range: `'${hoja}'!A1:Z` });
-                return val.result.values || [];
+                const titulos = (meta.result.sheets || []).map(s => s.properties.title).slice(0, 10);
+                if (!titulos.length) return [];
+                const rangos = titulos.map(t => `'${t.replace(/'/g, "''")}'`);
+                const [conFormato, sinFormato] = await Promise.all(['FORMATTED_VALUE', 'UNFORMATTED_VALUE'].map(valueRenderOption =>
+                    gapi.client.sheets.spreadsheets.values.batchGet({ spreadsheetId: tmpId, ranges: rangos, valueRenderOption })));
+                const hojas = titulos.map((titulo, k) => {
+                    const vf = conFormato.result.valueRanges?.[k]?.values || [];
+                    const vc = sinFormato.result.valueRanges?.[k]?.values || [];
+                    return { titulo, filas: vf.map((f, i) => (f || []).map((x, j) => {
+                        const u = vc[i]?.[j];
+                        return typeof u === 'number' && Number.isInteger(u) && Math.abs(u) >= 1e11 ? String(u) : x;
+                    })) };
+                });
+                const conImei = h => eqDetectarColumnas(h.filas).col.imei != null;
+                const elegida = hojas.find(h => h.titulo === 'Equipos' && conImei(h)) || hojas.find(conImei)
+                    || hojas.find(h => h.titulo === 'Equipos' && h.filas.length) || hojas.find(h => h.filas.length) || hojas[0];
+                return elegida.filas;
             } finally {
                 if (tmpId) { try { await gapi.client.drive.files.delete({ fileId: tmpId }); } catch (e) { console.warn('No se pudo borrar el archivo temporal', e); } }
             }
@@ -11008,19 +11337,7 @@
             const archivo = event.target.files[0];
             event.target.value = '';
             if (!archivo || !eqAdmin || eqGuardando) return;
-            eqGuardando = true;
-            const btn = document.getElementById('eq-btn-conteo');
-            const textoBtn = btn.innerHTML;
-            btn.disabled = true; btn.innerHTML = '⏳ Leyendo conteo...';
-            try {
-                await eqAbrirCotejo(eqInterpretarExcel(await eqLeerExcelSubido(archivo)).nuevos);
-            } catch (e) {
-                console.error('Error cotejando el conteo:', e);
-                mostrarToast(eqMensajeError(e, 'No se pudo leer el conteo'), 7000);
-            } finally {
-                eqGuardando = false;
-                btn.disabled = false; btn.innerHTML = textoBtn;
-            }
+            await eqProcesarExcel('cotejar', archivo);
         }
 
         // Botón del resultado de ⬆️ Cargar Excel: revisa los Disponibles con el mismo archivo, sin volver a subirlo
@@ -11039,13 +11356,16 @@
         }
 
         // todos: equipos interpretados del Excel (eqInterpretarExcel). Lee lo último de la hoja y abre la revisión.
-        async function eqAbrirCotejo(todos) {
+        // textoColumnas (opcional): qué columna del Excel se leyó para cada dato.
+        async function eqAbrirCotejo(todos, textoColumnas) {
             const contados = todos.filter(e => e.estado === 'Disponible');
             if (!contados.length) throw new Error('El Excel no trae equipos en estado Disponible');
             await eqLeerInventario();
             eqRender();
             eqConteoCambios = eqCompararConteo(contados, eqEquipos, todos);
             eqRenderConteo(contados.length, eqEquipos.filter(e => e.estado === 'Disponible').length);
+            if (textoColumnas) document.getElementById('eq-conteo-resultado').insertAdjacentHTML('beforeend',
+                `<p style="font-size:0.72rem; color:var(--gray-500); margin-top:0.5rem;">Columnas leídas: ${escHtml(textoColumnas)}</p>`);
             document.getElementById('eq-conteo-modal').classList.add('active');
         }
 
