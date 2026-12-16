@@ -181,7 +181,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   solo trae a quien tiene el permiso. Antes de guardar se relee el consecutivo (todos los `Gasto-NNNN.json`,
   `gasLeerConsecutivo`) y se verifica que el número esté libre, como en Inventario. Una vez subido el JSON, la foto que falla va
   a la cola automática (`{tipo: 'foto'}`) y nada lo hace repetir; si no se subió, el aviso dice el motivo (`gasMotivoError`).
-- **📋 Gastos** pide asesor con el mismo permiso + clave; la sesión se cierra al salir del módulo, con "Salir" o tras 5 minutos
+- **📋 Gastos** pide asesor con el mismo permiso + clave (decisión del usuario: en IMAX la lista está abierta, aquí no, porque
+  muestra nómina y gastos del negocio); la sesión se cierra al salir del módulo, con "Salir" o tras 5 minutos
   en segundo plano (`gasCerrarSesion`). Lee todos los gastos (en memoria; al actualizar solo los nuevos o modificados), filtra por
   mes (`gas-mes`, arranca en el actual; "Todos los meses") y muestra total, **totales por categoría** y cada gasto con sus fotos.
 - **Categorías**: la administración (permiso `administrador`) las edita en la lista (`gas-cats-card`, `gasCatGuardar` con
