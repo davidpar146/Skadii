@@ -74,22 +74,39 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Índice de remisiones | `idx…`           | Resumen de cada remisión en IndexedDB del celular; solo lee de Drive lo nuevo o modificado |
 | Resumen del día      | `res…`           | Ventas de una fecha (sin anuladas): totales, por medio de pago y por asesor; compartir por WhatsApp. **Con clave** (ver Asesores) |
 | Sesión de Google     | `ses…`, `menu-cerrar-sesion` | Recuerda la cuenta y el permiso vigente en este celular para no pedir la cuenta en cada ingreso; "Cerrar sesión de Google" en el menú |
+| Configuración del negocio | `CONFIG_NEGOCIO`, `neg…` | Lo que cambia entre negocios (Skadii, IMAX): nombre, teléfono, logo del comprobante, títulos de hojas, carpetas, medios de pago con recargos y cobros, asesores de transición, prestadores iniciales, accesorios |
+| Asesores             | `ase…`           | Lista de asesores desde `CLAVES-ASESORES-V2` (activos, `solo_remisiones`), respaldo en el celular y lectura tolerante del archivo |
+
+### Configuración del negocio (`CONFIG_NEGOCIO`, al inicio del script)
+- Todo valor propio del negocio vive ahí y el resto del código lo lee de ese objeto (meta del plan de
+  combinación con IMAX: pasar módulos entre las dos apps cambiando solo esta configuración).
+- `mediosPago[]`: `codigo` (se guarda en la remisión: no cambiarlo), `nombre`, `etiqueta`, `icono`,
+  `recargoPct` o `recargoOpciones`, y `cobro: { plazoDias }` si deja un `Cobro-…` pendiente.
+  `RECARGOS`, `EMPRESAS_FINANCIERAS`, `ING_DIAS_PLAZO` y `REM_NOMBRES_MEDIOS` se derivan de aquí;
+  la lista `#payment-method` la llena `negAplicar()`. Un medio que ya no esté muestra su código.
+- `carpetas` = `FOLDER_IDS` y `archivos` = `CONFIG_FILES` (mismos IDs de producción).
 
 ### Asesores
-- `ASESORES_FIJOS`: aparecen en todos los módulos.
-- `ASESORES_SOLO_REMISIONES` (hoy: ninguno): solo Asesor Principal y colaboradores de
-  Remisiones; se filtran en Mantenimientos e Inventario aunque estén en Drive.
-- `ASESORES_INACTIVOS` (hoy: Male y Sandra): se excluyen al cargar aunque sigan en Drive.
+- Salen del archivo **`CLAVES-ASESORES-V2`** en Drive (`aseLista(modulo)`): `"activo": false` los oculta y
+  `"solo_remisiones": true` los deja solo como Asesor Principal y colaboradores de Remisiones (no en
+  Mantenimientos ni Inventario). Agregar un asesor = agregarlo al archivo; no se toca el código.
+- Listas **de transición** en `CONFIG_NEGOCIO.asesores`: `respaldo` (hoy Camilo, Sirley, Josue, Nicolas,
+  Karime: se muestran aunque aún no estén en el archivo; si están, manda el archivo) y `ocultos` (hoy Male y
+  Sandra: no se muestran aunque sigan en el archivo sin `activo: false`). Vaciarlas cuando el archivo esté al día.
+- La última lista leída se guarda en el celular (`skadii-asesores`, solo nombres, nunca claves) y se usa si
+  Drive falla, para no dejar la venta sin asesores. El archivo se busca por nombre (el más reciente) si su ID
+  falla, y se lee aunque tenga comas de más o de menos (`aseDescargarClaves`, `aseParsearJSON`).
 - Claves de 4 dígitos y permisos (`autorizar_garantias`, `registrar_gastos`, `administrador`,
   `ver_resumen`) viven en **`CLAVES-ASESORES-V2`** en Drive (`CONFIG_FILES.clavesAsesores`), no en
-  el código. Garantías y Gastos listan a quien tenga el permiso en ese archivo.
+  el código. Garantías (con su aviso `gar-auth-aviso`) y Gastos listan a quien tenga el permiso en ese
+  archivo; la aprobación de Inventario, solo a los administradores.
 - **Resumen del día** pide asesor + clave y solo deja entrar a administradores o a quien tenga
   `ver_resumen` (`resPuedeVer`). La sesión se cierra al salir del módulo, con "Salir" o tras más de
   5 minutos con la app en segundo plano. Nunca poner una contraseña en el código (repo público).
 
 ### Accesorios
-- `ACCESORIOS_CATALOGO`: `{ codigo, nombre, categoria }`. El **código** (ACxx / V-x) es el
-  identificador oficial y no se repite. Categorías en `ACC_CATEGORIAS`.
+- `CONFIG_NEGOCIO.accesorios` (= `ACCESORIOS_CATALOGO`): `{ codigo, nombre, categoria }`. El **código**
+  (ACxx / V-x) es el identificador oficial y no se repite. Categorías en `CONFIG_NEGOCIO.categoriasAccesorios`.
 - Agregar o quitar un accesorio = editar el catálogo. Quitarlo no afecta remisiones viejas
   (cada una guarda su código y nombre). Los populares salen de `ACCESORIOS-POPULARIDAD.json`
   en Drive, filtrados por el catálogo.
@@ -97,6 +114,9 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 ### Convenciones de naming ya en uso
 - Selector de prestadores en Remisiones: `prest-chips-list`, `item-prestado-por`, `prestadoresLista` (lista compartida).
 - Selector de prestadores en Garantías (equipo que sale): `gar-sale-…` (reutiliza `prestadoresLista`).
+- La lista de prestadores sale de `PRESTADORES-LISTA.json` en Drive (`CONFIG_NEGOCIO.prestadoresIniciales` solo
+  la crea la primera vez). Si no se pudo leer, se usa la última guardada en el celular (`skadii-prestadores`) y
+  **no** se guarda en Drive (`prestadoresCargaOk`), para no crear otra lista sin los nombres nuevos.
 - Modales de éxito: `success-modal` (remisiones), `gar-success-modal` (garantías).
 - El modal de éxito de Remisiones lleva el encabezado `success-encabezado`: logo SKADIICELL
   (PNG incrustado en base64), nombre y teléfono **317 146 5168**. Sin círculo verde ni título;
@@ -189,7 +209,7 @@ fresco y se verifica que sea del tipo y estado esperados (nunca reescribir con u
   de Google solo se puede abrir con un toque, así que pasada la hora hay que tocar "Continuar con
   Google" (ya sin elegir cuenta). `sesCerrar` (menú) borra permiso y cuenta de este celular y recarga;
   **no** revoca en Google a propósito: cerraría la sesión de los demás celulares con la misma cuenta.
-- **Carpetas de Drive**: definidas en el objeto `FOLDER_IDS`. Cada tipo de documento tiene su carpeta.
+- **Carpetas de Drive**: definidas en `CONFIG_NEGOCIO.carpetas` (= `FOLDER_IDS`). Cada tipo de documento tiene su carpeta.
   No cambiar estos IDs sin confirmar con el usuario; apuntan a carpetas reales en producción.
 - **Subida de archivos**: helpers `subirArchivoDrive(...)` y `subirImagenDrive(...)`.
 - **Registro en Sheets**: `agregarFilaExcel(...)`. El ID de la hoja se guarda **por equipo** en

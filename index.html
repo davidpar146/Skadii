@@ -782,11 +782,7 @@
                 <label>Asesor Principal *</label>
                 <select id="asesor-principal" onchange="actualizarSelectColaboradores()">
                     <option value="">Seleccione...</option>
-                    <option value="Camilo">Camilo</option>
-                    <option value="Sirley">Sirley</option>
-                    <option value="Josue">Josue</option>
-                    <option value="Nicolas">Nicolas</option>
-                    <option value="Karime">Karime</option>
+                    <!-- Los asesores salen de CLAVES-ASESORES-V2 (asePoblarPrincipal) -->
                 </select>
             </div>
 
@@ -949,16 +945,7 @@
                 <label>Método de Pago *</label>
                 <select id="payment-method">
                     <option value="">Seleccione...</option>
-                    <option value="efectivo">Efectivo</option>
-                    <option value="transferencia">Transferencia</option>
-                    <option value="tarjeta">Tarjeta</option>
-                    <option value="credito">Crédito Banco de Bogotá</option>
-                    <option value="addi">ADDI</option>
-                    <option value="gora">Gora</option>
-                    <option value="coordinadora">Coordinadora</option>
-                    <option value="ecredit">E-Credit</option>
-                    <option value="retoma">Retoma (Parte de Pago)</option>
-                    <option value="otro">Otro</option>
+                    <!-- Los medios se llenan desde CONFIG_NEGOCIO.mediosPago (negAplicar) -->
                 </select>
             </div>
             <div class="form-group" id="payment-amount-group">
@@ -1146,10 +1133,10 @@
         <div class="success-content">
             <!-- Encabezado SKADIICELL (nombre, teléfono y logo) -->
             <div id="success-encabezado" style="display: flex; align-items: center; justify-content: center; gap: 0.85rem; padding-bottom: 1rem; margin-bottom: 1.25rem; border-bottom: 2px solid var(--gray-200);">
-                <img src="data:image/png;base64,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" alt="Logo SKADIICELL" style="height: 56px; width: auto;">
+                <img id="success-negocio-logo" alt="Logo" style="height: 56px; width: auto;">
                 <div style="text-align: left; line-height: 1.35;">
-                    <div style="font-weight: 800; font-size: 1.15rem; letter-spacing: 0.04em; color: var(--gray-800);">SKADIICELL</div>
-                    <div style="font-size: 0.95rem; color: var(--gray-600);">📞 317 146 5168</div>
+                    <div id="success-negocio-nombre" style="font-weight: 800; font-size: 1.15rem; letter-spacing: 0.04em; color: var(--gray-800);"></div>
+                    <div id="success-negocio-telefono" style="font-size: 0.95rem; color: var(--gray-600);"></div>
                 </div>
             </div>
             <div style="background: var(--gray-50); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; text-align: left;">
@@ -1748,8 +1735,8 @@
     <div id="gar-autorizacion-modal" class="gar-autorizacion-modal">
         <div class="gar-auth-box">
             <h3>🔐 Autorización Requerida</h3>
-            <p style="font-size:0.85rem; color:var(--gray-600); margin-bottom:0.75rem;">
-                Solo <strong>Sirley</strong> o <strong>Camilo</strong> pueden autorizar garantías y cambios.
+            <p id="gar-auth-aviso" style="font-size:0.85rem; color:var(--gray-600); margin-bottom:0.75rem;">
+                Solo quien tenga permiso puede autorizar garantías y cambios.
             </p>
             <div class="gar-resumen-box" id="gar-resumen-autorizacion"></div>
             <div class="form-group">
@@ -2313,12 +2300,139 @@
     <div id="toast" class="toast"></div>
     <script>
         // ============================================================
-        // SISTEMA SKAOLL v25 - CON CAMBIOS:
+        // SISTEMA DE REMISIONES (versión base v25) - CON CAMBIOS:
         // 1. OCR de IMEI (Tesseract.js)
         // 2. Selector visual de prestadores con frecuencia
         // 3. Fecha en modal de éxito de remisión
         // 4. prestConfirmarPago reforzado contra fallas silenciosas
         // ============================================================
+
+        // ============= CONFIGURACIÓN DEL NEGOCIO (CONFIG_NEGOCIO) =============
+        // Todo lo que cambia entre negocios (Skadii, IMAX…) vive aquí; el resto del código lo
+        // lee de este objeto. Así un módulo se puede pasar de una app a la otra sin tocarlo.
+        // Nunca poner claves ni contraseñas aquí: el repositorio es público.
+        const CONFIG_NEGOCIO = {
+            nombre: 'SKADIICELL',
+            telefono: '317 146 5168',      // comprobante en pantalla y por WhatsApp
+            // Logo del encabezado del comprobante (PNG incrustado)
+            logoComprobante: 'data:image/png;base64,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',
+            tituloHojaRegistro: 'Remisiones SKADIICELL - Registro Automático',   // solo hojas nuevas
+            hojaInventario: 'INVENTARIO-EQUIPOS-SKADII',
+
+            // Carpetas de Drive en producción. No cambiar sin confirmar con el administrador.
+            carpetas: {
+                principal:    '1fnl_8z0737DmVPcMupFwyjalOxATwZmw',
+                facturas:     '1575dZwl8cflxjkF4S2uLBCxGLS8sLK7A',
+                remisiones:   '1w_mmsQptxY7HvRPl_VAMqDvhnWJ1gkZi',
+                cedulas:      '1EAoWUxU7Q6XbuzCiFqkwxyHhuTs7gR6x',
+                contratos:    '1HO7KvyvZlsqbeHRMvAwhKuT7d2Hg6TP6',
+                soportes:     '10TJWBBiW3ePFw62Coh4IA7-OdTQVYoDs',
+                mantenimientos:       '1FbIXY5zFSJAh603h1wrN2XFX4VCgxXI7',
+                fotosMantenimientos:  '16mJm89X2zZm8q5MtMGu4AYglhxtxJ1l5',
+                garantias:            '1gF45uq_Q7gwyf7x2UA8ckIaw1Td-boEv',
+                fotosGarantias:       '1_uZUN-Q9xbTKTIpZE_kfhOrlc8A5KnON',
+                prestamosPagos:       '1gxBD48FLVZqJe4n5qWBoNxEnuvRAeZpK',
+                recibosCaja:          '1iAEaDJ2JSosvbK6rgdE3biVTelAXgn5o',
+                soportesTransferencia:'18Qt70YEpX0WnIUaifLE3yzeQPAaBziGEq',
+                ingresos:             '1zqJ1wVBTXPC18TuA1bwQld6DP2TGftU1',
+                gastos:               '1FuD1SIc84ULej7cIWBas_fzvBiTNB9Wn'
+            },
+            // Archivos de configuración en Drive
+            archivos: {
+                clavesAsesores:     '1-Pp9CgF0iaL7q2NKwBAv5NMYNlqtt2lv',
+                prestadosPendientes:'1ujuRzMKbhgFzhWsiSJ7qLdLV-6UNyjF8'
+            },
+
+            // Medios de pago, en el orden de la lista. Campos:
+            //   codigo: lo que se guarda en la remisión (no cambiarlo: lo leen los registros viejos).
+            //   nombre: Sheets, WhatsApp y resúmenes. etiqueta: texto de la lista si es distinto.
+            //   recargoPct: recargo fijo. recargoOpciones: el asesor elige uno (ej. [5, 6]).
+            //   cobro: { plazoDias } → la venta deja un Cobro-… pendiente en Ingresos Pendientes.
+            mediosPago: [
+                { codigo: 'efectivo',      nombre: 'Efectivo',      icono: '💵' },
+                { codigo: 'transferencia', nombre: 'Transferencia', icono: '🏦' },
+                { codigo: 'tarjeta',       nombre: 'Tarjeta',       icono: '💳', recargoPct: 5 },
+                { codigo: 'credito',       nombre: 'Crédito Banco de Bogotá', icono: '📋', recargoOpciones: [5, 6] },
+                { codigo: 'addi',          nombre: 'ADDI',          icono: '🔵', recargoPct: 12, cobro: { plazoDias: 30 } },
+                { codigo: 'gora',          nombre: 'Gora',          icono: '🟣', recargoPct: 12, cobro: { plazoDias: 30 } },
+                { codigo: 'coordinadora',  nombre: 'Coordinadora',  icono: '📦', cobro: { plazoDias: 15 } },
+                { codigo: 'ecredit',       nombre: 'E-Credit',      icono: '🟪', recargoPct: 10, cobro: { plazoDias: 30 } },
+                { codigo: 'retoma',        nombre: 'Retoma', etiqueta: 'Retoma (Parte de Pago)', icono: '🔄' },
+                { codigo: 'otro',          nombre: 'Otro',          icono: '💰' }
+            ],
+
+            // Asesores: salen del archivo CLAVES-ASESORES-V2 de Drive ("activo": false los oculta;
+            // "solo_remisiones": true los deja solo en Remisiones). Estas dos listas son de transición
+            // mientras el archivo queda al día; después pueden quedar vacías:
+            //   respaldo: se muestran aunque aún no estén en el archivo (si están, manda el archivo),
+            //             y se usan si este celular nunca ha podido leer el archivo.
+            //   ocultos:  no se muestran aunque sigan en el archivo sin "activo": false.
+            asesores: {
+                respaldo: ['Camilo', 'Sirley', 'Josue', 'Nicolas', 'Karime'],
+                ocultos: ['Male', 'Sandra']
+            },
+
+            // Solo para crear PRESTADORES-LISTA.json la primera vez; después la lista sale de Drive.
+            prestadoresIniciales: [
+                'ALAN', 'ITAC LOCAL', 'JHONATAN', 'FELIPE P10A', 'IMOD',
+                'APPLE STORE', 'SIRLEY', 'COMPUCELL LOCAL', 'ELIZABETH GARCIA',
+                'MARTIN', 'DETODITO LOCAL', 'MARCELA LOCAL 80', 'ARDILA',
+                'YOYO', 'PIPE AMIX JOTA'
+            ],
+
+            // Catálogo de accesorios. El código (ACxx / V-x) es el identificador oficial y no se repite.
+            // Quitar uno no afecta remisiones viejas (cada una guarda su código y nombre).
+            categoriasAccesorios: ['Estuches', 'Audio', 'Cargadores y cables', 'Vidrios', 'Relojes'],
+            accesorios: [
+                { codigo: 'AC01', nombre: 'Estuche silicona', categoria: 'Estuches' },
+                { codigo: 'AC02', nombre: 'Estuche space', categoria: 'Estuches' },
+                { codigo: 'AC03', nombre: 'Estuche space magnético 17', categoria: 'Estuches' },
+                { codigo: 'AC04', nombre: 'Estuche silicon 17', categoria: 'Estuches' },
+                { codigo: 'AC06', nombre: 'Estuche MG silicon', categoria: 'Estuches' },
+                { codigo: 'AC07', nombre: 'Estuche nice y focus', categoria: 'Estuches' },
+                { codigo: 'AC08', nombre: 'Estuche magnético stand', categoria: 'Estuches' },
+                { codigo: 'AC09', nombre: 'Estuche escarchado iph 17PM', categoria: 'Estuches' },
+                { codigo: 'AC10', nombre: 'Estuche anillo iph 17PM', categoria: 'Estuches' },
+                { codigo: 'AC11', nombre: 'Estuche billetera', categoria: 'Estuches' },
+                { codigo: 'AC23', nombre: 'Estuche promoción', categoria: 'Estuches' },
+                { codigo: 'AC26', nombre: 'Estuche print', categoria: 'Estuches' },
+                { codigo: 'AC12', nombre: 'Auricular tipo lightning', categoria: 'Audio' },
+                { codigo: 'AC13', nombre: 'Auricular tipo C', categoria: 'Audio' },
+                { codigo: 'AC19', nombre: 'AirPods Pro 2 1.1', categoria: 'Audio' },
+                { codigo: 'AC20', nombre: 'AirPods 3 1.1', categoria: 'Audio' },
+                { codigo: 'AC21', nombre: 'AirPods Pro 3 1.1', categoria: 'Audio' },
+                { codigo: 'AC27', nombre: 'AirPods 4 G', categoria: 'Audio' },
+                { codigo: 'AC14', nombre: 'Cargador certificado lightning', categoria: 'Cargadores y cables' },
+                { codigo: 'AC15', nombre: 'Cargador certificado tipo C', categoria: 'Cargadores y cables' },
+                { codigo: 'AC16', nombre: 'Adaptador original', categoria: 'Cargadores y cables' },
+                { codigo: 'AC17', nombre: 'Cable original tipo C atomic', categoria: 'Cargadores y cables' },
+                { codigo: 'AC18', nombre: 'Cable original tipo lightning atomic', categoria: 'Cargadores y cables' },
+                { codigo: 'AC24', nombre: 'Carga Rapida-40W', categoria: 'Cargadores y cables' },
+                { codigo: 'V-1', nombre: 'Vidrio', categoria: 'Vidrios' },
+                { codigo: 'V-2', nombre: 'Cerámico', categoria: 'Vidrios' },
+                { codigo: 'V-5', nombre: 'Antiespía', categoria: 'Vidrios' },
+                { codigo: 'AC25', nombre: 'Reloj inteligente', categoria: 'Relojes' }
+            ]
+        };
+
+        // Ayudas para leer CONFIG_NEGOCIO (módulo neg)
+        function negMedio(codigo) { return CONFIG_NEGOCIO.mediosPago.find(m => m.codigo === codigo) || null; }
+        function negNombreMedio(codigo) { const m = negMedio(codigo); return m ? m.nombre : (codigo || ''); }
+        function negMedioConIcono(codigo) { const m = negMedio(codigo); return m ? `${m.icono || ''} ${m.nombre}`.trim() : (codigo || ''); }
+        // Pinta en pantalla lo que depende del negocio (se llama al final del script).
+        function negAplicar() {
+            const logo = document.getElementById('success-negocio-logo');
+            if (logo) { logo.src = CONFIG_NEGOCIO.logoComprobante; logo.alt = 'Logo ' + CONFIG_NEGOCIO.nombre; }
+            const nom = document.getElementById('success-negocio-nombre');
+            if (nom) nom.textContent = CONFIG_NEGOCIO.nombre;
+            const tel = document.getElementById('success-negocio-telefono');
+            if (tel) tel.textContent = '📞 ' + CONFIG_NEGOCIO.telefono;
+            const sel = document.getElementById('payment-method');
+            if (sel) {
+                sel.innerHTML = '<option value="">Seleccione...</option>' + CONFIG_NEGOCIO.mediosPago
+                    .map(m => `<option value="${escHtml(m.codigo)}">${escHtml(m.etiqueta || m.nombre)}</option>`).join('');
+            }
+        }
 
         const GOOGLE_CLIENT_ID = '727063973750-lobp0j5c3pheqhl9ihk1se1ka05lf53s.apps.googleusercontent.com';
         const SCOPES = 'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets';
@@ -2327,28 +2441,9 @@
             'https://sheets.googleapis.com/$discovery/rest?version=v4'
         ];
 
-        const FOLDER_IDS = {
-            principal:    '1fnl_8z0737DmVPcMupFwyjalOxATwZmw',
-            facturas:     '1575dZwl8cflxjkF4S2uLBCxGLS8sLK7A',
-            remisiones:   '1w_mmsQptxY7HvRPl_VAMqDvhnWJ1gkZi',
-            cedulas:      '1EAoWUxU7Q6XbuzCiFqkwxyHhuTs7gR6x',
-            contratos:    '1HO7KvyvZlsqbeHRMvAwhKuT7d2Hg6TP6',
-            soportes:     '10TJWBBiW3ePFw62Coh4IA7-OdTQVYoDs',
-            mantenimientos:       '1FbIXY5zFSJAh603h1wrN2XFX4VCgxXI7',
-            fotosMantenimientos:  '16mJm89X2zZm8q5MtMGu4AYglhxtxJ1l5',
-            garantias:            '1gF45uq_Q7gwyf7x2UA8ckIaw1Td-boEv',
-            fotosGarantias:       '1_uZUN-Q9xbTKTIpZE_kfhOrlc8A5KnON',
-            prestamosPagos:       '1gxBD48FLVZqJe4n5qWBoNxEnuvRAeZpK',
-            recibosCaja:          '1iAEaDJ2JSosvbK6rgdE3biVTelAXgn5o',
-            soportesTransferencia:'18Qt70YEpX0WnIUaifLE3yzeQPAaBziGEq',
-            ingresos:             '1zqJ1wVBTXPC18TuA1bwQld6DP2TGftU1',
-            gastos:               '1FuD1SIc84ULej7cIWBas_fzvBiTNB9Wn'
-        };
+        const FOLDER_IDS = CONFIG_NEGOCIO.carpetas;
 
-        const CONFIG_FILES = {
-            clavesAsesores:     '1-Pp9CgF0iaL7q2NKwBAv5NMYNlqtt2lv',
-            prestadosPendientes:'1ujuRzMKbhgFzhWsiSJ7qLdLV-6UNyjF8'
-        };
+        const CONFIG_FILES = CONFIG_NEGOCIO.archivos;
 
         let SPREADSHEET_ID = localStorage.getItem('spreadsheet_id') || null;
 
@@ -2803,7 +2898,7 @@
             }
             try {
                 const response = await gapi.client.sheets.spreadsheets.create({
-                    properties: { title: 'Remisiones Skaoll - Registro Automático' },
+                    properties: { title: CONFIG_NEGOCIO.tituloHojaRegistro },
                     sheets: [{ properties: { title: 'Remisiones', gridProperties: { frozenRowCount: 1 } } }]
                 });
                 SPREADSHEET_ID = response.result.spreadsheetId;
@@ -2831,15 +2926,8 @@
             // Si este celular no tiene hoja, remAppendSheets la crea antes de escribir.
             const linkDrive = `https://drive.google.com/file/d/${fileId}/view`;
             const colaboradores = documento.colaboradores.map(c => c.nombre).join(', ');
-            const pagos = documento.payments.map(p => {
-                const methodNames = {
-                    efectivo: 'Efectivo', transferencia: 'Transferencia',
-                    tarjeta: 'Tarjeta', credito: 'Crédito Banco de Bogotá', addi: 'ADDI', gora: 'Gora',
-                    coordinadora: 'Coordinadora', ecredit: 'E-Credit',
-                    retoma: 'Retoma', otro: 'Otro'
-                };
-                return `${methodNames[p.method]}: ${formatMoney(p.amount)}`;
-            }).join('; ');
+            const pagos = documento.payments.map(p =>
+                `${negNombreMedio(p.method)}: ${formatMoney(p.amount)}`).join('; ');
 
             const filas = documento.items.map(item => [
                 docName,
@@ -3011,13 +3099,10 @@
         // CAMBIO #2: SELECTOR VISUAL DE PRESTADORES CON FRECUENCIA
         // ========================================================
 
-        // Lista inicial de prestadores (16 nombres del usuario, sin OTRO)
-        const PRESTADORES_INICIALES = [
-            'ALAN', 'ITAC LOCAL', 'JHONATAN', 'FELIPE P10A', 'IMOD',
-            'APPLE STORE', 'SIRLEY', 'COMPUCELL LOCAL', 'ELIZABETH GARCIA',
-            'MARTIN', 'DETODITO LOCAL', 'MARCELA LOCAL 80', 'ARDILA',
-            'YOYO', 'PIPE AMIX JOTA'
-        ];
+        // Solo para crear la lista la primera vez (CONFIG_NEGOCIO.prestadoresIniciales).
+        const PRESTADORES_INICIALES = CONFIG_NEGOCIO.prestadoresIniciales;
+        const PRESTADORES_CACHE = 'skadii-prestadores';   // última lista leída (por si Drive falla)
+        let prestadoresCargaOk = false;     // false: no se leyó de Drive (no sobrescribir allá)
 
         const PRESTADORES_ARCHIVO = 'PRESTADORES-LISTA.json';
         let prestadoresLista = [];          // [{nombre, frecuencia}]
@@ -3050,27 +3135,44 @@
                     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                     const data = await resp.json();
                     prestadoresLista = Array.isArray(data.prestadores) ? data.prestadores : [];
+                    prestadoresCargaOk = true;
+                    prestadoresGuardarCache();
                     console.log('✅ Prestadores cargados:', prestadoresLista.length);
                 } else {
                     // Primera vez: crear con valores iniciales
                     prestadoresLista = PRESTADORES_INICIALES.map(n => ({
                         nombre: n, frecuencia: 0
                     }));
+                    prestadoresCargaOk = true;
                     await prestadoresGuardarLista();
                     console.log('✅ Lista de prestadores creada con valores iniciales');
                 }
             } catch (e) {
                 console.error('Error cargando prestadores:', e);
-                // Fallback a la lista inicial en memoria
-                prestadoresLista = PRESTADORES_INICIALES.map(n => ({ nombre: n, frecuencia: 0 }));
+                // Respaldo: la última lista leída en este celular (o la inicial). No se guarda
+                // en Drive hasta leerla bien: crearía otra PRESTADORES-LISTA.json sin los nombres nuevos.
+                prestadoresCargaOk = false;
+                let cache = null;
+                try { cache = JSON.parse(localStorage.getItem(PRESTADORES_CACHE) || 'null'); } catch (err) {}
+                prestadoresLista = Array.isArray(cache) && cache.length
+                    ? cache : PRESTADORES_INICIALES.map(n => ({ nombre: n, frecuencia: 0 }));
             }
+        }
+
+        function prestadoresGuardarCache() {
+            try { localStorage.setItem(PRESTADORES_CACHE, JSON.stringify(prestadoresLista)); } catch (e) {}
         }
 
         // Guarda la lista en Drive
         async function prestadoresGuardarLista() {
+            if (!prestadoresCargaOk) {
+                console.warn('Lista de prestadores no leída de Drive: no se guarda para no reemplazarla.');
+                return;
+            }
+            prestadoresGuardarCache();
             const contenido = JSON.stringify({
                 prestadores: prestadoresLista,
-                ultima_actualizacion: new Date().toISOString()
+                ultima_actualizacion: fechaLocalISO()
             }, null, 2);
             try {
                 if (prestadoresFileId) {
@@ -3412,48 +3514,103 @@
 
         // ============= REMISIONES: COLABORADORES, ÍTEMS Y PAGOS =============
 
-        const ASESORES_FIJOS = ['Camilo', 'Sirley', 'Josue', 'Nicolas', 'Karime'];
-        // Asesores que solo aplican en Remisiones (asesor principal y colaboradores);
-        // no se listan en Mantenimientos ni Inventario aunque estén en el archivo de Drive.
-        const ASESORES_SOLO_REMISIONES = [];
-        // Asesores dados de baja: se excluyen al cargar, aunque sigan en el archivo de Drive.
-        const ASESORES_INACTIVOS = ['Male', 'Sandra'];
+        // ============= ASESORES (módulo ase) =============
+        // Salen de CLAVES-ASESORES-V2 en Drive: "activo": false los oculta y "solo_remisiones": true
+        // los deja solo en Remisiones (asesor principal y colaboradores). CONFIG_NEGOCIO.asesores
+        // tiene las listas de transición (respaldo y ocultos). La última lista leída se guarda en el
+        // celular (solo nombres, nunca claves) para no dejar la venta sin asesores si Drive falla.
+        const ASE_CACHE = 'skadii-asesores';
+        let aseArchivoCargado = false;        // true cuando se leyó el archivo de claves
+        let aseEnArchivo = new Set();         // todos los nombres del archivo (también inactivos)
+        let aseSoloRemisiones = new Set();    // nombres con "solo_remisiones": true
+
+        function aseOcultos() { return CONFIG_NEGOCIO.asesores.ocultos || []; }
+        function aseLeerCache() {
+            try {
+                const c = JSON.parse(localStorage.getItem(ASE_CACHE) || 'null');
+                return c && Array.isArray(c.nombres) && c.nombres.length ? c : null;
+            } catch (e) { return null; }
+        }
+        // modulo 'remisiones' incluye a los de solo Remisiones; cualquier otro valor los excluye.
+        function aseLista(modulo) {
+            let nombres, soloRem;
+            if (aseArchivoCargado) {
+                const respaldo = (CONFIG_NEGOCIO.asesores.respaldo || []).filter(n => !aseEnArchivo.has(n));
+                nombres = [...Object.keys(clavesAsesores), ...respaldo];
+                soloRem = aseSoloRemisiones;
+            } else {
+                const cache = aseLeerCache();
+                nombres = cache ? cache.nombres : (CONFIG_NEGOCIO.asesores.respaldo || []);
+                soloRem = new Set(cache ? (cache.soloRemisiones || []) : []);
+            }
+            const ocultos = aseOcultos();
+            return [...new Set(nombres)]
+                .filter(n => n && !ocultos.includes(n))
+                .filter(n => modulo === 'remisiones' || !soloRem.has(n))
+                .sort();
+        }
+        function aseGuardarCache() {
+            try {
+                localStorage.setItem(ASE_CACHE, JSON.stringify({
+                    nombres: aseLista('remisiones'), soloRemisiones: [...aseSoloRemisiones]
+                }));
+            } catch (e) {}
+        }
+        // Llena el selector de Asesor Principal sin perder lo que ya estaba elegido.
+        function asePoblarPrincipal() {
+            const sel = document.getElementById('asesor-principal');
+            if (!sel) return;
+            const actual = sel.value;
+            const nombres = aseLista('remisiones');
+            if (actual && !nombres.includes(actual)) nombres.push(actual);   // no borrar una elección en curso
+            sel.innerHTML = '<option value="">Seleccione...</option>' +
+                nombres.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
+            sel.value = actual;
+        }
+        // Lee el texto del archivo de claves aunque tenga comas de más o de menos.
+        function aseParsearJSON(texto) {
+            const limpio = String(texto || '').replace(/^\uFEFF/, '');
+            try { return JSON.parse(limpio); } catch (e) {
+                const arreglado = limpio
+                    .replace(/,(\s*[}\]])/g, '$1')                                    // comas de más
+                    .replace(/(["}\]]|\d|true|false|null)(\s*\n\s*)(["{\[])/g, '$1,$2$3');   // comas que faltan
+                const data = JSON.parse(arreglado);   // si tampoco sirve, sale el error
+                console.warn('CLAVES-ASESORES-V2 tiene comas de más o de menos; se leyó corrigiéndolas.');
+                return data;
+            }
+        }
+        // Descarga el archivo de claves por su ID; si falla (no por sesión vencida), lo busca por
+        // nombre y toma el más reciente.
+        async function aseDescargarClaves() {
+            const bajar = (id) => fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`,
+                { headers: { 'Authorization': 'Bearer ' + accessToken } });
+            const resp = await bajar(CONFIG_FILES.clavesAsesores);
+            if (resp.ok) return resp.text();
+            const errorOriginal = new Error(`HTTP error! status: ${resp.status}`);
+            if (resp.status === 401) throw errorOriginal;
+            try {
+                const r = await gapi.client.drive.files.list({
+                    q: "(name = 'CLAVES-ASESORES-V2' or name = 'CLAVES-ASESORES-V2.json') and trashed = false",
+                    orderBy: 'modifiedTime desc', fields: 'files(id, name, modifiedTime)', pageSize: 5
+                });
+                const archivo = (r.result.files || [])[0];
+                if (archivo) {
+                    const r2 = await bajar(archivo.id);
+                    if (r2.ok) {
+                        console.warn('CLAVES-ASESORES-V2 no abrió por su ID; se usó el encontrado por nombre:', archivo.id);
+                        return r2.text();
+                    }
+                }
+            } catch (e) { console.warn('No se pudo buscar CLAVES-ASESORES-V2 por nombre:', e); }
+            throw errorOriginal;
+        }
 
         // ============= REMISIONES: ACCESORIOS (módulo acc) =============
         // Los accesorios se agregan al mismo array `currentItems` con tipo 'accesorio',
         // así entran solos en el total, el cuadre de pagos y el guardado de la remisión.
         // El código es el identificador oficial (evita nombres duplicados).
-        const ACC_CATEGORIAS = ['Todos', 'Estuches', 'Audio', 'Cargadores y cables', 'Vidrios', 'Relojes'];
-        const ACCESORIOS_CATALOGO = [
-            { codigo: 'AC01', nombre: 'Estuche silicona', categoria: 'Estuches' },
-            { codigo: 'AC02', nombre: 'Estuche space', categoria: 'Estuches' },
-            { codigo: 'AC03', nombre: 'Estuche space magnético 17', categoria: 'Estuches' },
-            { codigo: 'AC04', nombre: 'Estuche silicon 17', categoria: 'Estuches' },
-            { codigo: 'AC06', nombre: 'Estuche MG silicon', categoria: 'Estuches' },
-            { codigo: 'AC07', nombre: 'Estuche nice y focus', categoria: 'Estuches' },
-            { codigo: 'AC08', nombre: 'Estuche magnético stand', categoria: 'Estuches' },
-            { codigo: 'AC09', nombre: 'Estuche escarchado iph 17PM', categoria: 'Estuches' },
-            { codigo: 'AC10', nombre: 'Estuche anillo iph 17PM', categoria: 'Estuches' },
-            { codigo: 'AC11', nombre: 'Estuche billetera', categoria: 'Estuches' },
-            { codigo: 'AC23', nombre: 'Estuche promoción', categoria: 'Estuches' },
-            { codigo: 'AC26', nombre: 'Estuche print', categoria: 'Estuches' },
-            { codigo: 'AC12', nombre: 'Auricular tipo lightning', categoria: 'Audio' },
-            { codigo: 'AC13', nombre: 'Auricular tipo C', categoria: 'Audio' },
-            { codigo: 'AC19', nombre: 'AirPods Pro 2 1.1', categoria: 'Audio' },
-            { codigo: 'AC20', nombre: 'AirPods 3 1.1', categoria: 'Audio' },
-            { codigo: 'AC21', nombre: 'AirPods Pro 3 1.1', categoria: 'Audio' },
-            { codigo: 'AC27', nombre: 'AirPods 4 G', categoria: 'Audio' },
-            { codigo: 'AC14', nombre: 'Cargador certificado lightning', categoria: 'Cargadores y cables' },
-            { codigo: 'AC15', nombre: 'Cargador certificado tipo C', categoria: 'Cargadores y cables' },
-            { codigo: 'AC16', nombre: 'Adaptador original', categoria: 'Cargadores y cables' },
-            { codigo: 'AC17', nombre: 'Cable original tipo C atomic', categoria: 'Cargadores y cables' },
-            { codigo: 'AC18', nombre: 'Cable original tipo lightning atomic', categoria: 'Cargadores y cables' },
-            { codigo: 'AC24', nombre: 'Carga Rapida-40W', categoria: 'Cargadores y cables' },
-            { codigo: 'V-1', nombre: 'Vidrio', categoria: 'Vidrios' },
-            { codigo: 'V-2', nombre: 'Cerámico', categoria: 'Vidrios' },
-            { codigo: 'V-5', nombre: 'Antiespía', categoria: 'Vidrios' },
-            { codigo: 'AC25', nombre: 'Reloj inteligente', categoria: 'Relojes' }
-        ];
+        const ACC_CATEGORIAS = ['Todos', ...CONFIG_NEGOCIO.categoriasAccesorios];
+        const ACCESORIOS_CATALOGO = CONFIG_NEGOCIO.accesorios;   // { codigo, nombre, categoria }
         let accFiltroCategoria = null;   // null = contraído (solo populares); 'Todos'/categoría = ver todos
         let accSeleccionado = null;   // { codigo, nombre, categoria }
         let accModo = 'precio';       // 'precio' | 'obsequio'
@@ -3729,9 +3886,7 @@
                 currentColaboradores = currentColaboradores.filter(c => c.nombre !== asesorPrincipal);
                 actualizarListaColaboradores();
             }
-            const desdeDrive = Object.keys(clavesAsesores);
-            const todos = [...new Set([...ASESORES_FIJOS, ...ASESORES_SOLO_REMISIONES, ...desdeDrive])].sort();
-            const disponibles = todos.filter(n => n !== asesorPrincipal);
+            const disponibles = aseLista('remisiones').filter(n => n !== asesorPrincipal);
             const yaAgregados = currentColaboradores.map(c => c.nombre);
             container.innerHTML = disponibles.map(nombre => {
                 const marcado = yaAgregados.includes(nombre);
@@ -3966,18 +4121,26 @@
         // ===== Recargo por medio de pago (para contabilidad) =====
         // El % se calcula sobre el MONTO de ese medio (base). El recargo NO afecta el
         // cuadre de la venta: se guarda aparte en cada pago (recargoPct/Monto/Forma).
-        const RECARGOS_FIJOS = { tarjeta: 5, gora: 12, addi: 12, ecredit: 10 };
-        // 'credito' (Banco de Bogotá) es 5% o 6% y lo elige el asesor.
-        // Sin recargo: efectivo, transferencia, coordinadora, retoma, otro.
-        let recCreditoPct = null;   // 5 o 6 cuando el medio es 'credito'
+        // Los porcentajes salen de CONFIG_NEGOCIO.mediosPago: recargoPct (fijo) o
+        // recargoOpciones (el asesor elige uno, ej. crédito Banco de Bogotá).
+        let recCreditoPct = null;   // porcentaje elegido cuando el medio tiene recargoOpciones
         let recFormaActual = null;  // 'sumado' | 'efectivo' | 'transferencia'
 
+        function recOpcionesDe(method) {
+            const m = negMedio(method);
+            return m && Array.isArray(m.recargoOpciones) && m.recargoOpciones.length ? m.recargoOpciones : null;
+        }
         function recTieneRecargo(method) {
-            return method === 'credito' || (RECARGOS_FIJOS[method] || 0) > 0;
+            const m = negMedio(method);
+            return !!(m && (recOpcionesDe(method) || (m.recargoPct || 0) > 0));
         }
         function recPctDe(method) {
-            if (method === 'credito') return recCreditoPct;   // null hasta que elija
-            return RECARGOS_FIJOS[method] || 0;
+            if (recOpcionesDe(method)) return recCreditoPct;   // null hasta que elija
+            const m = negMedio(method);
+            return (m && m.recargoPct) || 0;
+        }
+        function recOpcionesTexto(method) {
+            return (recOpcionesDe(method) || []).map(p => p + '%').join(' o ');
         }
         function recFormaLabel(forma) {
             return forma === 'sumado' ? 'sumado a la transacción'
@@ -4007,11 +4170,11 @@
             const base = parsearValor(document.getElementById('payment-amount').value);
             const pct = recPctDe(method);
             let html = '<div class="rec-title">💠 Recargo del medio de pago</div>';
-            if (method === 'credito') {
+            const opciones = recOpcionesDe(method);
+            if (opciones) {
                 html += `<div class="rec-sub">Elige el porcentaje del crédito:</div>
                     <div class="rec-btns">
-                        <div class="rec-btn ${recCreditoPct === 5 ? 'on' : ''}" onclick="recSetCreditoPct(5)">5%</div>
-                        <div class="rec-btn ${recCreditoPct === 6 ? 'on' : ''}" onclick="recSetCreditoPct(6)">6%</div>
+                        ${opciones.map(p => `<div class="rec-btn ${recCreditoPct === p ? 'on' : ''}" onclick="recSetCreditoPct(${Number(p)})">${Number(p)}%</div>`).join('')}
                     </div>`;
             }
             if (pct) {
@@ -4026,8 +4189,8 @@
                         <div class="rec-btn ${recFormaActual === 'efectivo' ? 'on' : ''}" onclick="recSetForma('efectivo')">💵 Efectivo</div>
                         <div class="rec-btn ${recFormaActual === 'transferencia' ? 'on' : ''}" onclick="recSetForma('transferencia')">🏦 Transferencia</div>
                     </div>`;
-            } else if (method === 'credito') {
-                html += `<div class="rec-sub" style="color:var(--gray-500); font-weight:400;">Selecciona 5% o 6% para calcular el recargo.</div>`;
+            } else if (opciones) {
+                html += `<div class="rec-sub" style="color:var(--gray-500); font-weight:400;">Selecciona ${recOpcionesTexto(method)} para calcular el recargo.</div>`;
             }
             box.innerHTML = html;
         }
@@ -4082,7 +4245,7 @@
             // amount sigue siendo la base; el recargo se guarda aparte para contabilidad.
             if (recTieneRecargo(method)) {
                 const pctR = recPctDe(method);
-                if (!pctR) { mostrarToast('⚠️ Elige el porcentaje del crédito (5% o 6%)'); return; }
+                if (!pctR) { mostrarToast(`⚠️ Elige el porcentaje del crédito (${recOpcionesTexto(method)})`); return; }
                 if (!recFormaActual) { mostrarToast('⚠️ Indica cómo se paga el recargo'); return; }
                 payment.recargoPct = pctR;
                 payment.recargoMonto = Math.round(amount * pctR / 100);
@@ -4102,17 +4265,11 @@
             const lista = document.getElementById('payments-list');
             const summary = document.getElementById('summary-payments');
             if (currentPayments.length === 0) { lista.innerHTML = ''; summary.style.display = 'none'; return; }
-            const methodNames = {
-                efectivo: '💵 Efectivo', transferencia: '🏦 Transferencia',
-                tarjeta: '💳 Tarjeta', credito: '📋 Crédito Banco de Bogotá', addi: '🔵 ADDI',
-                gora: '🟣 Gora', coordinadora: '📦 Coordinadora',
-                ecredit: '🟪 E-Credit', retoma: '🔄 Retoma', otro: '💰 Otro'
-            };
             lista.innerHTML = currentPayments.map(pay => `
                 <div class="payment-card">
                     <div style="display: flex; justify-content: space-between; align-items: start;">
                         <div style="flex: 1;">
-                            <div style="font-weight: 600;">${methodNames[pay.method]}</div>
+                            <div style="font-weight: 600;">${escHtml(negMedioConIcono(pay.method))}</div>
                             ${pay.reference ? `<div class="item-detail">Ref: ${escHtml(pay.reference)}</div>` : ''}
                             ${pay.photos && Object.keys(pay.photos).length > 0 ? '<div class="item-detail">📷 Con fotos adjuntas</div>' : ''}
                             ${pay.retomaItem ? `
@@ -4620,11 +4777,7 @@
 
         // ===== Comprobante por WhatsApp (mensaje de finalización de Remisiones) =====
         let remUltimoComprobante = null;
-        const REM_NOMBRES_MEDIOS = {
-            efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta',
-            credito: 'Crédito Banco de Bogotá', addi: 'ADDI', gora: 'Gora', coordinadora: 'Coordinadora',
-            ecredit: 'E-Credit', retoma: 'Retoma', otro: 'Otro'
-        };
+        const REM_NOMBRES_MEDIOS = Object.fromEntries(CONFIG_NEGOCIO.mediosPago.map(m => [m.codigo, m.nombre]));
         function remTextoComprobante(c) {
             const detalle = c.items.map(i => {
                 const cant = i.cantidad > 1 ? ` x${i.cantidad}` : '';
@@ -4635,7 +4788,7 @@
             const pagos = c.pagos.map(p => `${REM_NOMBRES_MEDIOS[p.method] || p.method} ${formatMoney(p.amount)}` +
                 (p.recargoMonto > 0 ? ` (+ recargo ${formatMoney(p.recargoMonto)})` : ''));
             return [
-                '*SKADIICELL* · 📞 317 146 5168',
+                `*${CONFIG_NEGOCIO.nombre}* · 📞 ${CONFIG_NEGOCIO.telefono}`,
                 `Remisión #${c.numero} · ${formatearFechaCorta(c.fecha)}`,
                 `Cliente: ${c.cliente}`,
                 `Asesor: ${c.asesores}`,
@@ -4885,7 +5038,7 @@
         function resPoblarAsesores() {
             const sel = document.getElementById('res-auth-asesor');
             if (!sel) return;
-            const candidatos = [...new Set([...ASESORES_FIJOS, ...Object.keys(clavesAsesores)])].filter(resPuedeVer).sort();
+            const candidatos = Object.keys(clavesAsesores).filter(resPuedeVer).sort();
             sel.innerHTML = candidatos.length
                 ? '<option value="">Seleccione...</option>' + candidatos.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('')
                 : '<option value="">Nadie tiene permiso (ver_resumen) en CLAVES-ASESORES-V2</option>';
@@ -5020,7 +5173,7 @@
             if (!resUltimo) return;
             const { fechaTxt, t, anuladas } = resUltimo;
             const lineas = [
-                `*SKADIICELL · Resumen del día ${fechaTxt}*`,
+                `*${CONFIG_NEGOCIO.nombre} · Resumen del día ${fechaTxt}*`,
                 `Ventas: ${t.ventas} · Total vendido: ${formatMoney(t.vendido)}`,
                 `Pagado: ${formatMoney(t.pagado)} · Saldo por cobrar: ${formatMoney(t.saldo)}`,
                 `Equipos: ${t.equipos} · Accesorios: ${t.accesorios} · Obsequios: ${t.obsequios}`,
@@ -5471,7 +5624,7 @@
                        <li>Toque el botón <strong>Compartir</strong> (el cuadro con la flecha hacia arriba).</li>
                        <li>Elija <strong>"Agregar a inicio"</strong> y luego <strong>"Agregar"</strong>.</li>
                    </ol>
-                   <p style="margin-top: 0.5rem; color: var(--gray-600);">Aparecerá el ícono de SKADIICELL en la pantalla de inicio.</p>`
+                   <p style="margin-top: 0.5rem; color: var(--gray-600);">Aparecerá el ícono de ${escHtml(CONFIG_NEGOCIO.nombre)} en la pantalla de inicio.</p>`
                 : `<ol style="margin-left: 1.25rem;">
                        <li>Abra esta página en <strong>Chrome</strong>.</li>
                        <li>Toque el menú <strong>⋮</strong> (arriba a la derecha).</li>
@@ -5512,20 +5665,19 @@
         async function cargarClavesAsesores() {
             try {
                 mostrarToast('🔄 Cargando asesores...');
-                const fileId = CONFIG_FILES.clavesAsesores;
-                const fileResponse = await fetch(
-                    `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
-                    { headers: { 'Authorization': 'Bearer ' + accessToken } }
-                );
-                if (!fileResponse.ok) throw new Error(`HTTP error! status: ${fileResponse.status}`);
-                const contenido = await fileResponse.text();
-                const data = JSON.parse(contenido);
+                const contenido = await aseDescargarClaves();
+                const data = aseParsearJSON(contenido);
+                aseEnArchivo = new Set();
+                aseSoloRemisiones = new Set();
 
                 if (data.asesores && Array.isArray(data.asesores)) {
                     clavesAsesores = {};
                     asesoresPermisos = {};
                     data.asesores.forEach(a => {
+                        if (!a || !a.nombre) return;
+                        aseEnArchivo.add(a.nombre);
                         if (!a.activo && a.activo !== undefined) return;
+                        if (a.solo_remisiones === true) aseSoloRemisiones.add(a.nombre);
                         clavesAsesores[a.nombre] = a.clave;
                         if (Array.isArray(a.permisos)) {
                             asesoresPermisos[a.nombre] = a.permisos;
@@ -5547,12 +5699,16 @@
                 } else {
                     clavesAsesores = data;
                     asesoresPermisos = {};
+                    Object.keys(data).forEach(n => aseEnArchivo.add(n));
                 }
-                // Excluir asesores dados de baja (aunque sigan en el archivo de Drive).
-                ASESORES_INACTIVOS.forEach(nombre => {
+                // Transición: ocultos aunque sigan en el archivo sin "activo": false.
+                aseOcultos().forEach(nombre => {
                     delete clavesAsesores[nombre];
                     delete asesoresPermisos[nombre];
                 });
+                aseArchivoCargado = true;
+                aseGuardarCache();
+                asePoblarPrincipal();
                 actualizarDropdownAsesores();
                 invRepoblarAsesor();
                 mantRenderizarChipsAsesor();
@@ -5565,7 +5721,11 @@
                 mostrarToast(msg);
                 clavesAsesores = {};
                 asesoresPermisos = {};
+                aseArchivoCargado = false;   // Remisiones sigue con la última lista guardada en el celular
+                asePoblarPrincipal();
                 actualizarDropdownAsesores();
+                mantRenderizarChipsAsesor();
+                invRepoblarAsesor();
             }
         }
 
@@ -5997,8 +6157,7 @@
         function mantRenderizarChipsAsesor() {
             const container = document.getElementById('mant-asesor-chips');
             if (!container) return;
-            const desdeDrive = Object.keys(clavesAsesores).filter(n => !ASESORES_SOLO_REMISIONES.includes(n));
-            const todos = [...new Set([...ASESORES_FIJOS, ...desdeDrive])].sort();
+            const todos = aseLista('modulos');
             container.innerHTML = todos.map(nombre => {
                 const marcado = mantAsesorActual === nombre;
                 return `<button type="button" onclick="mantSeleccionarAsesor(${jsArg(nombre)})"
@@ -6828,6 +6987,14 @@
                     select.appendChild(opt);
                 }
             });
+            // Aviso con los nombres reales que tienen el permiso en CLAVES-ASESORES-V2
+            const conPermiso = [...select.options].slice(1).map(o => o.value);
+            const aviso = document.getElementById('gar-auth-aviso');
+            if (aviso) {
+                aviso.innerHTML = conPermiso.length
+                    ? 'Pueden autorizar garantías y cambios: ' + conPermiso.map(n => `<strong>${escHtml(n)}</strong>`).join(', ') + '.'
+                    : '⚠️ Nadie tiene permiso de autorizar garantías en CLAVES-ASESORES-V2.';
+            }
             if (select.options.length === 1) {
                 Object.keys(clavesAsesores).forEach(nombre => {
                     const opt = document.createElement('option');
@@ -7707,7 +7874,9 @@
 
         let ingEmpresaActiva = null;
         let ingRemisionesPendientes = [];
-        const ING_DIAS_PLAZO = { addi: 30, gora: 30, coordinadora: 15, ecredit: 30 };
+        // Plazo de pago de cada financiera (CONFIG_NEGOCIO.mediosPago[].cobro.plazoDias)
+        const ING_DIAS_PLAZO = Object.fromEntries(CONFIG_NEGOCIO.mediosPago
+            .filter(m => m.cobro).map(m => [m.codigo, m.cobro.plazoDias || 30]));
 
         function ingInicializar() { ingCargarResumen(); }
 
@@ -8262,8 +8431,7 @@
             if (!sel) return;
             const valorActual = sel.value;
             sel.innerHTML = '<option value="">Seleccione...</option>';
-            const desdeDrive = Object.keys(clavesAsesores).filter(n => !ASESORES_SOLO_REMISIONES.includes(n));
-            const todosAsesores = [...new Set([...ASESORES_FIJOS, ...desdeDrive])].sort();
+            const todosAsesores = aseLista('modulos');
             todosAsesores.forEach(nombre => {
                 const opt = document.createElement('option');
                 opt.value = nombre; opt.textContent = nombre;
@@ -8272,13 +8440,18 @@
             if (valorActual) sel.value = valorActual;
         }
 
-        function invInicializarAprobacion() {
+        function invInicializarAprobacion(yaRecargado) {
             const sel = document.getElementById('inv-auth-asesor');
             if (!sel) return;
-            sel.innerHTML = '<option value="">Seleccione...</option>';
-            const autorizadoras = ASESORES_FIJOS.filter(n =>
-                n === 'Sirley' || tienePermiso(n, 'administrador') || tienePermiso(n, 'admin')
-            );
+            if (!yaRecargado && Object.keys(clavesAsesores).length === 0 && accessToken) {
+                cargarClavesAsesores().then(() => invInicializarAprobacion(true));
+            }
+            const autorizadoras = Object.keys(clavesAsesores).filter(n =>
+                tienePermiso(n, 'administrador') || tienePermiso(n, 'admin')
+            ).sort();
+            sel.innerHTML = autorizadoras.length
+                ? '<option value="">Seleccione...</option>'
+                : '<option value="">Nadie tiene permiso de administrador en CLAVES-ASESORES-V2</option>';
             autorizadoras.forEach(nombre => {
                 const opt = document.createElement('option');
                 opt.value = nombre; opt.textContent = nombre;
@@ -8580,7 +8753,8 @@
 
         // ============= LÓGICA COBROS PENDIENTES Y PRESTADOS =============
 
-        const EMPRESAS_FINANCIERAS = ['addi', 'gora', 'coordinadora', 'ecredit'];
+        // Medios que dejan un cobro pendiente (los que tienen `cobro` en CONFIG_NEGOCIO.mediosPago)
+        const EMPRESAS_FINANCIERAS = CONFIG_NEGOCIO.mediosPago.filter(m => m.cobro).map(m => m.codigo);
 
         async function registrarCobrosPendientes(documento, docName, fallas) {
             const pagosFinancieros = (documento.payments || [])
@@ -8764,6 +8938,9 @@
         }
 
         // ============= INICIALIZACIÓN =============
+
+        negAplicar();          // medios de pago y encabezado del comprobante (CONFIG_NEGOCIO)
+        asePoblarPrincipal();  // asesores: última lista guardada en el celular hasta leer Drive
 
         window.addEventListener('load', () => {
             maybeEnableButtons();
