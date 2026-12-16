@@ -1422,14 +1422,14 @@
                     </div>
                 </div>
             </div>
-            <p style="font-size: 0.875rem; color: var(--gray-500);">
+            <div id="gar-success-pendientes" style="display: none; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; padding: 0.75rem; margin-bottom: 1rem; text-align: left;">
+                <strong style="color: #1e3a8a;">⏳ La garantía quedó guardada. La app está terminando de subir esto sola; puede cerrar y seguir trabajando:</strong>
+                <ul id="gar-success-pendientes-lista" style="margin: 0.5rem 0 0.75rem 1.25rem; padding: 0; list-style: disc; color: #1e3a8a;"></ul>
+                <button class="btn btn-secondary" onclick="sinDobleToque(this, 'gar-pendientes', garReintentarPendientes)">🔄 Intentar ahora</button>
+            </div>
+            <p id="gar-success-drive-ok" style="font-size: 0.875rem; color: var(--gray-500);">
                 ✅ Datos guardados en Google Drive
             </p>
-            <div id="gar-success-pendientes" style="display: none; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 0.75rem; margin-top: 1rem; text-align: left;">
-                <strong style="color: #92400e;">⚠️ La garantía quedó guardada, pero faltó subir:</strong>
-                <ul id="gar-success-pendientes-lista" style="margin: 0.5rem 0 0.75rem 1.25rem; padding: 0; list-style: disc; color: #92400e;"></ul>
-                <button class="btn btn-primary" onclick="sinDobleToque(this, 'gar-pendientes', garReintentarPendientes)">🔄 Reintentar lo pendiente</button>
-            </div>
             <button class="btn btn-primary" onclick="cerrarExitoGarantia()" style="margin-top: 1.5rem;">Aceptar</button>
         </div>
     </div>
@@ -1731,6 +1731,12 @@
 
     <!-- ===== MÓDULO GARANTÍAS ===== -->
     <div class="container" id="modulo-garantias" style="display: none;">
+        <div style="display:flex; gap:0.5rem; margin-bottom:1rem;">
+            <button class="toggle-btn active" id="gar-tab-nuevo" onclick="garMostrarTab('nuevo')" style="flex:1;">➕ Nueva</button>
+            <button class="toggle-btn" id="gar-tab-lista" onclick="garMostrarTab('lista')" style="flex:1;">📋 Lista</button>
+        </div>
+
+        <div id="gar-tab-content-nuevo">
         <div class="card">
             <div class="card-title">🔍 Remisión Original</div>
             <div class="form-group">
@@ -1958,6 +1964,35 @@
         <button class="btn btn-success" onclick="garSolicitarAutorizacion()">
             🔐 Solicitar Autorización y Guardar
         </button>
+        </div><!-- /gar-tab-content-nuevo -->
+
+        <div id="gar-tab-content-lista" style="display:none;">
+            <div class="card">
+                <div class="card-title">📋 Garantías y Cambios Registrados</div>
+                <button class="btn btn-secondary" onclick="garCargarLista()" style="margin-bottom:0.75rem; padding:0.75rem;">
+                    🔄 Actualizar Lista
+                </button>
+                <div class="form-group" style="margin-bottom:1rem;">
+                    <input type="search" id="gar-buscar" placeholder="🔎 Buscar por remisión, cliente, equipo o IMEI" oninput="garRenderLista()" autocomplete="off">
+                </div>
+                <div id="gar-lista-container">
+                    <p style="color:var(--gray-500); text-align:center; padding:1rem;">
+                        Presiona "Actualizar Lista" para cargar
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Detalle de Garantía: datos, equipos que entran y salen, diferencia, autorización, fotos y firma -->
+    <div id="gar-detalle-modal" class="modal">
+        <div class="modal-content" style="max-width:560px;">
+            <div class="modal-header">
+                <h3 id="gar-detalle-titulo">🔎 Detalle</h3>
+                <button class="modal-close" onclick="garCerrarDetalle()">×</button>
+            </div>
+            <div id="gar-detalle-contenido"></div>
+        </div>
     </div>
 
     <!-- Modal Autorización Garantía -->
@@ -5920,6 +5955,7 @@
             if (remPendientes.docName && modal && modal.classList.contains('show')) {
                 remMostrarPendientes(remPendientes.docName, await colaDeRemision(remPendientes.docName));
             }
+            await garRefrescarPendientes();
             for (const docName of terminadas) {
                 if (!(await colaDeRemision(docName)).length) mostrarToast(`✅ Se terminó de subir lo pendiente de la ${docName}`);
             }
@@ -8006,6 +8042,7 @@
             if (clavesAsesores[autorizador] !== clave) { mostrarToast('❌ Clave incorrecta'); return; }
             garCerrarAutorizacion();
             mostrarToast('☁️ Guardando garantía autorizada...');
+            let subida = null;   // nombre de la garantía una vez subido su JSON
             try {
                 const numOriginal = garRemisionNumero || String(garRemisionOriginal.numero).padStart(4, '0');
                 // Una remisión puede tener varios cambios: usar el siguiente sufijo libre (-01, -02...).
@@ -8054,13 +8091,18 @@
                     firma_cliente: canvas.toDataURL('image/png')
                 };
                 await subirArchivoDrive(JSON.stringify(doc, null, 2), `${docName}.json`, FOLDER_IDS.garantias);
-                // El JSON ya existe: lo que falle desde aquí queda pendiente (no repetir la garantía).
+                subida = docName;
+                // El JSON ya existe: lo que falle desde aquí va a la cola automática (no repetir la garantía).
                 const fallas = [];
                 if (capturedPhotos['garEntra']) {
                     const foto = capturedPhotos['garEntra'];
-                    const subir = () => subirImagenDrive(foto, `${docName}-Equipo-Entra.jpg`, FOLDER_IDS.fotosGarantias);
-                    try { await conReintentos(subir); }
-                    catch (e) { console.error('Error subiendo foto de garantía:', e); fallas.push({ nombre: 'Foto del equipo que entra', fn: subir }); }
+                    const nombreFoto = `${docName}-Equipo-Entra.jpg`;
+                    try { await conReintentos(() => subirImagenDrive(foto, nombreFoto, FOLDER_IDS.fotosGarantias)); }
+                    catch (e) {
+                        console.error('Error subiendo foto de garantía:', e);
+                        fallas.push({ nombre: 'Foto del equipo que entra', detalle: colaMotivo(e, { tipo: 'foto' }).texto,
+                            dato: { tipo: 'foto', nombre: nombreFoto, carpeta: FOLDER_IDS.fotosGarantias, dataUrl: foto } });
+                    }
                 }
                 // Si el equipo que SALE fue prestado, registrarlo para el reporte de pago a prestadores
                 if (doc.equipo_que_sale.estado === 'prestado' && doc.equipo_que_sale.prestadoPor) {
@@ -8070,16 +8112,29 @@
                 }
                 garLimpiarFormulario();
                 mostrarToast(fallas.length
-                    ? `⚠️ ${docName} guardada, pero faltó subir ${fallas.length} cosa(s)`
+                    ? `⏳ ${docName} guardada; la app terminará de subir ${fallas.length} cosa(s) sola`
                     : `✅ ${docName} guardada y autorizada por ${autorizador}`);
                 mostrarExitoGarantia(doc, docName);
-                garMostrarPendientes(docName, fallas);
-                // Inventario de equipos (no hace esperar al asesor; si falla, queda en la cola automática)
-                eqRegistrarDesdeGarantia(doc, docName).catch(e => console.error('Inventario de equipos (garantía):', e));
+                garMostrarPendientes(docName, await colaAgregar(docName, fallas));
+                if (fallas.length) colaProgramar(3000);
+                // Inventario de equipos (no hace esperar al asesor; si falla, queda en la cola automática y se muestra aquí)
+                eqRegistrarDesdeGarantia(doc, docName)
+                    .catch(e => console.error('Inventario de equipos (garantía):', e))
+                    .then(() => garRefrescarPendientes());
             } catch (error) {
                 console.error('Error guardando garantía:', error);
-                mostrarToast('❌ Error al guardar. Revisa consola.');
+                const motivo = garMotivoError(error);
+                mostrarToast(subida
+                    ? `⚠️ La ${subida} quedó guardada, pero algo falló después (${motivo}). No la repita; avise al administrador.`
+                    : `❌ No se guardó la garantía: ${motivo}. Intente de nuevo.`, 8000);
             }
+        }
+
+        // Motivo en palabras de un error al guardar una garantía (mismo criterio que Mantenimientos).
+        function garMotivoError(e) {
+            return mantMotivoError(e)
+                .replace('la carpeta de mantenimientos', 'la carpeta de garantías')
+                .replace('el archivo del mantenimiento', 'el archivo de la garantía');
         }
 
         function garLimpiarFormulario() {
@@ -11414,12 +11469,13 @@
                 pago: null
             };
             const contenido = JSON.stringify(registro, null, 2);
-            const subir = () => subirArchivoDrive(contenido, nombreArchivo, FOLDER_IDS.prestamosPagos);
             try {
-                await conReintentos(subir);
+                await conReintentos(() => subirArchivoDrive(contenido, nombreArchivo, FOLDER_IDS.prestamosPagos));
             } catch (e) {
                 console.error(`Error registrando prestado de garantía ${nombreArchivo}:`, e);
-                if (fallas) fallas.push({ nombre: `Equipo prestado de ${prestador} (Pagar Prestadores)`, fn: subir });
+                if (fallas) fallas.push({ nombre: `Equipo prestado de ${prestador} (Pagar Prestadores)`,
+                    detalle: colaMotivo(e, { tipo: 'archivo' }).texto,
+                    dato: { tipo: 'archivo', nombre: nombreArchivo, carpeta: FOLDER_IDS.prestamosPagos, contenido } });
                 else mostrarToast(`❌ No se registró el equipo prestado de ${prestador} en Pagar Prestadores`, 8000);
             }
         }
@@ -11477,34 +11533,307 @@
             document.getElementById('gar-success-modal').classList.add('show');
         }
 
-        // ===== Garantía: pasos pendientes tras guardar (reintento parcial) =====
+        // ===== Garantía: pasos pendientes tras guardar (cola automática, como en Remisiones) =====
+        // La foto, el equipo prestado (Prestado-Garantia-…) y el inventario de equipos que fallan quedan en la
+        // cola del celular con el nombre de la garantía; la app los sube sola y esta caja se actualiza.
         let garPendientes = { docName: null, pasos: [] };
         function garMostrarPendientes(docName, pasos) {
             garPendientes = { docName, pasos };
             const box = document.getElementById('gar-success-pendientes');
+            const ok = document.getElementById('gar-success-drive-ok');
             if (!box) return;
             document.getElementById('gar-success-pendientes-lista').innerHTML =
-                pasos.map(p => `<li>${borradorEsc(p.nombre)}</li>`).join('');
+                pasos.map(p => `<li>${escHtml(p.nombre)}${p.detalle ? ` <small>(${escHtml(p.detalle)})</small>` : ''}</li>`).join('');
             box.style.display = pasos.length ? 'block' : 'none';
+            if (ok) ok.style.display = pasos.length ? 'none' : '';
+        }
+        // Vuelve a pintar lo pendiente si el mensaje de la garantía sigue abierto.
+        async function garRefrescarPendientes() {
+            const modal = document.getElementById('gar-success-modal');
+            if (!garPendientes.docName || !modal || !modal.classList.contains('show')) return;
+            const docName = garPendientes.docName;
+            const pasos = await colaDeRemision(docName);
+            if (garPendientes.docName === docName) garMostrarPendientes(docName, pasos);
         }
         async function garReintentarPendientes() {
-            const fallas = [];
-            for (const paso of garPendientes.pasos) {
-                try { await paso.fn(); }
-                catch (e) { console.error(`Reintento fallido (${paso.nombre}):`, e); fallas.push(paso); }
-            }
-            garMostrarPendientes(garPendientes.docName, fallas);
-            mostrarToast(fallas.length
-                ? `⚠️ Aún faltan ${fallas.length} paso(s). Revise la conexión e intente de nuevo.`
+            if (colaEnCurso) await colaEnCurso;
+            await colaProcesar(true);
+            const quedan = await colaDeRemision(garPendientes.docName);
+            garMostrarPendientes(garPendientes.docName, quedan);
+            mostrarToast(quedan.length
+                ? `⏳ Aún faltan ${quedan.length} paso(s); la app los seguirá intentando sola.`
                 : '✅ Todo quedó subido');
         }
 
         function cerrarExitoGarantia() {
             const n = garPendientes.pasos.length;
-            if (n && !confirm(`⚠️ Quedan ${n} paso(s) sin subir de la ${garPendientes.docName}.\n\nSi cierra, no se reintentarán y habrá que avisar al administrador.\n\n¿Cerrar de todas formas?`)) return;
-            if (n) console.warn(`Pasos sin subir de ${garPendientes.docName}:`, garPendientes.pasos.map(p => p.nombre));
+            // Si la cola no se pudo guardar en el celular, lo pendiente solo vive mientras la app esté abierta.
+            if (n && colaSoloMemoria && !confirm(`⚠️ Quedan ${n} paso(s) sin subir de la ${garPendientes.docName}:\n${garPendientes.pasos.map(p => '• ' + p.nombre).join('\n')}\n\nLa garantía ya está guardada en Drive. La app los seguirá intentando mientras esté abierta; si la cierra antes, habrá que avisar al administrador.\n\n¿Cerrar este mensaje?`)) return;
+            if (n) mostrarToast('⏳ Lo que faltó se seguirá subiendo solo');
             garPendientes = { docName: null, pasos: [] };
             document.getElementById('gar-success-modal').classList.remove('show');
+        }
+
+        // ===== Garantías: lista de las registradas, con detalle (gar…) =====
+        // Lee los Garantia-….json de la carpeta de garantías. Guarda en memoria un resumen sin la firma y,
+        // al actualizar, solo vuelve a leer de Drive las nuevas o modificadas. Los archivos no se tocan.
+        const GAR_TIPOS = { falla_fabrica: '🏭 Falla de fábrica', voluntario: '🔄 Voluntario', equipo_diferente: '📱 Equipo diferente' };
+        const GAR_DESTINOS = { inventario: '📦 Inventario', proveedor: '🔁 Proveedor', perdida: '❌ Pérdida' };
+        const GAR_LISTA_PASO = 30;   // cuántas se pintan de a una vez
+        let garListaDocs = {};       // fileId → { fileId, fileName, modificado, doc (sin firma) | null }
+        let garListaOrden = [];      // fileIds, de la más reciente a la más antigua
+        let garListaVisibles = GAR_LISTA_PASO;
+        let garListaCargando = false;
+
+        function garMostrarTab(tab) {
+            document.getElementById('gar-tab-content-nuevo').style.display = tab === 'nuevo' ? 'block' : 'none';
+            document.getElementById('gar-tab-content-lista').style.display = tab === 'lista' ? 'block' : 'none';
+            document.getElementById('gar-tab-nuevo').classList.toggle('active', tab === 'nuevo');
+            document.getElementById('gar-tab-lista').classList.toggle('active', tab === 'lista');
+            if (tab === 'nuevo') garIniciarFirma();
+            if (tab === 'lista') garCargarLista();
+        }
+
+        function garTextoCliente(d) {
+            const c = d && d.cliente;
+            return c && typeof c === 'object' ? String(c.nombre || '') : String(c || '');
+        }
+        function garFecha(f) {
+            return f && !isNaN(new Date(f)) ? formatearFechaCorta(f) : '-';
+        }
+        function garFechaOrden(t) {
+            const ms = t.doc && t.doc.fecha ? new Date(t.doc.fecha).getTime() : NaN;
+            return isNaN(ms) ? 0 : ms;
+        }
+
+        async function garCargarLista() {
+            const cont = document.getElementById('gar-lista-container');
+            if (!cont || garListaCargando) return;
+            if (!accessToken) {
+                cont.innerHTML = '<p style="color:var(--gray-500); text-align:center; padding:1rem;">⚠️ Entre con Google para ver las garantías</p>';
+                return;
+            }
+            garListaCargando = true;
+            cont.innerHTML = '<p style="color:var(--gray-500); text-align:center; padding:1rem;">⏳ Cargando garantías...</p>';
+            let ok = false;
+            try {
+                const archivos = (await driveListarTodo({
+                    q: `'${FOLDER_IDS.garantias}' in parents and trashed=false and name contains 'Garantia-'`,
+                    fields: 'files(id, name, modifiedTime)'
+                })).filter(f => /^Garantia-.+\.json$/.test(f.name));
+                const nuevos = archivos.filter(f => {
+                    const t = garListaDocs[f.id];
+                    return !t || !t.doc || t.modificado !== f.modifiedTime;
+                });
+                const leidos = await driveLeerJSONs(nuevos, 10, (n, total) => {
+                    if (total > 10) cont.innerHTML = `<p style="color:var(--gray-500); text-align:center; padding:1rem;">⏳ Leyendo garantías... ${n} de ${total}</p>`;
+                });
+                leidos.forEach((r, i) => {
+                    const valido = r.doc && typeof r.doc === 'object' && (r.doc.equipo_que_entra || r.doc.equipo_que_sale);
+                    let doc = null;
+                    if (valido) { const { firma_cliente, ...resto } = r.doc; doc = resto; }   // la firma solo en el detalle
+                    garListaDocs[r.fileId] = { fileId: r.fileId, fileName: r.fileName, modificado: doc ? nuevos[i].modifiedTime : '', doc };
+                });
+                const vigentes = new Set(archivos.map(f => f.id));
+                Object.keys(garListaDocs).forEach(id => { if (!vigentes.has(id)) delete garListaDocs[id]; });
+                garListaOrden = Object.values(garListaDocs)
+                    .sort((a, b) => (garFechaOrden(b) - garFechaOrden(a)) || b.fileName.localeCompare(a.fileName))
+                    .map(t => t.fileId);
+                ok = true;
+            } catch (e) {
+                console.error('Error cargando garantías:', e);
+                cont.innerHTML = `<p style="color:var(--danger); text-align:center; padding:1rem;">❌ No se pudo cargar la lista: ${escHtml(garMotivoError(e))}</p>`;
+            } finally {
+                garListaCargando = false;
+            }
+            if (ok) { garListaVisibles = GAR_LISTA_PASO; garRenderLista(); }
+        }
+
+        // Hasta 4 dígitos = número de la remisión (o de la garantía); 5 o más = IMEI; texto = cliente, equipo, prestador.
+        function garCoincide(t, q) {
+            if (!q) return true;
+            const d = t.doc || {}, entra = d.equipo_que_entra || {}, sale = d.equipo_que_sale || {};
+            if (/^\d{1,4}$/.test(q)) {
+                const n = Number(q);
+                return Number(d.remision_original) === n || Number((t.fileName.match(/^Garantia-(\d+)/) || [])[1]) === n;
+            }
+            if (/^\d{5,}$/.test(q)) {
+                return [entra.imei, sale.imei].some(v => String(v || '').replace(/\D/g, '').includes(q));
+            }
+            const texto = [t.fileName, garTextoCliente(d), entra.descripcion, sale.descripcion, sale.prestadoPor,
+                           d.autorizacion && d.autorizacion.autorizado_por].map(v => String(v || '')).join(' ').toLowerCase();
+            return texto.includes(q.toLowerCase());
+        }
+
+        function garRenderLista() {
+            const cont = document.getElementById('gar-lista-container');
+            if (!cont || garListaCargando) return;
+            const q = (document.getElementById('gar-buscar').value || '').trim();
+            const todos = garListaOrden.map(id => garListaDocs[id]).filter(Boolean);
+            if (!todos.length) {
+                cont.innerHTML = '<p style="color:var(--gray-500); text-align:center; padding:1rem;">No hay garantías registradas</p>';
+                return;
+            }
+            const filtrados = todos.filter(t => garCoincide(t, q));
+            const fallidos = todos.filter(t => !t.doc).length;
+            const visibles = filtrados.slice(0, garListaVisibles);
+            cont.innerHTML =
+                `<p style="font-size:0.8rem; color:var(--gray-600); margin:0 0 0.6rem;">${q ? `${filtrados.length} de ${todos.length}` : todos.length} garantía(s)</p>` +
+                (fallidos ? `<p style="font-size:0.8rem; color:var(--danger); margin:0 0 0.6rem;">⚠️ ${fallidos} no se pudieron leer. Toque "Actualizar Lista".</p>` : '') +
+                (visibles.length ? visibles.map(garRenderItem).join('')
+                    : '<p style="color:var(--gray-500); text-align:center; padding:0.75rem;">Ninguna coincide con la búsqueda</p>') +
+                (filtrados.length > visibles.length
+                    ? `<button class="btn btn-secondary" style="padding:0.6rem;" onclick="garVerMas()">Ver más (${filtrados.length - visibles.length})</button>` : '');
+        }
+        function garVerMas() {
+            garListaVisibles += GAR_LISTA_PASO;
+            garRenderLista();
+        }
+
+        function garRenderItem(t) {
+            const nombre = escHtml(t.fileName.replace(/\.json$/, ''));
+            if (!t.doc) {
+                return `<div style="background:var(--gray-50); border-radius:8px; padding:0.6rem 0.7rem; margin-bottom:0.45rem; font-size:0.82rem;">
+                    <strong>${nombre}</strong> · <span style="color:var(--danger);">no se pudo leer. Toque "Actualizar Lista".</span></div>`;
+            }
+            const d = t.doc, entra = d.equipo_que_entra || {}, sale = d.equipo_que_sale || {}, dif = d.diferencia || {};
+            const imei = v => v ? ` <span style="color:var(--gray-500);">· IMEI ${escHtml(v)}</span>` : '';
+            const difTxt = dif.tipo === 'cobro' && dif.monto > 0 ? `<span style="color:var(--warning);">💰 Se cobró ${formatMoney(dif.monto)}</span>`
+                : dif.tipo === 'devolucion' && dif.monto > 0 ? `<span style="color:var(--success);">↩️ Se devolvió ${formatMoney(dif.monto)}</span>` : '';
+            return `
+                <div style="background:var(--gray-50); border-radius:8px; padding:0.6rem 0.7rem; margin-bottom:0.45rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+                        <div style="min-width:0;">
+                            <div style="font-weight:700; font-size:0.88rem;">${nombre}</div>
+                            <div style="font-size:0.75rem; color:var(--gray-600);">👤 ${escHtml(garTextoCliente(d) || '-')}${d.remision_original ? ` · Remisión ${escHtml(d.remision_original)}` : ''}</div>
+                        </div>
+                        <span style="font-size:0.72rem; color:var(--gray-500); white-space:nowrap;">${garFecha(d.fecha)}</span>
+                    </div>
+                    <div style="font-size:0.78rem; margin-top:0.35rem; overflow-wrap:anywhere;"><strong style="color:var(--danger);">📥 Entra:</strong> ${escHtml(entra.descripcion || '-')}${imei(entra.imei)}</div>
+                    <div style="font-size:0.78rem; overflow-wrap:anywhere;"><strong style="color:var(--success);">📤 Sale:</strong> ${escHtml(sale.descripcion || '-')}${imei(sale.imei)}</div>
+                    ${difTxt ? `<div style="font-size:0.75rem; font-weight:600; margin-top:0.2rem;">${difTxt}</div>` : ''}
+                    <div style="display:flex; gap:0.4rem; margin-top:0.5rem;">
+                        <button class="btn btn-secondary" style="flex:1; padding:0.45rem; font-size:0.8rem;" onclick="garVerDetalle(${jsArg(t.fileId)})">🔎 Detalle</button>
+                        <a href="https://drive.google.com/file/d/${encodeURIComponent(t.fileId)}/view" target="_blank" rel="noopener" class="btn btn-secondary"
+                           style="flex:0.6; padding:0.45rem; font-size:0.8rem; text-align:center; text-decoration:none;">📄 Drive</a>
+                    </div>
+                </div>`;
+        }
+
+        async function garVerDetalle(fileId) {
+            const t = garListaDocs[fileId];
+            if (!t || !t.doc) { mostrarToast('⚠️ No se pudo leer esta garantía'); return; }
+            const docName = t.fileName.replace(/\.json$/, '');
+            const titulo = `🔎 ${docName}`;
+            document.getElementById('gar-detalle-titulo').textContent = titulo;
+            document.getElementById('gar-detalle-contenido').innerHTML = '<p style="text-align:center; color:var(--gray-500);">⏳ Cargando...</p>';
+            document.getElementById('gar-detalle-modal').classList.add('active');
+            // El archivo completo trae la firma (el resumen en memoria no la guarda)
+            let d = t.doc, conFirma = false;
+            try {
+                const r = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
+                    { headers: { 'Authorization': 'Bearer ' + accessToken } });
+                if (r.ok) {
+                    const completo = await r.json();
+                    if (completo && !completo.error && (completo.equipo_que_entra || completo.equipo_que_sale)) { d = completo; conFirma = true; }
+                }
+            } catch (e) { console.warn('Detalle de garantía sin firma (no se pudo leer el archivo completo):', e); }
+            if (document.getElementById('gar-detalle-titulo').textContent !== titulo) return;   // abrió otra mientras cargaba
+            garPintarDetalle(d, docName, conFirma);
+            garDetalleCargarFotos(docName);
+        }
+
+        function garPintarDetalle(d, docName, conFirma) {
+            const fechaHora = f => f && !isNaN(new Date(f)) ? new Date(f).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+            // v ya viene escapado (o es texto fijo de la app)
+            const fila = (k, v) => v ? `
+                <div style="display:flex; gap:0.6rem; font-size:0.82rem; padding:0.15rem 0;">
+                    <span style="color:var(--gray-500); min-width:115px;">${k}</span>
+                    <span style="font-weight:600; color:var(--gray-800); min-width:0; overflow-wrap:anywhere;">${v}</span>
+                </div>` : '';
+            const bloque = (titulo, color, cuerpo) => `
+                <div style="border-left:4px solid ${color}; background:var(--gray-50); border-radius:8px; padding:0.7rem 0.85rem; margin-bottom:0.75rem;">
+                    <div style="font-weight:700; margin-bottom:0.4rem;">${titulo}</div>${cuerpo}
+                </div>`;
+            const dinero = v => v ? formatMoney(v) : '';
+            const entra = d.equipo_que_entra || {}, sale = d.equipo_que_sale || {}, dif = d.diferencia || {};
+            const aut = d.autorizacion || {}, motivo = d.motivo || {};
+
+            const general =
+                fila('Fecha', fechaHora(d.fecha)) +
+                fila('Remisión original', escHtml(d.remision_original)) +
+                fila('Cliente', escHtml(garTextoCliente(d))) +
+                fila('Tipo', GAR_TIPOS[motivo.tipo] || escHtml(motivo.tipo)) +
+                fila('Motivo', escHtml(motivo.descripcion));
+
+            const danos = ['frente', 'posterior'].flatMap(cara =>
+                ((entra.inspeccion_visual && entra.inspeccion_visual[cara]) || [])
+                    .map(x => `${cara === 'frente' ? 'Frente' : 'Posterior'}: ${escHtml(x.descripcion || x.tipo)}`));
+            const bloqueEntra =
+                fila('Equipo', escHtml(entra.descripcion)) + fila('IMEI', escHtml(entra.imei)) +
+                fila('Precio', dinero(entra.precio)) +
+                fila('Destino', GAR_DESTINOS[entra.destino] || escHtml(entra.destino)) +
+                fila('Daños marcados', danos.length ? danos.join('<br>') : 'Ninguno') +
+                `<div style="margin-top:0.4rem;"><div style="font-size:0.75rem; color:var(--gray-500);">Fotos</div>
+                    <div id="gar-detalle-fotos" style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-top:0.2rem; font-size:0.8rem; color:var(--gray-500);">⏳ Buscando fotos...</div></div>`;
+
+            const bloqueSale =
+                fila('Equipo', escHtml(sale.descripcion)) + fila('IMEI', escHtml(sale.imei)) +
+                fila('Precio', dinero(sale.precio)) +
+                fila('Estado', sale.estado === 'prestado' ? '🤝 Prestado' : sale.estado ? '🏪 Propio' : '') +
+                fila('Prestado por', escHtml(sale.prestadoPor)) +
+                fila('Costo del prestado', dinero(sale.costo));
+
+            const tipoDif = dif.tipo === 'cobro' ? 'Se cobró al cliente' : dif.tipo === 'devolucion' ? 'Se devolvió al cliente' : 'Sin diferencia';
+            const bloqueDif =
+                fila('Diferencia', tipoDif) +
+                (dif.monto > 0 ? fila('Monto', formatMoney(dif.monto)) : '') +
+                fila('Medio de pago', escHtml(dif.metodo_pago));
+
+            // Solo se muestra la firma si es una imagen PNG/JPEG incrustada
+            const firma = typeof d.firma_cliente === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d.firma_cliente) ? `
+                <div style="margin-top:0.4rem;"><div style="font-size:0.75rem; color:var(--gray-500);">Firma del cliente</div>
+                <img src="${d.firma_cliente}" alt="Firma del cliente" style="max-width:100%; max-height:110px; background:white; border:1px solid var(--gray-200); border-radius:6px;"></div>` : '';
+            const bloqueAut =
+                fila('Autorizado por', escHtml(aut.autorizado_por)) +
+                fila('Fecha', fechaHora(aut.fecha)) +
+                fila('Nota', escHtml(aut.nota)) + firma +
+                (conFirma ? '' : '<p style="font-size:0.72rem; color:var(--gray-500); margin:0.3rem 0 0;">(Sin conexión con el archivo: la firma no se muestra.)</p>');
+
+            document.getElementById('gar-detalle-contenido').innerHTML =
+                bloque('📋 Garantía / cambio', '#2563eb', general) +
+                bloque('📥 Equipo que entra', '#dc2626', bloqueEntra) +
+                bloque('📤 Equipo que sale', '#16a34a', bloqueSale) +
+                bloque('💰 Diferencia de precio', '#d97706', bloqueDif) +
+                bloque('🔐 Autorización y firma', '#6b7280', bloqueAut);
+        }
+
+        async function garDetalleCargarFotos(docName) {
+            const cont = document.getElementById('gar-detalle-fotos');
+            if (!cont) return;
+            try {
+                const fotos = await driveListarTodo({
+                    q: `'${FOLDER_IDS.fotosGarantias}' in parents and trashed=false and name contains '${colaQ(docName)}'`,
+                    fields: 'files(id, name)'
+                });
+                const vistos = new Set();   // las copias repetidas de una foto se muestran una vez
+                const lista = fotos
+                    .filter(f => f.name.startsWith(docName + '-') && !vistos.has(f.name) && vistos.add(f.name))
+                    .sort((a, b) => a.name.localeCompare(b.name));
+                if (document.getElementById('gar-detalle-fotos') !== cont) return;
+                cont.innerHTML = lista.length ? lista.map(f => `
+                    <a href="https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view" target="_blank" rel="noopener"
+                       style="background:white; border:1px solid var(--gray-300); border-radius:14px; padding:0.2rem 0.6rem; text-decoration:none; color:var(--gray-700); font-weight:600;">
+                       📷 ${escHtml(f.name.replace(docName + '-', '').replace(/\.jpe?g$/i, '').replace(/-/g, ' '))}</a>`).join('')
+                    : 'Sin fotos';
+            } catch (e) {
+                console.error('Error buscando fotos de la garantía:', e);
+                cont.textContent = 'No se pudieron cargar las fotos';
+            }
+        }
+
+        function garCerrarDetalle() {
+            document.getElementById('gar-detalle-modal').classList.remove('active');
         }
 
         // ============= INICIALIZACIÓN =============

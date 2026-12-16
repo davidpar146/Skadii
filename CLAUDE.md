@@ -9,7 +9,7 @@
 
 PWA (Progressive Web App) de un solo archivo para la operación de **SKADIICELL S.A.S.**
 (venta y servicio de equipos iPhone). Toda la aplicación vive en **`index.html`**
-(~11.500 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
+(~11.900 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
 
 - **Sin frameworks**: JavaScript vanilla. No hay React, Vue, ni bundlers.
 - **Sin compilación**: el archivo se sirve tal cual. No hay `npm build`, no hay `dist/`.
@@ -64,9 +64,9 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Recargos             | `rec…`           | Recargo por medio de pago (tarjeta, Gora, ADDI, crédito BdB, E-Credit); no afecta el cuadre |
 | Borrador             | `borrador…`      | Guarda la remisión en curso en el celular (IndexedDB) y ofrece recuperarla |
 | Pendientes de guardado | `rem…`, `success-pendientes` | Muestra, con su motivo, los pasos que fallaron tras guardar una remisión; "Intentar ahora" los fuerza |
-| Cola automática      | `cola…`          | Lo que falló tras guardar una remisión queda en el celular (IndexedDB `skadii-cola`) y la app lo sube sola, sin duplicar |
+| Cola automática      | `cola…`          | Lo que falló tras guardar una remisión o una garantía queda en el celular (IndexedDB `skadii-cola`) y la app lo sube sola, sin duplicar |
 | Mantenimientos       | `mant…`          | Origen (tienda o cliente), diagrama de daños sobre SVG del iPhone, firma, estados; lista agrupada con detalle |
-| Garantías / Cambios  | `gar…`           | Cambio de equipo, diferencia de precios, autorización por clave |
+| Garantías / Cambios  | `gar…`           | Cambio de equipo, diferencia de precios, autorización por clave; pestaña 📋 Lista con 🔎 Detalle |
 | Pagar Prestadores    | `prest…`, `prestadores…` | Agrupa equipos prestados pendientes y registra pagos |
 | Ingresos Pendientes  | `ing…`           | Cobros a empresas financieras |
 | Inventario / Gastos  | `inv…`, `gas…`   | Inventario y gastos con categorías y aprobaciones |
@@ -154,6 +154,21 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 - **Errores con su causa** (`mantMotivoError`): sin conexión, sesión vencida (muestra la franja), sin permiso, Drive lleno,
   límite de Google, error N. Si el JSON ya se subió y algo falla después, el aviso dice que quedó guardado y que no lo repita.
 
+### Garantías (`gar…`)
+- Pestañas **➕ Nueva** (`gar-tab-content-nuevo`, el formulario de siempre) y **📋 Lista** (`gar-tab-content-lista`,
+  `garMostrarTab`). Al abrir la lista (`garCargarLista`) se leen los `Garantia-….json` de la carpeta `garantias`; queda en
+  memoria un resumen **sin la firma** y al actualizar solo se leen las nuevas o modificadas (y las que no se pudieron leer, que
+  se cuentan y avisan). Más reciente primero, de a 30 ("Ver más"). Buscador `gar-buscar` (`garCoincide`): hasta 4 dígitos =
+  número de remisión; 5 o más = IMEI; texto = cliente, equipos, prestador o autorizador.
+- **🔎 Detalle** (`garVerDetalle`, modal `gar-detalle-modal`): motivo, equipo que entra (destino, daños, fotos de
+  `fotosGarantias` `Garantia-NNNN-SS-…`), equipo que sale (prestado, costo), diferencia y autorización con la firma (lee el
+  archivo completo; solo pinta firmas PNG/JPEG en base64). Los archivos no se tocan.
+- **Lo que falla al guardar va a la cola automática** con el nombre de la garantía: la foto del equipo que entra
+  (`{tipo: 'foto'}`), el `Prestado-Garantia-…` (`{tipo: 'archivo'}`, mismo formato de Pagar Prestadores) y el inventario de
+  equipos (`eqRegistrarDesdeGarantia`). El modal de éxito lo muestra en la caja azul `gar-success-pendientes` (se actualiza
+  sola, `garRefrescarPendientes`); "Intentar ahora" (`garReintentarPendientes`) fuerza la cola y cerrar no pregunta (salvo
+  `colaSoloMemoria`). Si no se pudo subir la garantía, el aviso dice el motivo (`garMotivoError`) y el formulario se conserva.
+
 ### Accesorios
 - `CONFIG_NEGOCIO.accesorios` (= `ACCESORIOS_CATALOGO`): `{ codigo, nombre, categoria }`. El **código**
   (ACxx / V-x) es el identificador oficial y no se repite. Categorías en `CONFIG_NEGOCIO.categoriasAccesorios`.
@@ -237,7 +252,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 Mismo principio en los demás módulos: **una vez subido el JSON, nada lo hace repetir**.
 Mantenimientos e Inventario releen y verifican su número antes de guardar y las fotos que fallan
 se avisan; Garantías usa el siguiente sufijo libre (`Garantia-0042-01`, `-02`…) y lo que falla
-queda en "Reintentar lo pendiente" de su modal (`gar-success-pendientes`).
+va a la misma cola automática de Remisiones (se ve en `gar-success-pendientes`).
 Toda lectura o PATCH con `fetch` revisa `response.ok`; si se va a reescribir un archivo, se lee
 fresco y se verifica que sea del tipo y estado esperados (nunca reescribir con una respuesta de error).
 
