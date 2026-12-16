@@ -957,7 +957,7 @@
                 <button class="menu-item" id="menu-garantias" onclick="mostrarModulo('garantias')">🔄 Garantías</button>
                 <button class="menu-item" id="menu-prestadores" onclick="mostrarModulo('prestadores')">💰 Pagar Prestadores</button>
                 <button class="menu-item" id="menu-ingresos" onclick="mostrarModulo('ingresos')">📥 Ingresos Pendientes</button>
-                <button class="menu-item" id="menu-gastos" onclick="mostrarModulo('gastos')">📦 Inventario</button>
+                <button class="menu-item" id="menu-gastos" onclick="mostrarModulo('gastos')">📦 Inventario y Gastos</button>
                 <hr style="margin: 0.25rem 0; border-color: var(--gray-200);">
                 <button class="menu-item" id="menu-anular" onclick="mostrarAnular()">❌ Anular Remisión</button>
                 <button class="menu-item" id="menu-instalar" onclick="instInstalar()" style="display: none;">📲 Instalar app</button>
@@ -2215,6 +2215,11 @@
 
     <!-- ===== MÓDULO GASTOS / INVENTARIO ===== -->
     <div class="container" id="modulo-gastos" style="display:none;">
+        <div style="display:flex; gap:0.4rem; margin-bottom:1rem;">
+            <button class="toggle-btn" id="gas-tab-nuevo" onclick="gasMostrarTab('nuevo')" style="flex:1; padding:0.65rem 0.3rem; font-size:0.85rem;">💸 Nuevo gasto</button>
+            <button class="toggle-btn" id="gas-tab-lista" onclick="gasMostrarTab('lista')" style="flex:1; padding:0.65rem 0.3rem; font-size:0.85rem;">📋 Gastos</button>
+            <button class="toggle-btn active" id="gas-tab-categorias" onclick="gasMostrarTab('categorias')" style="flex:1; padding:0.65rem 0.3rem; font-size:0.85rem;">📦 Bajas</button>
+        </div>
         <div id="gas-tab-content-nuevo" style="display:none;">
             <div class="card">
                 <div class="doc-number-display">
@@ -2277,6 +2282,9 @@
             </div>
             <div class="card">
                 <div class="card-title">👤 Registrado por *</div>
+                <p style="font-size:0.8rem; color:var(--gray-600); margin-bottom:0.6rem;">
+                    Solo quien tenga permiso de registrar gastos (o la administración) en el archivo de claves.
+                </p>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Nombre</label>
@@ -2294,18 +2302,55 @@
         </div>
 
         <div id="gas-tab-content-lista" style="display:none;">
-            <div class="card">
-                <div class="card-title">📋 Gastos Registrados</div>
-                <button class="btn btn-secondary" onclick="gasCargarLista()" style="margin-bottom:0.75rem; padding:0.75rem;">
-                    🔄 Actualizar Lista
-                </button>
-                <div id="gas-resumen-lista" style="margin-bottom:0.75rem;"></div>
-                <div id="gas-lista-container">
-                    <p style="color:var(--gray-500); text-align:center; padding:1rem;">
-                        Presiona "Actualizar Lista" para cargar
-                    </p>
+            <!-- Acceso con clave: quien tenga el permiso registrar_gastos o la administración -->
+            <div class="card" id="gas-auth-card">
+                <div class="card-title">🔒 Gastos registrados</div>
+                <p style="font-size:0.85rem; color:var(--gray-600); margin-bottom:0.75rem;">
+                    Solo para quien registra gastos o la administración. Seleccione su nombre e ingrese su clave.
+                </p>
+                <div class="form-group">
+                    <label>Asesor</label>
+                    <select id="gas-auth-asesor"></select>
                 </div>
+                <div class="form-group">
+                    <label>Clave</label>
+                    <input type="password" id="gas-auth-clave" placeholder="••••" maxlength="4" inputmode="numeric" autocomplete="off"
+                           onkeydown="if (event.key === 'Enter') gasAutenticar()">
+                </div>
+                <button class="btn btn-primary" onclick="gasAutenticar()">🔓 Entrar</button>
             </div>
+            <div id="gas-lista-panel" style="display:none;">
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                        <div class="card-title" style="margin-bottom:0.75rem;">📋 Gastos Registrados</div>
+                        <button class="btn btn-secondary" onclick="gasCerrarSesion()" style="width:auto; padding:0.4rem 0.75rem; font-size:0.8rem;">🔒 Salir</button>
+                    </div>
+                    <div class="form-group" style="display:flex; gap:0.5rem; margin-bottom:0.75rem;">
+                        <select id="gas-mes" onchange="gasRenderLista()" style="flex:1;"></select>
+                        <button class="btn btn-secondary" onclick="gasCargarLista()" style="width:auto; padding:0.6rem 0.9rem;">🔄 Actualizar</button>
+                    </div>
+                    <div id="gas-resumen-lista" style="margin-bottom:0.75rem;"></div>
+                    <div id="gas-lista-container">
+                        <p style="color:var(--gray-500); text-align:center; padding:1rem;">
+                            Presiona "Actualizar" para cargar
+                        </p>
+                    </div>
+                </div>
+                <!-- Solo administración: categorías de CATEGORIAS-GASTOS.json -->
+                <div class="card" id="gas-cats-card" style="display:none;">
+                    <div class="card-title">🏷️ Categorías de gastos</div>
+                    <p style="font-size:0.8rem; color:var(--gray-600); margin-bottom:0.6rem;">
+                        Se guardan en el archivo CATEGORIAS-GASTOS.json de Drive. Quitar una no cambia los gastos ya registrados.
+                    </p>
+                    <div id="gas-cats-edicion" style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.75rem;"></div>
+                    <div class="form-group" style="display:flex; gap:0.5rem; margin-bottom:0.75rem;">
+                        <input type="text" id="gas-cat-nueva" placeholder="Nueva categoría" maxlength="40" style="flex:1;" autocomplete="off"
+                               onkeydown="if (event.key === 'Enter') gasCatAgregar()">
+                        <button class="btn btn-secondary" onclick="gasCatAgregar()" style="width:auto; padding:0.6rem 0.9rem;">➕ Agregar</button>
+                    </div>
+                    <button class="btn btn-success" onclick="sinDobleToque(this, 'gas-cats', gasCatGuardar)">💾 Guardar categorías</button>
+                </div>
+            </div><!-- /gas-lista-panel -->
         </div>
 
         <div id="gas-tab-content-categorias">
@@ -6341,6 +6386,7 @@
         function mostrarModulo(modulo) {
             // Al salir de Inventario se cierra la sesión de aprobación (celular compartido).
             if (modulo !== 'gastos' && typeof invCerrarSesionAprobacion === 'function') invCerrarSesionAprobacion();
+            if (modulo !== 'gastos' && typeof gasCerrarSesion === 'function') gasCerrarSesion();
             if (modulo !== 'resumen' && typeof resCerrarSesion === 'function') resCerrarSesion();
             if (modulo !== 'equipos' && typeof eqSalirAdmin === 'function') eqSalirAdmin();
             document.getElementById('main-content').style.display = 'none';
@@ -9218,22 +9264,44 @@
         }
 
         // ============= MÓDULO GASTOS =============
+        // Formato igual al de IMAX: Gasto-NNNN.json (con Gasto-NNNN-Soporte.jpg / -Soporte2.jpg) en la carpeta
+        // gastos y las categorías en CATEGORIAS-GASTOS.json ({ categorias: [...] }); en pantalla el número se ve Gas-NNNN.
+        // Registrar y ver la lista piden un asesor con permiso registrar_gastos (o administrador) y su clave; la lista
+        // se cierra al salir del módulo, con "Salir" o tras 5 minutos en segundo plano. Las categorías las edita la
+        // administración desde la lista.
 
         let gasConsecutivo     = 1;
         let gasCategorias      = [];
         let gasCategoriaActual = null;
         let gasCatFileId       = null;
+        let gasCatsOk          = false;   // true = las categorías salieron del archivo (o se creó): se puede reescribir
         const GAS_CATS_DEFAULT = [
             'Arriendo','Servicios públicos','Nómina','Compra accesorios',
             'Compra equipos','Transporte','Publicidad','Papelería',
             'Alimentación','Mantenimiento local','Otro'
         ];
+        const GAS_METODOS = { efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta',
+                              nequi: 'Nequi', daviplata: 'Daviplata', otro: 'Otro' };
+        const GAS_LISTA_PASO = 50;
+        let gasAutenticado = false;
+        let gasAsesorSesion = null;
+        let gasOcultoDesde = null;
+        let gasClavesPedidas = false;
+        let gasListaDocs = {};        // fileId → { fileId, fileName, modificado, doc | null }
+        let gasFotos = {};            // 'Gasto-NNNN' → [{ id, name }]
+        let gasListaCargada = false;
+        let gasListaCargando = false;
+        let gasListaVisibles = GAS_LISTA_PASO;
+        let gasCatsEdicion = [];
 
         function gasMostrarTab(tab) {
             ['nuevo','lista','categorias'].forEach(t => {
                 document.getElementById(`gas-tab-content-${t}`).style.display = t === tab ? 'block' : 'none';
+                const btn = document.getElementById(`gas-tab-${t}`);
+                if (btn) btn.classList.toggle('active', t === tab);
             });
-            if (tab === 'lista') gasCargarLista();
+            if (tab === 'nuevo') { gasPoblarSelectAsesor(); if (accessToken) gasObtenerConsecutivo(); }
+            if (tab === 'lista') gasPrepararLista();
             if (tab === 'categorias') invMostrarSub('solicitud');
         }
 
@@ -9241,33 +9309,50 @@
             const ahora = new Date();
             document.getElementById('gas-fecha').value = fechaLocalYMD(ahora);
             gasPoblarSelectAsesor();
+            gasMostrarTab('categorias');
             await gasCargarCategorias();
             if (accessToken) gasObtenerConsecutivo();
-            gasMostrarTab('categorias');
         }
 
-        function gasPoblarSelectAsesor() {
-            const sel = document.getElementById('gas-asesor');
+        // Quién puede registrar y ver gastos: permiso registrar_gastos o administrador (CLAVES-ASESORES-V2)
+        function gasPuedeRegistrar(nombre) { return !!nombre && tienePermiso(nombre, 'registrar_gastos'); }
+        function gasConPermiso() { return Object.keys(clavesAsesores).filter(gasPuedeRegistrar).sort(); }
+        function gasLlenarSelect(id) {
+            const sel = document.getElementById(id);
             if (!sel) return;
-            sel.innerHTML = '<option value="">Seleccione...</option>';
-            let agregados = 0;
-            Object.keys(asesoresPermisos).forEach(nombre => {
-                if (tienePermiso(nombre, 'registrar_gastos')) {
-                    const opt = document.createElement('option');
-                    opt.value = nombre; opt.textContent = nombre;
-                    sel.appendChild(opt); agregados++;
-                }
-            });
-            if (agregados === 0 && Object.keys(clavesAsesores).length > 0) {
-                Object.keys(clavesAsesores).sort().forEach(nombre => {
-                    const opt = document.createElement('option');
-                    opt.value = nombre; opt.textContent = nombre;
-                    sel.appendChild(opt); agregados++;
-                });
+            const actual = sel.value;
+            const nombres = gasConPermiso();
+            sel.innerHTML = nombres.length
+                ? '<option value="">Seleccione...</option>' + nombres.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('')
+                : '<option value="">Nadie tiene permiso (registrar_gastos) en CLAVES-ASESORES-V2</option>';
+            if (nombres.includes(actual)) sel.value = actual;
+        }
+        function gasPoblarSelectAsesor() {
+            // Si las claves aún no están, se piden una vez (antes se reintentaba cada 1,5 s sin fin)
+            if (!Object.keys(clavesAsesores).length && accessToken && !gasClavesPedidas) {
+                gasClavesPedidas = true;
+                Promise.resolve(cargarClavesAsesores())
+                    .then(() => { gasLlenarSelect('gas-asesor'); gasLlenarSelect('gas-auth-asesor'); })
+                    .catch(e => console.error('Gastos: no se pudieron leer las claves:', e))
+                    .finally(() => { gasClavesPedidas = false; });
             }
-            if (agregados === 0) setTimeout(() => gasPoblarSelectAsesor(), 1500);
+            gasLlenarSelect('gas-asesor');
         }
 
+        // Motivo en palabras de un error de Drive (mismo criterio que Mantenimientos).
+        function gasMotivoError(e) {
+            return mantMotivoError(e)
+                .replace('la carpeta de mantenimientos', 'la carpeta de gastos')
+                .replace('el archivo del mantenimiento', 'el archivo del gasto');
+        }
+
+        // ----- Categorías (CATEGORIAS-GASTOS.json) -----
+        function gasLimpiarCategorias(lista) {
+            const vistas = new Set();
+            return (Array.isArray(lista) ? lista : [])
+                .map(c => String(c ?? '').trim().replace(/\s+/g, ' '))
+                .filter(c => c && !vistas.has(c.toLowerCase()) && vistas.add(c.toLowerCase()));
+        }
         async function gasCargarCategorias() {
             try {
                 const r = await gapi.client.drive.files.list({
@@ -9281,36 +9366,40 @@
                         { headers: { 'Authorization': 'Bearer ' + accessToken } }
                     );
                     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                    const data = await resp.json();
-                    gasCategorias = Array.isArray(data.categorias) && data.categorias.length
-                        ? [...data.categorias] : [...GAS_CATS_DEFAULT];
+                    const data = aseParsearJSON(await resp.text());   // tolera comas de más o de menos
+                    const lista = gasLimpiarCategorias(data && data.categorias);
+                    gasCategorias = lista.length ? lista : [...GAS_CATS_DEFAULT];
+                    gasCatsOk = true;
                 } else {
+                    // La primera vez se crea el archivo con las categorías de siempre
                     gasCategorias = [...GAS_CATS_DEFAULT];
-                    await gasGuardarCategorias();
+                    try { await gasEscribirCategorias(gasCategorias); gasCatsOk = true; }
+                    catch (e) { console.error('Error creando CATEGORIAS-GASTOS.json:', e); }
                 }
             } catch(e) {
                 console.error('Error cargando categorías:', e);
                 gasCategorias = [...GAS_CATS_DEFAULT];
+                gasCatsOk = false;   // no reescribir el archivo con una lista que no salió de él
             }
             gasRenderizarSelector();
         }
 
-        async function gasGuardarCategorias() {
-            const contenido = JSON.stringify({ categorias: gasCategorias }, null, 2);
-            try {
-                if (gasCatFileId) {
-                    const form = new FormData();
-                    form.append('metadata', new Blob([JSON.stringify({ name: 'CATEGORIAS-GASTOS.json' })], { type: 'application/json' }));
-                    form.append('file', new Blob([contenido], { type: 'application/json' }));
-                    await fetch(
-                        `https://www.googleapis.com/upload/drive/v3/files/${gasCatFileId}?uploadType=multipart`,
-                        { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + accessToken }, body: form }
-                    );
-                } else {
-                    const result = await subirArchivoDrive(contenido, 'CATEGORIAS-GASTOS.json', FOLDER_IDS.gastos);
-                    gasCatFileId = result.id;
-                }
-            } catch(e) { console.error('Error guardando categorías:', e); }
+        // Escribe la lista en CATEGORIAS-GASTOS.json (lo actualiza si ya existe). Lanza el error si falla.
+        async function gasEscribirCategorias(lista) {
+            const contenido = JSON.stringify({ categorias: lista }, null, 2);
+            if (gasCatFileId) {
+                const form = new FormData();
+                form.append('metadata', new Blob([JSON.stringify({ name: 'CATEGORIAS-GASTOS.json' })], { type: 'application/json' }));
+                form.append('file', new Blob([contenido], { type: 'application/json' }));
+                const r = await fetch(
+                    `https://www.googleapis.com/upload/drive/v3/files/${gasCatFileId}?uploadType=multipart`,
+                    { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + accessToken }, body: form }
+                );
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            } else {
+                const result = await subirArchivoDrive(contenido, 'CATEGORIAS-GASTOS.json', FOLDER_IDS.gastos);
+                gasCatFileId = result.id;
+            }
         }
 
         function gasRenderizarSelector() {
@@ -9328,23 +9417,36 @@
             gasCategoriaActual = gasCategorias[idx];
         }
 
+        // ----- Consecutivo (como en Inventario: se relee y se verifica antes de guardar) -----
+        function gasMostrarNumero() {
+            const el = document.getElementById('gas-numero-display');
+            if (el) el.textContent = `Gas-${String(gasConsecutivo).padStart(4,'0')}`;
+        }
+        // Lee el número más alto de los Gasto-NNNN.json (todos, sin tope) y deja el siguiente. Lanza el error si falla.
+        async function gasLeerConsecutivo() {
+            const archivos = await driveListarTodo({
+                q: `'${FOLDER_IDS.gastos}' in parents and trashed=false and name contains 'Gasto-'`,
+                fields: 'files(name)'
+            });
+            let max = 0;
+            archivos.forEach(f => {
+                const m = f.name.match(/^Gasto-(\d+)\.json$/);
+                if (m) max = Math.max(max, parseInt(m[1], 10));
+            });
+            gasConsecutivo = max + 1;
+            gasMostrarNumero();
+        }
         async function gasObtenerConsecutivo() {
-            try {
-                const r = await gapi.client.drive.files.list({
-                    q: `'${FOLDER_IDS.gastos}' in parents and trashed=false and name contains 'Gasto-'`,
-                    fields: 'files(name)', orderBy: 'name desc', pageSize: 1
-                });
-                if (r.result.files.length) {
-                    const m = r.result.files[0].name.match(/Gasto-(\d+)/);
-                    if (m) gasConsecutivo = parseInt(m[1]) + 1;
-                }
-                document.getElementById('gas-numero-display').textContent =
-                    `Gas-${String(gasConsecutivo).padStart(4,'0')}`;
-            } catch(e) { console.error('Error consecutivo gastos:', e); }
+            try { await gasLeerConsecutivo(); }
+            catch(e) { console.error('Error consecutivo gastos:', e); }
         }
 
         async function gasGuardar() {
-            if (!gasCategoriaActual) { mostrarToast('⚠️ Selecciona una categoría'); return; }
+            if (!gasCategoriaActual) {
+                mostrarToast('⚠️ Selecciona una categoría');
+                document.getElementById('gas-categorias-selector').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
             const proveedor   = document.getElementById('gas-proveedor').value.trim();
             const descripcion = document.getElementById('gas-descripcion').value.trim();
             const monto       = parsearValor(document.getElementById('gas-monto').value);
@@ -9362,15 +9464,33 @@
                 [asesor, 'gas-asesor', 'Nombre del asesor'],
                 [clave, 'gas-clave', 'Clave']
             ])) return;
-            if (clavesAsesores[asesor] !== clave) { mostrarToast('❌ Clave incorrecta'); return; }
+            if (!gasPuedeRegistrar(asesor)) { mostrarToast(`❌ ${asesor} no tiene permiso para registrar gastos`); return; }
+            if (clavesAsesores[asesor] !== clave) {
+                document.getElementById('gas-clave').value = '';
+                marcarCampoFaltante('gas-clave', '❌ Clave incorrecta');
+                return;
+            }
             mostrarToast('☁️ Guardando gasto...');
+            let subido = null;   // nombre del gasto una vez subido su JSON
             try {
+                // Releer el número y confirmar que no exista (otro celular pudo registrar un gasto).
+                await gasLeerConsecutivo();
+                let numeroLibre = false;
+                for (let i = 0; i < 10 && !numeroLibre; i++) {
+                    const existe = await gapi.client.drive.files.list({
+                        q: `name='Gasto-${String(gasConsecutivo).padStart(4,'0')}.json' and '${FOLDER_IDS.gastos}' in parents and trashed=false`,
+                        fields: 'files(id)'
+                    });
+                    if (existe.result.files.length === 0) numeroLibre = true; else gasConsecutivo++;
+                }
+                if (!numeroLibre) { mostrarToast('❌ No se pudo reservar el número del gasto; intente de nuevo'); return; }
                 const numF = String(gasConsecutivo).padStart(4,'0');
                 const docName = `Gasto-${numF}`;
+                const categoria = gasCategoriaActual;
                 const doc = {
                     tipo: 'gasto', numero: gasConsecutivo,
                     fecha_registro: fechaLocalISO(),
-                    categoria: gasCategoriaActual, proveedor, descripcion,
+                    categoria, proveedor, descripcion,
                     monto, fecha_gasto: fecha, metodo_pago: metodo,
                     referencia: referencia || null, notas: notas || null, asesor,
                     soporte_foto: capturedPhotos['gasSoporte'] ? true : false,
@@ -9378,16 +9498,32 @@
                     estado: 'pendiente_contabilizar'
                 };
                 await subirArchivoDrive(JSON.stringify(doc, null, 2), `${docName}.json`, FOLDER_IDS.gastos);
-                if (capturedPhotos['gasSoporte'])
-                    await subirImagenDrive(capturedPhotos['gasSoporte'], `${docName}-Soporte.jpg`, FOLDER_IDS.gastos);
-                if (capturedPhotos['gasSoporte2'])
-                    await subirImagenDrive(capturedPhotos['gasSoporte2'], `${docName}-Soporte2.jpg`, FOLDER_IDS.gastos);
+                subido = docName;
+                // El gasto ya existe: una foto que falle va a la cola automática (nunca registrar el gasto dos veces).
+                const fallas = [];
+                for (const [k, sufijo, visible] of [['gasSoporte', 'Soporte', 'Foto del soporte'], ['gasSoporte2', 'Soporte2', 'Foto adicional']]) {
+                    const foto = capturedPhotos[k];
+                    if (!foto) continue;
+                    const nombreFoto = `${docName}-${sufijo}.jpg`;
+                    try { await conReintentos(() => subirImagenDrive(foto, nombreFoto, FOLDER_IDS.gastos)); }
+                    catch (e) {
+                        console.error(`Error subiendo ${nombreFoto}:`, e);
+                        fallas.push({ nombre: visible, detalle: colaMotivo(e, { tipo: 'foto' }).texto,
+                            dato: { tipo: 'foto', nombre: nombreFoto, carpeta: FOLDER_IDS.gastos, dataUrl: foto } });
+                    }
+                }
+                if (fallas.length) { await colaAgregar(docName, fallas); colaProgramar(3000); }
                 gasConsecutivo++;
                 gasLimpiarFormulario();
-                mostrarToast(`✅ ${docName} — ${formatMoney(monto)} en ${gasCategoriaActual}`);
+                mostrarToast(fallas.length
+                    ? `✅ ${docName} guardado — ${formatMoney(monto)} en ${categoria}. ⏳ ${fallas.length === 1 ? 'La foto se subirá sola' : 'Las fotos se subirán solas'}.`
+                    : `✅ ${docName} — ${formatMoney(monto)} en ${categoria}`, fallas.length ? 6000 : 3000);
             } catch(e) {
                 console.error('Error guardando gasto:', e);
-                mostrarToast('❌ Error al guardar. Revisa consola.');
+                const motivo = gasMotivoError(e);
+                mostrarToast(subido
+                    ? `⚠️ El ${subido} quedó guardado, pero algo falló después (${motivo}). No lo repita; avise al administrador.`
+                    : `❌ No se guardó el gasto: ${motivo}. Intente de nuevo.`, 8000);
             }
         }
 
@@ -9401,76 +9537,269 @@
                 const btn = document.getElementById(id);
                 if (btn) { btn.classList.remove('captured'); btn.innerHTML = btn.innerHTML.replace('✅','📸'); }
             });
-            document.getElementById('gas-numero-display').textContent =
-                `Gas-${String(gasConsecutivo).padStart(4,'0')}`;
+            gasMostrarNumero();
             document.getElementById('gas-fecha').value = fechaLocalYMD();
             window.scrollTo(0,0);
         }
 
-        async function gasCargarLista() {
-            const container = document.getElementById('gas-lista-container');
+        // ----- Lista de gastos (con clave) -----
+        function gasPrepararLista() {
+            gasPoblarSelectAsesor();
+            gasLlenarSelect('gas-auth-asesor');
+            document.getElementById('gas-auth-card').style.display = gasAutenticado ? 'none' : 'block';
+            document.getElementById('gas-lista-panel').style.display = gasAutenticado ? 'block' : 'none';
+            if (gasAutenticado) gasCargarLista();
+        }
+        function gasAutenticar() {
+            const asesor = document.getElementById('gas-auth-asesor').value;
+            const campoClave = document.getElementById('gas-auth-clave');
+            const clave = campoClave.value;
+            if (faltaCampo([[asesor, 'gas-auth-asesor', 'Asesor'], [clave, 'gas-auth-clave', 'Clave']])) return;
+            if (!gasPuedeRegistrar(asesor)) { mostrarToast('❌ Este asesor no tiene acceso a los gastos'); return; }
+            if (clavesAsesores[asesor] !== clave) {
+                campoClave.value = '';
+                marcarCampoFaltante('gas-auth-clave', '❌ Clave incorrecta');
+                return;
+            }
+            gasAutenticado = true;
+            gasAsesorSesion = asesor;
+            campoClave.value = '';
+            document.getElementById('gas-auth-card').style.display = 'none';
+            document.getElementById('gas-lista-panel').style.display = 'block';
+            gasPrepararCategoriasEdicion();
+            mostrarToast(`✅ Bienvenido(a), ${asesor}`);
+            gasCargarLista();
+        }
+        function gasCerrarSesion() {
+            gasAutenticado = false;
+            gasAsesorSesion = null;
+            const campoClave = document.getElementById('gas-auth-clave');
+            if (campoClave) campoClave.value = '';
+            const cont = document.getElementById('gas-lista-container');
+            if (cont) cont.innerHTML = '';   // no dejar las cifras a la vista
             const resumenEl = document.getElementById('gas-resumen-lista');
-            container.innerHTML = '<p style="text-align:center; color:var(--gray-500);">⏳ Cargando...</p>';
+            if (resumenEl) resumenEl.innerHTML = '';
+            const card = document.getElementById('gas-auth-card');
+            const panel = document.getElementById('gas-lista-panel');
+            const cats = document.getElementById('gas-cats-card');
+            if (card) card.style.display = 'block';
+            if (panel) panel.style.display = 'none';
+            if (cats) cats.style.display = 'none';
+        }
+        // Celular compartido: si la app pasa más de 5 minutos en segundo plano, pedir la clave otra vez.
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') { gasOcultoDesde = Date.now(); return; }
+            if (gasAutenticado && gasOcultoDesde && Date.now() - gasOcultoDesde > 5 * 60 * 1000) gasCerrarSesion();
+            gasOcultoDesde = null;
+        });
+
+        // Lee los Gasto-NNNN.json de la carpeta (todos, sin tope). En memoria queda cada uno con su fecha de
+        // modificación: al actualizar solo se leen los nuevos o modificados (y los que no se pudieron leer).
+        async function gasCargarLista() {
+            const cont = document.getElementById('gas-lista-container');
+            if (!cont || !gasAutenticado || gasListaCargando) return;
+            if (!accessToken) {
+                cont.innerHTML = '<p style="color:var(--gray-500); text-align:center; padding:1rem;">⚠️ Entre con Google para ver los gastos</p>';
+                return;
+            }
+            gasListaCargando = true;
+            cont.innerHTML = '<p style="text-align:center; color:var(--gray-500);">⏳ Cargando gastos...</p>';
+            document.getElementById('gas-resumen-lista').innerHTML = '';
+            let ok = false;
             try {
-                const r = await gapi.client.drive.files.list({
+                const archivos = await driveListarTodo({
                     q: `'${FOLDER_IDS.gastos}' in parents and trashed=false and name contains 'Gasto-'`,
-                    fields: 'files(id,name)', orderBy: 'name desc', pageSize: 100
+                    fields: 'files(id, name, modifiedTime)'
                 });
-                const files = r.result.files;
-                if (!files.length) {
-                    container.innerHTML = '<p style="text-align:center; color:var(--gray-500);">No hay gastos registrados</p>';
-                    if (resumenEl) resumenEl.innerHTML = '';
-                    return;
-                }
-                const docs = await Promise.all(files.map(async f => {
-                    try {
-                        const resp = await fetch(
-                            `https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,
-                            { headers: { 'Authorization': 'Bearer ' + accessToken } }
-                        );
-                        return { fileId: f.id, doc: await resp.json() };
-                    } catch { return null; }
-                }));
-                const validos = docs.filter(Boolean);
-                const totalGlobal = validos.reduce((s,{doc}) => s + (doc.monto||0), 0);
-                const porCat = {};
-                validos.forEach(({doc}) => {
-                    const cat = doc.categoria || 'Sin categoría';
-                    porCat[cat] = (porCat[cat]||0) + (doc.monto||0);
+                const jsons = archivos.filter(f => /^Gasto-\d+\.json$/.test(f.name));
+                gasFotos = {};
+                archivos.forEach(f => {
+                    const m = f.name.match(/^(Gasto-\d+)-.+\.(jpe?g|png)$/i);
+                    if (m) (gasFotos[m[1]] = gasFotos[m[1]] || []).push(f);
                 });
-                if (resumenEl) resumenEl.innerHTML = `
-                    <div style="background:linear-gradient(135deg,#dc2626,#b91c1c); color:white; border-radius:8px; padding:0.75rem 1rem; margin-bottom:0.5rem; display:flex; justify-content:space-between; align-items:center;">
-                        <div style="font-size:0.85rem; opacity:0.9;">${validos.length} gastos</div>
-                        <div style="font-weight:700; font-size:1.1rem;">${formatMoney(totalGlobal)}</div>
-                    </div>
-                    <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.75rem;">
-                        ${Object.entries(porCat).map(([cat, tot]) => `
-                            <span style="background:#fee2e2; border-radius:6px; padding:0.25rem 0.6rem; font-size:0.75rem; color:#991b1b; font-weight:600;">
-                                ${cat}: ${formatMoney(tot)}
-                            </span>`).join('')}
-                    </div>`;
-                container.innerHTML = validos.map(({fileId, doc}) => {
-                    const nombre = doc.numero ? `Gasto-${String(doc.numero).padStart(4,'0')}` : fileId;
-                    return `
-                        <div class="gasto-card">
-                            <div style="display:flex; justify-content:space-between; align-items:start; gap:0.5rem;">
-                                <div style="flex:1;">
-                                    <div style="font-weight:700; font-size:0.9rem;">${escHtml(nombre)}</div>
-                                    <div style="font-size:0.78rem; color:var(--gray-600);">🏷️ ${escHtml(doc.categoria||'-')} · 📅 ${escHtml(doc.fecha_gasto||'-')}</div>
-                                    <div style="font-size:0.78rem; color:var(--gray-600);">👤 ${escHtml(doc.proveedor||'-')}</div>
-                                    <div style="font-size:0.75rem; color:var(--gray-500);">${escHtml(doc.descripcion||'')}</div>
-                                </div>
-                                <div style="text-align:right; flex-shrink:0;">
-                                    <div style="font-weight:700; color:var(--danger); font-size:1rem;">${formatMoney(doc.monto||0)}</div>
-                                    <div style="font-size:0.72rem; color:var(--gray-500);">${escHtml(doc.metodo_pago||'')}</div>
-                                    <a href="https://drive.google.com/file/d/${fileId}/view" target="_blank" style="font-size:0.75rem; color:var(--primary);">Ver →</a>
-                                </div>
-                            </div>
-                        </div>`;
-                }).join('');
+                const nuevos = jsons.filter(f => {
+                    const t = gasListaDocs[f.id];
+                    return !t || !t.doc || t.modificado !== f.modifiedTime;
+                });
+                const leidos = await driveLeerJSONs(nuevos, 10, (n, total) => {
+                    if (total > 10) cont.innerHTML = `<p style="text-align:center; color:var(--gray-500);">⏳ Leyendo gastos... ${n} de ${total}</p>`;
+                });
+                leidos.forEach((r, i) => {
+                    const valido = r.doc && typeof r.doc === 'object' && !Array.isArray(r.doc) && (r.doc.tipo === 'gasto' || 'monto' in r.doc);
+                    gasListaDocs[r.fileId] = { fileId: r.fileId, fileName: r.fileName,
+                                               modificado: valido ? nuevos[i].modifiedTime : '', doc: valido ? r.doc : null };
+                });
+                const vigentes = new Set(jsons.map(f => f.id));
+                Object.keys(gasListaDocs).forEach(id => { if (!vigentes.has(id)) delete gasListaDocs[id]; });
+                ok = true;
             } catch(e) {
-                container.innerHTML = '<p style="text-align:center; color:var(--danger);">❌ Error cargando lista</p>';
-                console.error(e);
+                console.error('Error cargando gastos:', e);
+                cont.innerHTML = `<p style="text-align:center; color:var(--danger); padding:1rem;">❌ No se pudo cargar la lista: ${escHtml(gasMotivoError(e))}</p>`;
+            } finally {
+                gasListaCargando = false;
+            }
+            if (ok) {
+                gasListaCargada = true;
+                gasListaVisibles = GAS_LISTA_PASO;
+                gasLlenarMeses();
+                gasRenderLista();
+            }
+        }
+
+        // Mes 'AAAA-MM' del gasto: su fecha (la del formulario, ya local) o, si no tiene, la de registro.
+        function gasMesDe(doc) {
+            if (/^\d{4}-\d{2}-\d{2}$/.test(doc.fecha_gasto || '')) return doc.fecha_gasto.slice(0, 7);
+            const f = doc.fecha_registro ? new Date(doc.fecha_registro) : null;
+            return f && !isNaN(f) ? fechaLocalYMD(f).slice(0, 7) : '';
+        }
+        function gasFechaMs(doc) {
+            const f = /^\d{4}-\d{2}-\d{2}$/.test(doc.fecha_gasto || '') ? new Date(doc.fecha_gasto + 'T12:00:00')
+                    : doc.fecha_registro ? new Date(doc.fecha_registro) : null;
+            return f && !isNaN(f) ? f.getTime() : 0;
+        }
+        function gasNombreMes(mes) {
+            if (mes === 'todos') return 'Todos los meses';
+            const [a, m] = mes.split('-').map(Number);
+            const t = new Date(a, m - 1, 1).toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+            return t.charAt(0).toUpperCase() + t.slice(1);
+        }
+        function gasLlenarMeses() {
+            const sel = document.getElementById('gas-mes');
+            if (!sel) return;
+            const actual = sel.value;
+            const esteMes = fechaLocalYMD().slice(0, 7);
+            const meses = new Set([esteMes]);
+            Object.values(gasListaDocs).forEach(t => { if (t.doc) { const m = gasMesDe(t.doc); if (m) meses.add(m); } });
+            const lista = [...meses].sort().reverse().concat('todos');
+            sel.innerHTML = lista.map(m => `<option value="${escHtml(m)}">${escHtml(gasNombreMes(m))}</option>`).join('');
+            sel.value = lista.includes(actual) ? actual : esteMes;
+        }
+
+        function gasRenderLista() {
+            const cont = document.getElementById('gas-lista-container');
+            const resumenEl = document.getElementById('gas-resumen-lista');
+            if (!cont || !resumenEl || !gasAutenticado || gasListaCargando || !gasListaCargada) return;
+            const mes = document.getElementById('gas-mes').value || 'todos';
+            const todos = Object.values(gasListaDocs);
+            const fallidos = todos.filter(t => !t.doc).length;
+            const delMes = todos.filter(t => t.doc && (mes === 'todos' || gasMesDe(t.doc) === mes))
+                .sort((a, b) => (gasFechaMs(b.doc) - gasFechaMs(a.doc)) || ((Number(b.doc.numero) || 0) - (Number(a.doc.numero) || 0)));
+            const monto = d => Number(d.monto) || 0;
+            const total = delMes.reduce((s, t) => s + monto(t.doc), 0);
+            const porCat = {};
+            delMes.forEach(({ doc }) => {
+                const cat = doc.categoria || 'Sin categoría';
+                porCat[cat] = porCat[cat] || { total: 0, n: 0 };
+                porCat[cat].total += monto(doc);
+                porCat[cat].n++;
+            });
+            const filasCat = Object.entries(porCat).sort((a, b) => b[1].total - a[1].total).map(([cat, v]) => `
+                <div style="display:flex; justify-content:space-between; gap:0.5rem; font-size:0.82rem; padding:0.25rem 0; border-bottom:1px solid var(--gray-200);">
+                    <span style="min-width:0; overflow-wrap:anywhere;">${escHtml(cat)} <span style="color:var(--gray-500);">(${v.n})</span></span>
+                    <strong style="white-space:nowrap;">${formatMoney(v.total)}</strong>
+                </div>`).join('');
+            resumenEl.innerHTML = `
+                <div style="background:linear-gradient(135deg,#dc2626,#b91c1c); color:white; border-radius:8px; padding:0.75rem 1rem; margin-bottom:0.5rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                    <div style="font-size:0.85rem; opacity:0.9;">${delMes.length} gasto(s) · ${escHtml(gasNombreMes(mes))}</div>
+                    <div style="font-weight:700; font-size:1.1rem; white-space:nowrap;">${formatMoney(total)}</div>
+                </div>
+                ${filasCat ? `<div style="background:var(--gray-50); border-radius:8px; padding:0.5rem 0.75rem; margin-bottom:0.5rem;">
+                    <div style="font-size:0.75rem; font-weight:700; color:var(--gray-600); margin-bottom:0.15rem;">Por categoría</div>${filasCat}</div>` : ''}
+                ${fallidos ? `<p style="font-size:0.8rem; color:var(--danger); margin:0 0 0.5rem;">⚠️ ${fallidos} gasto(s) no se pudieron leer. Toque "Actualizar".</p>` : ''}`;
+            const visibles = delMes.slice(0, gasListaVisibles);
+            cont.innerHTML = (visibles.length ? visibles.map(gasRenderItem).join('')
+                    : '<p style="text-align:center; color:var(--gray-500); padding:0.75rem;">No hay gastos en este mes</p>') +
+                (delMes.length > visibles.length
+                    ? `<button class="btn btn-secondary" style="padding:0.6rem;" onclick="gasVerMas()">Ver más (${delMes.length - visibles.length})</button>` : '');
+        }
+        function gasVerMas() {
+            gasListaVisibles += GAS_LISTA_PASO;
+            gasRenderLista();
+        }
+
+        function gasRenderItem({ fileId, fileName, doc }) {
+            const nombre = fileName.replace(/\.json$/, '');
+            const fecha = gasFechaMs(doc) ? formatearFechaCorta(gasFechaMs(doc)) : '-';
+            const fotos = (gasFotos[nombre] || []).map(f => `
+                <a href="https://drive.google.com/file/d/${encodeURIComponent(f.id)}/view" target="_blank" rel="noopener"
+                   style="background:white; border:1px solid var(--gray-300); border-radius:14px; padding:0.1rem 0.55rem; text-decoration:none; color:var(--gray-700); font-size:0.72rem; font-weight:600;">
+                   📷 ${escHtml(f.name.replace(nombre + '-', '').replace(/\.(jpe?g|png)$/i, ''))}</a>`).join('');
+            return `
+                <div class="gasto-card">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+                        <div style="flex:1; min-width:0;">
+                            <div style="font-weight:700; font-size:0.9rem;">${escHtml(nombre)}</div>
+                            <div style="font-size:0.78rem; color:var(--gray-600);">🏷️ ${escHtml(doc.categoria || 'Sin categoría')} · 📅 ${fecha}</div>
+                            <div style="font-size:0.78rem; color:var(--gray-600); overflow-wrap:anywhere;">👤 ${escHtml(doc.proveedor || '-')}</div>
+                            ${doc.descripcion ? `<div style="font-size:0.75rem; color:var(--gray-500); overflow-wrap:anywhere;">${escHtml(doc.descripcion)}</div>` : ''}
+                            <div style="font-size:0.72rem; color:var(--gray-500); overflow-wrap:anywhere;">Registró ${escHtml(doc.asesor || '-')}${doc.referencia ? ` · Ref. ${escHtml(doc.referencia)}` : ''}</div>
+                            ${doc.notas ? `<div style="font-size:0.72rem; color:var(--gray-500); overflow-wrap:anywhere;">📝 ${escHtml(doc.notas)}</div>` : ''}
+                            ${fotos ? `<div style="display:flex; flex-wrap:wrap; gap:0.3rem; margin-top:0.35rem;">${fotos}</div>` : ''}
+                        </div>
+                        <div style="text-align:right; flex-shrink:0;">
+                            <div style="font-weight:700; color:var(--danger); font-size:1rem;">${formatMoney(Number(doc.monto) || 0)}</div>
+                            <div style="font-size:0.72rem; color:var(--gray-500);">${escHtml(GAS_METODOS[doc.metodo_pago] || doc.metodo_pago || '')}</div>
+                            <a href="https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view" target="_blank" rel="noopener" style="font-size:0.75rem; color:var(--primary);">Ver →</a>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        // ----- Editor de categorías (solo administración) -----
+        function gasPrepararCategoriasEdicion() {
+            const card = document.getElementById('gas-cats-card');
+            const esAdmin = gasAutenticado && tienePermiso(gasAsesorSesion, 'administrador');
+            card.style.display = esAdmin ? 'block' : 'none';
+            if (!esAdmin) return;
+            gasCatsEdicion = [...gasCategorias];
+            document.getElementById('gas-cat-nueva').value = '';
+            gasCatRender();
+        }
+        function gasCatRender() {
+            const cont = document.getElementById('gas-cats-edicion');
+            if (!cont) return;
+            cont.innerHTML = gasCatsEdicion.map((c, i) => `
+                <span style="display:inline-flex; align-items:center; gap:0.35rem; background:white; border:1px solid var(--gray-300); border-radius:14px; padding:0.2rem 0.3rem 0.2rem 0.65rem; font-size:0.8rem;">
+                    ${escHtml(c)}
+                    <button onclick="gasCatQuitar(${i})" aria-label="Quitar ${escHtml(c)}"
+                            style="border:none; background:var(--gray-200); border-radius:50%; width:22px; height:22px; cursor:pointer; line-height:1; font-size:0.9rem;">×</button>
+                </span>`).join('') || '<p style="color:var(--gray-500); font-size:0.85rem;">Sin categorías</p>';
+        }
+        function gasCatAgregar() {
+            const input = document.getElementById('gas-cat-nueva');
+            const nombre = input.value.trim().replace(/\s+/g, ' ');
+            if (!nombre) { marcarCampoFaltante('gas-cat-nueva', '⚠️ Escriba el nombre de la categoría'); return; }
+            if (gasCatsEdicion.some(c => c.toLowerCase() === nombre.toLowerCase())) { mostrarToast('⚠️ Esa categoría ya está'); return; }
+            gasCatsEdicion.push(nombre);
+            input.value = '';
+            gasCatRender();
+        }
+        function gasCatQuitar(i) {
+            gasCatsEdicion.splice(i, 1);
+            gasCatRender();
+        }
+        async function gasCatGuardar() {
+            if (!gasAutenticado || !tienePermiso(gasAsesorSesion, 'administrador')) {
+                mostrarToast('❌ Solo la administración puede cambiar las categorías'); return;
+            }
+            if (!gasCatsEdicion.length) { mostrarToast('⚠️ Deje al menos una categoría'); return; }
+            // Si no se pudo leer el archivo, no se reescribe con una lista que no salió de él.
+            if (!gasCatsOk) await gasCargarCategorias();
+            if (!gasCatsOk) {
+                mostrarToast('❌ No se pudo leer CATEGORIAS-GASTOS.json de Drive; intente de nuevo en un momento', 6000); return;
+            }
+            const lista = gasLimpiarCategorias(gasCatsEdicion);
+            try {
+                await gasEscribirCategorias(lista);
+                gasCategorias = [...lista];
+                gasCatsEdicion = [...lista];
+                if (gasCategoriaActual && !gasCategorias.includes(gasCategoriaActual)) gasCategoriaActual = null;
+                gasRenderizarSelector();
+                gasCatRender();
+                mostrarToast('✅ Categorías guardadas');
+            } catch (e) {
+                console.error('Error guardando categorías:', e);
+                mostrarToast(`❌ No se guardaron las categorías: ${gasMotivoError(e)}`, 6000);
             }
         }
 
