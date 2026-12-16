@@ -9,7 +9,7 @@
 
 PWA (Progressive Web App) de un solo archivo para la operación de **SKADIICELL S.A.S.**
 (venta y servicio de equipos iPhone). Toda la aplicación vive en **`index.html`**
-(~11.400 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
+(~11.500 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
 
 - **Sin frameworks**: JavaScript vanilla. No hay React, Vue, ni bundlers.
 - **Sin compilación**: el archivo se sirve tal cual. No hay `npm build`, no hay `dist/`.
@@ -83,6 +83,11 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   combinación con IMAX: pasar módulos entre las dos apps cambiando solo esta configuración).
 - `mediosPago[]`: `codigo` (se guarda en la remisión: no cambiarlo), `nombre`, `etiqueta`, `icono`,
   `recargoPct` o `recargoOpciones`, y `cobro: { plazoDias }` si deja un `Cobro-…` pendiente.
+  `descontable: true` habilita en el recargo "➖ Descontado del cupo (cupo completo)" (`recEsDescontado`): lo digitado
+  es el cupo, el pago guarda `cupoUsado` y `amount` = cupo − recargo (el abono real, que es lo que cobra el `Cobro-…`).
+  En ADDI está en `false` hasta que el administrador confirme. `soloFoto: true` = el medio solo pide la foto del
+  comprobante. Bancolombia y Datáfono quedan **comentados** en la lista, listos para dejar cobro a 7 días: no
+  activarlos sin confirmar.
   `RECARGOS`, `EMPRESAS_FINANCIERAS`, `ING_DIAS_PLAZO` y `REM_NOMBRES_MEDIOS` se derivan de aquí;
   la lista `#payment-method` la llena `negAplicar()`. Un medio que ya no esté muestra su código.
 - `carpetas` = `FOLDER_IDS` y `archivos` = `CONFIG_FILES` (mismos IDs de producción).
@@ -281,9 +286,17 @@ fresco y se verifica que sea del tipo y estado esperados (nunca reescribir con u
     acumula `pagos[]` (`monto` de ese archivo, `monto_lote`, `equipos`: posiciones pagadas) y pasa a
     `estado: 'pagado'` solo cuando todos sus equipos lo están. `prestCargar` omite los ya pagados.
   - Antes de pagar se verifica que el archivo siga `pendiente` (no pagar dos veces).
-- **Cobros a financieras (`Cobro-…` en `ingresos`)**: un abono parcial deja el cobro `pendiente` con
-  `monto_recibido` y `abonos[]`; pasa a `recibido` al completarse. El saldo es
-  `ingSaldo(doc)` (incluye los cobros viejos que quedaron en `'parcial'`).
+  - **Pago no completado** (`prest-error-pago-modal`): dice equipo por equipo qué quedó pagado, qué no (con el motivo,
+    `prestMotivoHttp`) y qué no se tocó por estar ya pagado o anulado. "🔁 Reintentar solo los faltantes"
+    (`prestReintentarFaltantes`) reabre el pago con los mismos datos y solo esos equipos; como se relee cada archivo, un
+    equipo que sí quedó pagado aunque no llegó la respuesta no se paga dos veces. Si el comprobante ya se subió no se pide
+    ni se sube otra vez (`soporteYaSubido`).
+- **Cobros a financieras (`Cobro-…` en `ingresos`)**: un abono que no completa el cobro lo deja en `'parcial'` con
+  `monto_recibido`, `diferencia` (recibido − esperado) y `abonos[]` (`monto, fecha, cuenta, soporte` del formato común con
+  IMAX, más `fecha_pago, cuenta_bancaria` de siempre); sigue a la vista por el saldo y pasa a `recibido` al completarse.
+  Se leen también los de antes (`'pendiente'` con `abonos[]`, `'parcial'` con `ingreso_registrado.monto_real`, que
+  `ingAbonosDe` convierte en el primer abono). Saldo: `ingSaldo(doc)`; abiertos: `ingEsPendiente(doc)`. Los cobros nuevos
+  guardan además `metodo` (agrupa en Ingresos, `ingClave`), `plazo_dias` y `cupo_usado` si hubo cupo completo.
 - **Anulación**: verifica que la remisión exista y no esté ya anulada, y confirma con cliente y total.
   Luego `anulMarcarRelacionados` pone `estado: 'anulado'` (con `anulacion: {archivo, asesor, motivo,
   fecha}`) a los `Prestado-Remision-NNNN-…` y `Cobro-Remision-NNNN-…` que sigan pendientes y **sin
