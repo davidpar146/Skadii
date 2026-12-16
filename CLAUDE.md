@@ -9,7 +9,7 @@
 
 PWA (Progressive Web App) de un solo archivo para la operación de **SKADIICELL S.A.S.**
 (venta y servicio de equipos iPhone). Toda la aplicación vive en **`index.html`**
-(~10.900 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
+(~11.400 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
 
 - **Sin frameworks**: JavaScript vanilla. No hay React, Vue, ni bundlers.
 - **Sin compilación**: el archivo se sirve tal cual. No hay `npm build`, no hay `dist/`.
@@ -65,7 +65,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Borrador             | `borrador…`      | Guarda la remisión en curso en el celular (IndexedDB) y ofrece recuperarla |
 | Pendientes de guardado | `rem…`, `success-pendientes` | Muestra, con su motivo, los pasos que fallaron tras guardar una remisión; "Intentar ahora" los fuerza |
 | Cola automática      | `cola…`          | Lo que falló tras guardar una remisión queda en el celular (IndexedDB `skadii-cola`) y la app lo sube sola, sin duplicar |
-| Mantenimientos       | `mant…`          | Diagrama de daños sobre SVG del iPhone, firma, estados |
+| Mantenimientos       | `mant…`          | Origen (tienda o cliente), diagrama de daños sobre SVG del iPhone, firma, estados; lista agrupada con detalle |
 | Garantías / Cambios  | `gar…`           | Cambio de equipo, diferencia de precios, autorización por clave |
 | Pagar Prestadores    | `prest…`, `prestadores…` | Agrupa equipos prestados pendientes y registra pagos |
 | Ingresos Pendientes  | `ing…`           | Cobros a empresas financieras |
@@ -116,16 +116,38 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   5 minutos en segundo plano (`eqSalirAdmin`). Guardar equipo, precios, aplicar conteo y deshacer conteo van con `sinDobleToque`.
 - **Cargar Excel / Cotejar conteo** (`eqInterpretarExcel`): exige las columnas "IMEI" y "Equipo" (formato del Excel de
   IMAX); el `.xlsx` se convierte en una hoja temporal de Drive para leerlo y se borra. Pendiente adaptarlo al Excel de Skadii.
-- Conexiones (`eqRegistrarDesdeRemision`, `eqRevertirAnulacion`, `eqRegistrarDesdeGarantia` → `eqAplicarOperacion`):
-  venta de equipo propio → Vendido; retoma (solo iPhone) → Por revisar con costo = valor de la retoma; anulación → lo
-  vendido vuelve a Disponible y la retoma queda para verificar; garantía → el que sale, Vendido; el que entra, Por revisar
-  (o De baja si va al proveedor o es pérdida). Los prestados nunca se tocan. Si no existe la hoja, no se hace nada.
+- Conexiones (`eqRegistrarDesdeRemision`, `eqRevertirAnulacion`, `eqRegistrarDesdeGarantia`, `eqRegistrarDesdeMantenimiento`
+  → `eqAplicarOperacion`): venta de equipo propio → Vendido; retoma (solo iPhone) → Por revisar con costo = valor de la
+  retoma; anulación → lo vendido vuelve a Disponible y la retoma queda para verificar; garantía → el que sale, Vendido; el
+  que entra, Por revisar (o De baja si va al proveedor o es pérdida); mantenimiento de un equipo **de la tienda** → En
+  mantenimiento al ingresar; al cerrarlo, Entregado → Disponible y No reparado → Por revisar, y el precio final se suma al
+  costo de mantenimiento (un Vendido o De baja no se "revive": queda una nota para verificar). Los prestados y los equipos
+  de clientes nunca se tocan. Si no existe la hoja, no se hace nada.
 - **Si el inventario falla, la operación ya quedó guardada**: el paso va a la cola automática como
-  `{tipo: 'inventario', accion: 'remision'|'anulacion'|'garantia', docName, ...}`. Es idempotente: cada cambio revisa si ya
-  se aplicó (estado / "Último movimiento" con el mismo documento) y al reintentar no se escriben los movimientos que ya
-  están en Movimientos con ese documento (`eqMovimientosDeDoc`). Mantenimientos se conecta en la Fase 3.
+  `{tipo: 'inventario', accion: 'remision'|'anulacion'|'garantia'|'mantenimiento', docName, ...}`. Es idempotente: cada
+  cambio revisa si ya se aplicó (estado / "Último movimiento" con el mismo documento) y al reintentar no se escriben los
+  movimientos que ya están en Movimientos con ese documento (`eqMovimientosDeDoc`).
 - En Remisiones, debajo del IMEI (`eq-rem-imei-info`) avisa si el equipo está Disponible (y llena la descripción),
   Vendido u otro estado; solo avisa, no bloquea. El escáner y el OCR disparan el evento `input` del campo.
+
+### Mantenimientos (`mant…`)
+- **Origen primero** (`mantSetOrigen`): el formulario (`mant-form-cuerpo`) aparece al elegir "🏢 SKADIICELL" (equipo de la
+  tienda) o "👤 Cliente". El de la tienda no pide datos ni firma del cliente (`mant-card-cliente` y `mant-card-firma` ocultas):
+  se guarda `origen: CONFIG_NEGOCIO.origenPropio` (`'skadii'`; no cambiarlo, queda en cada archivo), `cliente.nombre` = nombre
+  del negocio y `firma_cliente: null`; se conecta con 📱 Equipos. El de cliente guarda `origen: 'cliente'`. Los archivos viejos
+  no tienen `origen` y se tratan como de cliente. Al cerrar (novedad Entregado / No reparado) el de la tienda tampoco pide
+  inspección ni firma. La firma se redimensiona al mostrarse (`mantFirmaAsegurarTamano`).
+- **Lista agrupada** (`mantCargarLista`): lee **todos** los `Mantenimiento-NNNN.json` (sin tope de 50) y guarda un resumen sin
+  firmas en el celular (IndexedDB `skadii-mant-indice`); en cada carga solo lee de Drive los nuevos o modificados. Los que no
+  se movieron en `MANT_DIAS_RECIENTES` (60) días y el celular aún no tiene se leen al tocar "📂 Cargar los más antiguos".
+  Tarjetas resumen y grupos plegables: En mantenimiento, Con novedad, Finalizados (últimos `MANT_DIAS_FINALIZADOS` = 7 días
+  desde el cierre) y Finalizados anteriores; un grupo cerrado no se pinta hasta abrirlo. Buscador `mant-buscar` (hasta 4
+  dígitos = número; 5 o más = también teléfono, identificación o IMEI). Si en Drive hay copias del mismo número se muestra
+  una sola, la de más novedades (`mantQuitarDuplicados`); los archivos no se tocan.
+- **🔎 Detalle** (`mantVerDetalle`, modal `mant-detalle-modal`): ingreso, novedades y salida, con las fotos de
+  `fotosMantenimientos` (`Mantenimiento-NNNN-…`) y las firmas (lee el archivo completo; solo pinta firmas PNG/JPEG en base64).
+- **Errores con su causa** (`mantMotivoError`): sin conexión, sesión vencida (muestra la franja), sin permiso, Drive lleno,
+  límite de Google, error N. Si el JSON ya se subió y algo falla después, el aviso dice que quedó guardado y que no lo repita.
 
 ### Accesorios
 - `CONFIG_NEGOCIO.accesorios` (= `ACCESORIOS_CATALOGO`): `{ codigo, nombre, categoria }`. El **código**
