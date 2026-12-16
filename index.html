@@ -258,6 +258,27 @@
             transform: translateY(calc(100% + 3rem)); transition: transform 0.3s; z-index: 4000;  /* encima de los modales */
         }
         .toast.show { transform: translateY(0); }
+        /* Franja de sesión de Google por vencer o vencida (ses…): arriba, encima de los modales */
+        .ses-franja {
+            display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 3900;
+            align-items: center; gap: 0.5rem;
+            padding: calc(0.55rem + env(safe-area-inset-top, 0px)) 0.75rem 0.55rem;
+            background: #fff7ed; color: #7c2d12; border-bottom: 2px solid var(--warning);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2); font-size: 0.9rem; font-weight: 600;
+        }
+        .ses-franja.show { display: flex; }
+        .ses-franja.vencida { background: #fef2f2; color: #7f1d1d; border-bottom-color: var(--danger); }
+        .ses-franja-texto { flex: 1; line-height: 1.3; }
+        .ses-franja-renovar {
+            border: none; border-radius: 8px; padding: 0.5rem 0.9rem; font-weight: 700; font-size: 0.9rem;
+            background: var(--warning); color: white; cursor: pointer; white-space: nowrap;
+        }
+        .ses-franja.vencida .ses-franja-renovar { background: var(--danger); }
+        .ses-franja-renovar:disabled { opacity: 0.7; cursor: default; }
+        .ses-franja-cerrar {
+            border: none; background: transparent; color: inherit; font-size: 1.3rem; line-height: 1;
+            padding: 0.25rem 0.4rem; cursor: pointer;
+        }
         .toast.long { font-size: 0.85rem; }
 
         .success-modal {
@@ -2298,6 +2319,12 @@
     </div>
 
     <div id="toast" class="toast"></div>
+    <!-- Sesión de Google por vencer o vencida: renovar con un toque sin perder el formulario -->
+    <div id="ses-franja" class="ses-franja" role="status" aria-live="polite">
+        <span id="ses-franja-texto" class="ses-franja-texto"></span>
+        <button type="button" id="ses-franja-renovar" class="ses-franja-renovar" onclick="sesFranjaRenovar()">Renovar</button>
+        <button type="button" class="ses-franja-cerrar" onclick="sesFranjaCerrar()" aria-label="Ocultar aviso">×</button>
+    </div>
     <script>
         // ============================================================
         // SISTEMA DE REMISIONES (versión base v25) - CON CAMBIOS:
@@ -2586,7 +2613,16 @@
                 return false;
             }
         }
+        let sesRenovacionEnCurso = null;   // si ya hay una renovación pidiéndose, se espera esa
         function renovarSesionGoogle() {
+            if (sesRenovacionEnCurso) return sesRenovacionEnCurso;
+            const pedido = renovarSesionGooglePedir();
+            sesRenovacionEnCurso = pedido;
+            const limpiar = () => { if (sesRenovacionEnCurso === pedido) sesRenovacionEnCurso = null; };
+            pedido.then(limpiar, limpiar);
+            return pedido;
+        }
+        function renovarSesionGooglePedir() {
             return new Promise((resolve, reject) => {
                 const callbackOriginal = tokenClient.callback;
                 const errorOriginal = tokenClient.error_callback;
@@ -2610,11 +2646,85 @@
                     updateDriveStatus(true);
                     colaProgramar(1000, true);   // con la sesión renovada, subir lo pendiente
                     fin();
+                    sesFranjaRevisar();
                 };
                 tokenClient.error_callback = (err) => fin(err || new Error('Error de Google'));
-                tokenClient.requestAccessToken(sesOpcionesPermiso(false));
+                try { tokenClient.requestAccessToken(sesOpcionesPermiso(false)); }
+                catch (e) { fin(e); }
             });
         }
+
+        // ===== Franja de sesión por vencer (ses…) =====
+        // 5 minutos antes de que venza el permiso de Google (o si Google lo rechaza con 401) aparece
+        // una franja arriba con "Renovar": abre la ventana de Google con ese toque (Google solo la deja
+        // abrir con un toque) y no recarga la página, así que el formulario en curso no se pierde.
+        // Lo que falle mientras tanto ya queda en la cola automática y se sube al renovar.
+        let sesFranjaRenovando = false;
+        let sesFranjaOcultadaEn = '';   // estado que el asesor ocultó con ×; vuelve si cambia
+        function sesFranjaEstado() {
+            if (!accessToken) return null;
+            const resta = tokenVenceEn - Date.now();
+            if (resta > 5 * 60 * 1000) return null;
+            return { vencida: resta <= 0, minutos: Math.max(1, Math.ceil(resta / 60000)),
+                     clave: (resta <= 0 ? 'vencida-' : 'porvencer-') + tokenVenceEn };
+        }
+        function sesFranjaRevisar() {
+            const franja = document.getElementById('ses-franja');
+            if (!franja) return;
+            const est = sesFranjaEstado();
+            if (!sesFranjaRenovando && (!est || est.clave === sesFranjaOcultadaEn)) {
+                franja.classList.remove('show');
+                return;
+            }
+            if (!est) return;
+            franja.classList.toggle('vencida', est.vencida);
+            document.getElementById('ses-franja-texto').textContent = est.vencida
+                ? '🔐 Tu sesión de Google venció'
+                : `⏳ Tu sesión de Google vence en ${est.minutos} min`;
+            franja.classList.add('show');
+        }
+        async function sesFranjaRenovar() {
+            if (sesFranjaRenovando || typeof tokenClient === 'undefined' || !tokenClient) return;
+            sesFranjaRenovando = true;
+            const btn = document.getElementById('ses-franja-renovar');
+            btn.disabled = true; btn.textContent = '⏳ Renovando...';
+            try {
+                await renovarSesionGoogle();   // pide la ventana de Google dentro de este mismo toque
+                mostrarToast('✅ Sesión de Google renovada');
+            } catch (e) {
+                console.error('No se pudo renovar la sesión de Google:', e);
+                mostrarToast('❌ No se pudo renovar la sesión. Toque "Renovar" de nuevo.', 5000);
+            } finally {
+                sesFranjaRenovando = false;
+                btn.disabled = false; btn.textContent = 'Renovar';
+                sesFranjaRevisar();
+            }
+        }
+        function sesFranjaCerrar() {
+            const est = sesFranjaEstado();
+            sesFranjaOcultadaEn = est ? est.clave : '';
+            document.getElementById('ses-franja').classList.remove('show');
+        }
+        // Google rechazó el permiso (401): se trata como vencido y se avisa de inmediato.
+        function sesSesionRechazada() {
+            if (!accessToken) return;
+            tokenVenceEn = 0;
+            sesFranjaRevisar();
+        }
+        // Cualquier llamada directa a Google (fetch) que responda 401 muestra la franja.
+        (function sesVigilarFetch() {
+            const original = window.fetch.bind(window);
+            window.fetch = async (...args) => {
+                const resp = await original(...args);
+                try {
+                    const url = typeof args[0] === 'string' ? args[0] : ((args[0] && args[0].url) || '');
+                    if (resp.status === 401 && /^https:\/\/[a-z.]*googleapis\.com\//.test(url)) sesSesionRechazada();
+                } catch (e) {}
+                return resp;
+            };
+        })();
+        setInterval(sesFranjaRevisar, 15000);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sesFranjaRevisar(); });
 
         // ===== Señalar el campo que falta =====
         // Muestra el aviso, marca el campo en rojo y lleva la pantalla hasta él.
@@ -2819,6 +2929,7 @@
             await accCargarPopularidad();     // Popularidad de accesorios (para el modo contraído)
             mostrarToast('✅ Conectado a Google Drive + Sheets');
             colaAlEntrar();   // sube lo que haya quedado pendiente en este celular
+            sesFranjaRevisar();
         }
 
         // Al abrir la app: si hay un permiso guardado vigente, se comprueba con Google y se entra directo.
@@ -3012,7 +3123,7 @@
             catch (error) {
                 const info = remMotivoSheets(error);
                 // Sesión vencida: el próximo "Reintentar" (sinDobleToque) la renueva antes de intentar.
-                if (info.tipo === 'sesion') tokenVenceEn = 0;
+                if (info.tipo === 'sesion') sesSesionRechazada();
                 if (info.tipo !== 'hoja' && info.tipo !== 'pestana') throw error;
                 console.warn(`Hoja de Sheets: ${info.texto}. Se repara y se reintenta.`, error);
                 await remRepararHojaSheets(info.tipo);
@@ -5353,7 +5464,7 @@
                         } catch (e) {
                             const info = colaMotivo(e, p.dato);
                             console.warn(`Cola: no se pudo subir "${p.nombre}" de ${p.docName} (${info.texto}):`, e);
-                            if (info.tipo === 'sesion') tokenVenceEn = 0;
+                            if (info.tipo === 'sesion') sesSesionRechazada();
                             p.intentos = (p.intentos || 0) + 1;
                             p.detalle = info.texto;
                             p.proximo = Date.now() + Math.min(30000 * 2 ** (p.intentos - 1), 10 * 60 * 1000);

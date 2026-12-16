@@ -209,6 +209,12 @@ fresco y se verifica que sea del tipo y estado esperados (nunca reescribir con u
   de Google solo se puede abrir con un toque, así que pasada la hora hay que tocar "Continuar con
   Google" (ya sin elegir cuenta). `sesCerrar` (menú) borra permiso y cuenta de este celular y recarga;
   **no** revoca en Google a propósito: cerraría la sesión de los demás celulares con la misma cuenta.
+- **Franja de sesión (`ses-franja`, `sesFranja…`)**: 5 minutos antes de vencer el permiso aparece arriba (encima
+  de los modales) "Tu sesión de Google vence en N min — Renovar"; vencida, se pone roja. "Renovar" abre la
+  ventana de Google con ese toque y **no recarga** (el formulario no se pierde); × la oculta hasta que cambie el
+  estado. Un 401 de Google en cualquier `fetch` (`sesVigilarFetch`) o en Sheets/cola llama a
+  `sesSesionRechazada()`: la marca vencida y muestra la franja; lo que falle queda en la cola y se sube al renovar.
+  `renovarSesionGoogle` comparte un solo pedido en curso (`sesRenovacionEnCurso`): nunca abre dos ventanas.
 - **Carpetas de Drive**: definidas en `CONFIG_NEGOCIO.carpetas` (= `FOLDER_IDS`). Cada tipo de documento tiene su carpeta.
   No cambiar estos IDs sin confirmar con el usuario; apuntan a carpetas reales en producción.
 - **Subida de archivos**: helpers `subirArchivoDrive(...)` y `subirImagenDrive(...)`.
