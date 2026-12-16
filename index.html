@@ -2103,13 +2103,12 @@
             <h2 style="text-align:center; margin-bottom:0.75rem; color:var(--danger);">Pago no completado</h2>
             <div id="prest-error-pago-detalle" style="background:#fee2e2; border-radius:8px; padding:1rem; margin-bottom:1rem; font-size:0.9rem; color:#991b1b;"></div>
             <p style="font-size:0.85rem; color:var(--gray-600); margin-bottom:1rem;">
-                Algunos archivos no se pudieron actualizar. Por favor:
+                Los equipos que quedaron pagados no se vuelven a pagar. Revise el internet (y renueve la sesión de Google
+                si se lo pide) y reintente solo los que faltan.
             </p>
-            <ol style="font-size:0.85rem; color:var(--gray-700); margin: 0 0 1rem 1.25rem; padding:0;">
-                <li>Verifica tu conexión a internet</li>
-                <li>Cierra sesión y vuelve a iniciar sesión con Google</li>
-                <li>Intenta el pago nuevamente</li>
-            </ol>
+            <button class="btn btn-success" id="prest-error-reintentar-btn" onclick="prestReintentarFaltantes()" style="display:none; margin-bottom:0.5rem;">
+                🔁 Reintentar solo los faltantes
+            </button>
             <button class="btn btn-primary" onclick="document.getElementById('prest-error-pago-modal').classList.remove('active')">
                 Entendido
             </button>
@@ -2755,15 +2754,22 @@
             //   nombre: Sheets, WhatsApp y resúmenes. etiqueta: texto de la lista si es distinto.
             //   recargoPct: recargo fijo. recargoOpciones: el asesor elige uno (ej. [5, 6]).
             //   cobro: { plazoDias } → la venta deja un Cobro-… pendiente en Ingresos Pendientes.
+            //   descontable: true → el recargo puede ir "➖ Descontado del cupo (cupo completo)": lo digitado es el
+            //                cupo usado, se le resta el recargo y el abono real a la venta es el resto.
+            //   soloFoto: true → el medio pide la foto del comprobante (sin referencia). Útil para medios nuevos.
             mediosPago: [
                 { codigo: 'efectivo',      nombre: 'Efectivo',      icono: '💵' },
                 { codigo: 'transferencia', nombre: 'Transferencia', icono: '🏦' },
                 { codigo: 'tarjeta',       nombre: 'Tarjeta',       icono: '💳', recargoPct: 5 },
                 { codigo: 'credito',       nombre: 'Crédito Banco de Bogotá', icono: '📋', recargoOpciones: [5, 6] },
-                { codigo: 'addi',          nombre: 'ADDI',          icono: '🔵', recargoPct: 12, cobro: { plazoDias: 30 } },
+                // descontable: apagado hasta que el administrador confirme cómo cobra ADDI (en IMAX está encendido)
+                { codigo: 'addi',          nombre: 'ADDI',          icono: '🔵', recargoPct: 12, cobro: { plazoDias: 30 }, descontable: false },
                 { codigo: 'gora',          nombre: 'Gora',          icono: '🟣', recargoPct: 12, cobro: { plazoDias: 30 } },
                 { codigo: 'coordinadora',  nombre: 'Coordinadora',  icono: '📦', cobro: { plazoDias: 15 } },
                 { codigo: 'ecredit',       nombre: 'E-Credit',      icono: '🟪', recargoPct: 10, cobro: { plazoDias: 30 } },
+                // Listos por si se decide que dejen cobro pendiente (en IMAX, a 7 días). NO activar sin confirmar:
+                // { codigo: 'bancolombia', nombre: 'Bancolombia', icono: '🟡', soloFoto: true, cobro: { plazoDias: 7 } },
+                // { codigo: 'datafono',    nombre: 'Datáfono',    icono: '💳', soloFoto: true, cobro: { plazoDias: 7 } },
                 { codigo: 'retoma',        nombre: 'Retoma', etiqueta: 'Retoma (Parte de Pago)', icono: '🔄' },
                 { codigo: 'otro',          nombre: 'Otro',          icono: '💰' }
             ],
@@ -3420,7 +3426,8 @@
             const linkDrive = `https://drive.google.com/file/d/${fileId}/view`;
             const colaboradores = documento.colaboradores.map(c => c.nombre).join(', ');
             const pagos = documento.payments.map(p =>
-                `${negNombreMedio(p.method)}: ${formatMoney(p.amount)}`).join('; ');
+                `${negNombreMedio(p.method)}: ${formatMoney(p.amount)}` +
+                (p.cupoUsado ? ` (cupo ${formatMoney(p.cupoUsado)} − ${p.recargoPct}%)` : '')).join('; ');
 
             const filas = documento.items.map(item => [
                 docName,
@@ -4606,6 +4613,8 @@
                         refInput.placeholder = 'Código de aprobación';
                     } else if (this.value === 'retoma') {
                         retomaSection.style.display = 'block';
+                    } else if (negMedio(this.value)?.soloFoto) {
+                        photoSection.style.display = 'block';   // medio configurado: solo la foto del comprobante
                     }
                     recActualizarPorMetodo();
                 });
@@ -4618,7 +4627,7 @@
         // Los porcentajes salen de CONFIG_NEGOCIO.mediosPago: recargoPct (fijo) o
         // recargoOpciones (el asesor elige uno, ej. crédito Banco de Bogotá).
         let recCreditoPct = null;   // porcentaje elegido cuando el medio tiene recargoOpciones
-        let recFormaActual = null;  // 'sumado' | 'efectivo' | 'transferencia'
+        let recFormaActual = null;  // 'sumado' | 'efectivo' | 'transferencia' | 'descontado'
 
         function recOpcionesDe(method) {
             const m = negMedio(method);
@@ -4636,10 +4645,19 @@
         function recOpcionesTexto(method) {
             return (recOpcionesDe(method) || []).map(p => p + '%').join(' o ');
         }
+        // Medio con "descontado del cupo" encendido en CONFIG_NEGOCIO (descontable: true)
+        function recDescontable(method) { return !!(negMedio(method) && negMedio(method).descontable); }
+        function recEsDescontado(method) { return recFormaActual === 'descontado' && recDescontable(method); }
         function recFormaLabel(forma) {
             return forma === 'sumado' ? 'sumado a la transacción'
                 : forma === 'efectivo' ? 'pagado en efectivo'
-                : forma === 'transferencia' ? 'pagado por transferencia' : '';
+                : forma === 'transferencia' ? 'pagado por transferencia'
+                : forma === 'descontado' ? 'descontado del cupo (cupo completo)' : '';
+        }
+        // Con "cupo completo" el campo Monto es el cupo usado, no el abono.
+        function recActualizarEtiquetaMonto(method) {
+            const lbl = document.querySelector('#payment-amount-group label');
+            if (lbl) lbl.textContent = recEsDescontado(method) ? `Cupo ${negNombreMedio(method)} usado (completo) *` : 'Monto *';
         }
         function recSetCreditoPct(p) { recCreditoPct = p; recRender(); }
         function recSetForma(f) { recFormaActual = f; recRender(); }
@@ -4652,6 +4670,7 @@
         function recReset() {
             recCreditoPct = null;
             recFormaActual = null;
+            recActualizarEtiquetaMonto('');
             const box = document.getElementById('recargo-section');
             if (box) { box.style.display = 'none'; box.innerHTML = ''; }
         }
@@ -4659,6 +4678,7 @@
             const box = document.getElementById('recargo-section');
             if (!box) return;
             const method = document.getElementById('payment-method').value;
+            recActualizarEtiquetaMonto(method);
             if (!recTieneRecargo(method)) { box.style.display = 'none'; box.innerHTML = ''; return; }
             box.style.display = 'block';
             const base = parsearValor(document.getElementById('payment-amount').value);
@@ -4673,15 +4693,22 @@
             }
             if (pct) {
                 const recargo = Math.round(base * pct / 100);
-                html += `<div class="rec-calc">
+                const descontado = recEsDescontado(method);
+                html += (descontado
+                    ? `<div class="rec-calc">
+                        <div>Cupo usado ${formatMoney(base)} − <strong>${pct}%</strong> (${formatMoney(recargo)})</div>
+                        <div style="color:var(--gray-600);">Abono real a la venta: <strong>${formatMoney(base - recargo)}</strong></div>
+                    </div>`
+                    : `<div class="rec-calc">
                         <div>Recargo <strong>${pct}%</strong> sobre ${formatMoney(base)}: <strong>${formatMoney(recargo)}</strong></div>
                         <div style="color:var(--gray-600);">Total a cobrar (venta + recargo): <strong>${formatMoney(base + recargo)}</strong></div>
-                    </div>
+                    </div>`) + `
                     <div class="rec-sub">¿Cómo se paga el recargo?</div>
                     <div class="rec-btns">
                         <div class="rec-btn ${recFormaActual === 'sumado' ? 'on' : ''}" onclick="recSetForma('sumado')">➕ Sumado a la transacción</div>
                         <div class="rec-btn ${recFormaActual === 'efectivo' ? 'on' : ''}" onclick="recSetForma('efectivo')">💵 Efectivo</div>
                         <div class="rec-btn ${recFormaActual === 'transferencia' ? 'on' : ''}" onclick="recSetForma('transferencia')">🏦 Transferencia</div>
+                        ${recDescontable(method) ? `<div class="rec-btn ${descontado ? 'on' : ''}" onclick="recSetForma('descontado')">➖ Descontado del cupo (cupo completo)</div>` : ''}
                     </div>`;
             } else if (opciones) {
                 html += `<div class="rec-sub" style="color:var(--gray-500); font-weight:400;">Selecciona ${recOpcionesTexto(method)} para calcular el recargo.</div>`;
@@ -4701,7 +4728,7 @@
             if (['addi', 'gora', 'ecredit'].includes(method) && !reference) {
                 marcarCampoFaltante('payment-reference', '⚠️ Ingrese el número de aprobación'); return;
             }
-            if ((method === 'transferencia' || method === 'tarjeta' || method === 'addi' || method === 'gora' || method === 'coordinadora') && !capturedPhotos.soporte) {
+            if ((method === 'transferencia' || method === 'tarjeta' || method === 'addi' || method === 'gora' || method === 'coordinadora' || negMedio(method)?.soloFoto) && !capturedPhotos.soporte) {
                 marcarCampoFaltante('btn-soporte', '⚠️ Debe capturar foto del comprobante'); return;
             }
             // Fotos obligatorias por medio: se marca la primera que falte.
@@ -4744,6 +4771,13 @@
                 payment.recargoPct = pctR;
                 payment.recargoMonto = Math.round(amount * pctR / 100);
                 payment.recargoForma = recFormaActual;
+                if (recEsDescontado(method)) {
+                    // Cupo completo: lo digitado es el cupo; se resta el recargo y queda el abono real
+                    // (es lo que cuenta para el total pagado y para el cobro pendiente).
+                    if (payment.recargoMonto >= amount) { marcarCampoFaltante('payment-amount', '⚠️ El cupo debe ser mayor que el recargo'); return; }
+                    payment.cupoUsado = amount;
+                    payment.amount = amount - payment.recargoMonto;
+                }
             } else {
                 payment.recargoPct = 0;
                 payment.recargoMonto = 0;
@@ -4776,6 +4810,7 @@
                                 ${formatMoney(pay.amount)}
                             </div>
                             ${pay.recargoMonto > 0 ? `<div class="item-detail" style="color:#b45309; margin-top:0.25rem;">💠 Recargo ${pay.recargoPct}%: ${formatMoney(pay.recargoMonto)} · ${recFormaLabel(pay.recargoForma)}</div>` : ''}
+                            ${pay.cupoUsado ? `<div class="item-detail">Cupo ${escHtml(negNombreMedio(pay.method))} usado: ${formatMoney(pay.cupoUsado)} → abono ${formatMoney(pay.amount)}</div>` : ''}
                         </div>
                         <button class="btn-icon delete" onclick="eliminarPago(${pay.id})">×</button>
                     </div>
@@ -8496,6 +8531,40 @@
             prestPagoActual = null;
         }
 
+        // ===== "Pago no completado": reintentar solo los equipos que faltaron =====
+        let prestPagoFaltante = null;   // { prestador, equipos, monto, metodo, ref, nota, foto, soporteYaSubido }
+
+        function prestMotivoHttp(status) {
+            if (status === 401) return 'la sesión de Google venció';
+            if (status === 403) return 'sin permiso en el archivo, o Google pidió esperar';
+            if (status === 404) return 'el archivo ya no existe en Drive';
+            if (status === 429) return 'Google pidió esperar un momento';
+            if (status >= 500) return `Google no respondió (error ${status})`;
+            return `error ${status} de Google Drive`;
+        }
+
+        // Abre el pago otra vez con los mismos datos, solo con lo que faltó. Antes de escribir se relee cada
+        // archivo: un equipo que sí quedó pagado (aunque la respuesta no llegó) no se paga dos veces.
+        function prestReintentarFaltantes() {
+            const p = prestPagoFaltante;
+            document.getElementById('prest-error-pago-modal').classList.remove('active');
+            if (!p || !p.equipos.length) return;
+            prestPagoFaltante = null;
+            const total = p.equipos.reduce((t, eq) => t + Number(eq.costo || 0), 0);
+            _prestAbrirModal(p.prestador, p.equipos, total);
+            prestPagoActual.soporteYaSubido = p.soporteYaSubido;
+            document.getElementById('prest-pago-metodo').value = p.metodo;
+            document.getElementById('prest-pago-monto').value = new Intl.NumberFormat('es-CO').format(p.monto);
+            document.getElementById('prest-pago-referencia').value = p.ref;
+            document.getElementById('prest-pago-nota').value = p.nota;
+            const btnS = document.getElementById('btn-prest-soporte');
+            if (p.foto) capturedPhotos['prestSoporte'] = p.foto;
+            if (btnS && (p.foto || p.soporteYaSubido)) {
+                btnS.classList.add('captured');
+                btnS.innerHTML = p.foto ? '✅ Foto del Comprobante' : '✅ Comprobante ya subido';
+            }
+        }
+
         // ====================================================================
         // CAMBIO #4: prestConfirmarPago REFORZADO
         // - Bloquea botón mientras procesa (evita doble-click)
@@ -8516,6 +8585,7 @@
             const progresoTxt  = document.getElementById('prest-pago-progreso-texto');
 
             // Capturar valores ANTES de cualquier procesamiento
+            const soporteYaSubido = !!prestPagoActual.soporteYaSubido;   // reintento: el comprobante ya está en Drive
             const metodo = document.getElementById('prest-pago-metodo').value;
             const monto  = parsearValor(document.getElementById('prest-pago-monto').value);
             const ref    = document.getElementById('prest-pago-referencia').value.trim();
@@ -8531,7 +8601,7 @@
                 return;
             }
             const requiereFoto = (metodo === 'transferencia') || (metodo === 'tarjeta');
-            if (requiereFoto && !capturedPhotos['prestSoporte']) {
+            if (requiereFoto && !capturedPhotos['prestSoporte'] && !soporteYaSubido) {
                 mostrarToast(`⚠️ El método "${metodo}" requiere foto del comprobante. Tómala primero.`, 5000);
                 return;
             }
@@ -8582,7 +8652,7 @@
                 referencia: ref || null,
                 nota: nota || null,
                 fecha: fechaPago,
-                soporte_foto: capturedPhotos['prestSoporte'] ? true : false
+                soporte_foto: (capturedPhotos['prestSoporte'] || soporteYaSubido) ? true : false
             };
 
             const nombrePrestador = prestPagoActual?.prestador || 'Prestador';
@@ -8592,6 +8662,9 @@
             const errores = [];
             let archivosActualizados = 0;
             let tokenExpirado = false;
+            // Resultado de cada archivo, para decir qué equipos quedaron pagados y cuáles no:
+            // { ok: true } | { ya: motivo } (ya pagado o anulado: no se reintenta) | { fallo: motivo }
+            const estadoArchivo = {};
 
             // Actualizar cada archivo Prestado-*.json
             for (let i = 0; i < fileIdsUnicos.length; i++) {
@@ -8606,10 +8679,12 @@
                     if (getResp.status === 401) {
                         tokenExpirado = true;
                         errores.push(`Archivo ${fileId.slice(0,8)}: sesión expirada`);
+                        estadoArchivo[fileId] = { fallo: 'la sesión de Google venció' };
                         break;
                     }
                     if (!getResp.ok) {
                         errores.push(`Archivo ${fileId.slice(0,8)}: HTTP ${getResp.status}`);
+                        estadoArchivo[fileId] = { fallo: prestMotivoHttp(getResp.status) };
                         continue;
                     }
                     const docActual = await getResp.json();
@@ -8619,11 +8694,13 @@
                     // Otro celular (o una lista vieja) pudo pagarlo ya: no pagar dos veces.
                     if (docActual.estado !== 'pendiente' || !Array.isArray(docActual.equipos)) {
                         errores.push(`${nombreArchivo}: ya estaba pagado`);
+                        estadoArchivo[fileId] = { ya: docActual.estado === 'anulado' ? 'la venta fue anulada' : 'ya estaba pagado' };
                         continue;
                     }
                     const idxs = idxPorArchivo[fileId] || [];
                     if (idxs.length === 0 || idxs.some(i => !docActual.equipos[i] || docActual.equipos[i].pagado)) {
                         errores.push(`${nombreArchivo}: algún equipo ya estaba pagado; recargue la lista`);
+                        estadoArchivo[fileId] = { ya: 'ya estaba pagado' };
                         continue;
                     }
                     // Marcar SOLO los equipos pagados. El archivo queda 'pagado' cuando lo están todos
@@ -8659,30 +8736,36 @@
                     if (patchResp.status === 401) {
                         tokenExpirado = true;
                         errores.push(`Archivo ${nombreArchivo}: sesión expirada al actualizar`);
+                        estadoArchivo[fileId] = { fallo: 'la sesión de Google venció' };
                         break;
                     }
                     if (!patchResp.ok) {
                         const errTxt = await patchResp.text();
                         errores.push(`${nombreArchivo}: HTTP ${patchResp.status} - ${errTxt.slice(0,80)}`);
+                        estadoArchivo[fileId] = { fallo: prestMotivoHttp(patchResp.status) };
                         continue;
                     }
                     archivosActualizados++;
+                    estadoArchivo[fileId] = { ok: true };
                     console.log(`✅ ${fileId} marcado como pagado (${archivosActualizados}/${fileIdsUnicos.length})`);
                 } catch (e) {
                     console.error(`Error actualizando ${fileId}:`, e);
                     errores.push(`Archivo ${fileId.slice(0,8)}: ${e.message}`);
+                    estadoArchivo[fileId] = { fallo: e instanceof TypeError ? 'sin conexión con Google' : (e.message || 'error inesperado') };
                 }
             }
 
             // Subir foto soporte si existe. Si falla, el pago ya quedó registrado: se avisa aparte
             // (antes salía "Pago no completado" aunque los equipos ya estaban pagados).
             let avisoFoto = '';
+            let fotoSubida = false;
             if (capturedPhotos['prestSoporte'] && !tokenExpirado && archivosActualizados > 0) {
                 const fotoSoporte = capturedPhotos['prestSoporte'];
                 const nombreFoto = `Pago-${nombrePrestador.replace(/\s+/g,'-')}-${Date.now()}-Soporte.jpg`;
                 try {
                     progresoTxt.textContent = '⏳ Subiendo foto del comprobante...';
                     await conReintentos(() => subirImagenDrive(fotoSoporte, nombreFoto, FOLDER_IDS.recibosCaja));
+                    fotoSubida = true;
                 } catch (e) {
                     console.error('Error subiendo foto:', e);
                     avisoFoto = '⚠️ El pago quedó registrado, pero no se subió la foto del comprobante. Guárdela aparte.';
@@ -8692,18 +8775,38 @@
             // ===== EVALUAR RESULTADO =====
             // Si hubo cualquier error o el token expiró → MOSTRAR ERROR, NO ÉXITO
             if (errores.length > 0 || archivosActualizados < fileIdsUnicos.length) {
+                // Equipo por equipo: cuáles quedaron pagados, cuáles ya lo estaban y cuáles faltan (con su motivo)
+                const pagados = [], yaPagados = [], faltantes = [];
+                fileIdsUnicos.forEach(fid => {
+                    const st = estadoArchivo[fid] || { fallo: tokenExpirado ? 'no se alcanzó a intentar: la sesión de Google venció' : 'no se alcanzó a intentar' };
+                    todosEquipos.filter(eq => eq._fileId === fid)
+                        .forEach(eq => (st.ok ? pagados : st.ya ? yaPagados : faltantes).push({ eq, motivo: st.ya || st.fallo || '' }));
+                });
+                const archivosFaltantes = [...new Set(faltantes.map(f => f.eq._fileId))];
+                prestPagoFaltante = faltantes.length ? {
+                    prestador: nombrePrestador, equipos: faltantes.map(f => f.eq),
+                    monto: archivosFaltantes.reduce((t, fid) => t + (montoPorArchivo[fid] || 0), 0),
+                    metodo, ref, nota,
+                    foto: fotoSubida ? null : (capturedPhotos['prestSoporte'] || null),
+                    soporteYaSubido: fotoSubida || soporteYaSubido
+                } : null;
+                if (tokenExpirado) sesSesionRechazada();
                 prestCerrarPago();
-                let detalleHTML = `<p><strong>Estado:</strong> ${archivosActualizados} de ${fileIdsUnicos.length} archivo(s) actualizado(s).</p>`;
+                const lista = (titulo, color, items) => items.length ? `
+                    <p style="margin-top:0.6rem; color:${color};"><strong>${titulo} (${items.length})</strong></p>
+                    <ul style="margin:0.2rem 0 0 1.1rem; padding:0; font-size:0.8rem; color:${color};">
+                        ${items.map(({ eq, motivo }) => `<li>${escHtml(eq.descripcion || eq.equipo || 'Equipo')}${eq.imei ? ' · ' + escHtml(eq.imei) : ''} · ${formatMoney(eq.costo || 0)}${motivo ? ` — <em>${escHtml(motivo)}</em>` : ''}</li>`).join('')}
+                    </ul>` : '';
+                let detalleHTML = `<p><strong>Estado:</strong> ${archivosActualizados} de ${fileIdsUnicos.length} archivo(s) actualizado(s).</p>` +
+                    lista('✅ Quedaron pagados', '#166534', pagados) +
+                    lista('❌ Sin pagar', '#991b1b', faltantes) +
+                    lista('ℹ️ No se tocaron (ya estaban pagados o anulados)', '#92400e', yaPagados);
+                if (prestPagoFaltante) detalleHTML += `<p style="margin-top:0.6rem;">Falta pagar: <strong>${formatMoney(prestPagoFaltante.monto)}</strong></p>`;
+                if (avisoFoto) detalleHTML += `<p style="margin-top:0.5rem;">${escHtml(avisoFoto)}</p>`;
                 if (tokenExpirado) {
-                    detalleHTML += `<p style="margin-top:0.5rem;"><strong>⚠️ Tu sesión de Google expiró.</strong> Cierra y vuelve a iniciar sesión.</p>`;
+                    detalleHTML += `<p style="margin-top:0.5rem;"><strong>⚠️ Tu sesión de Google venció.</strong> Toque "Renovar" arriba y luego reintente.</p>`;
                 }
-                if (errores.length > 0) {
-                    detalleHTML += `<p style="margin-top:0.5rem;"><strong>Errores:</strong></p>
-                        <ul style="margin: 0.25rem 0 0 1.25rem; padding:0; font-size:0.8rem;">
-                        ${errores.slice(0, 5).map(e => `<li>${escHtml(e)}</li>`).join('')}
-                        ${errores.length > 5 ? `<li>...y ${errores.length - 5} más</li>` : ''}
-                        </ul>`;
-                }
+                document.getElementById('prest-error-reintentar-btn').style.display = prestPagoFaltante ? 'block' : 'none';
                 document.getElementById('prest-error-pago-detalle').innerHTML = detalleHTML;
                 document.getElementById('prest-error-pago-modal').classList.add('active');
                 // Recargar lista para reflejar cambios parciales
@@ -8774,9 +8877,9 @@
         function ingInicializar() { ingCargarResumen(); }
 
         // ===== Ingresos: lo abonado y el saldo de un cobro =====
-        // Un cobro puede pagarse por partes: monto_recibido acumula lo abonado y el cobro sigue
-        // 'pendiente' por el saldo. (Antes quedaba 'parcial' y desaparecía de todas las listas.)
-        // Los cobros viejos en 'parcial' guardaban lo abonado en ingreso_registrado.monto_real.
+        // Un cobro puede pagarse por partes: queda 'parcial' con monto_recibido, diferencia (recibido − esperado)
+        // y abonos[], y sigue a la vista por el saldo hasta quedar 'recibido' (formato común con IMAX).
+        // Se leen también los de antes: 'pendiente' con abonos[] y 'parcial' con ingreso_registrado.monto_real.
         function ingRecibido(doc) {
             if (typeof doc.monto_recibido === 'number') return doc.monto_recibido;
             if (doc.estado === 'parcial' || doc.estado === 'recibido') return doc.ingreso_registrado?.monto_real || 0;
@@ -8784,6 +8887,20 @@
         }
         function ingSaldo(doc) { return Math.max(0, (doc.monto_esperado || 0) - ingRecibido(doc)); }
         function ingEsPendiente(doc) { return !!doc && (doc.estado === 'pendiente' || doc.estado === 'parcial'); }
+        // abonos[] del cobro. En un cobro viejo con un pago parcial sin abonos[], ese pago es el primer abono.
+        function ingAbonosDe(doc) {
+            if (Array.isArray(doc.abonos)) return doc.abonos.slice();
+            const ir = doc.ingreso_registrado;
+            if (ir && Number(ir.monto_real) > 0) {
+                return [{ monto: Number(ir.monto_real), fecha: ir.fecha_pago || null, cuenta: ir.cuenta_bancaria || null,
+                          fecha_pago: ir.fecha_pago || null, cuenta_bancaria: ir.cuenta_bancaria || null,
+                          notas: ir.notas || null, soporte: !!ir.comprobante_foto,
+                          fecha_registro: ir.fecha_registro || null, pago_total_lote: ir.pago_total_lote || null }];
+            }
+            return [];
+        }
+        // Clave de la financiera: el medio de pago guardado (cobros nuevos) o la empresa (cobros viejos)
+        function ingClave(doc) { return doc.metodo || (doc.empresa || 'Otro').toLowerCase(); }
         async function ingLeerCobros() {
             const archivos = await driveListarTodo({
                 q: `'${FOLDER_IDS.ingresos}' in parents and trashed=false and name contains 'Cobro-' and mimeType='application/json'`,
@@ -8799,14 +8916,15 @@
                 const docs = await ingLeerCobros();
                 const fallidos = docs.filter(d => !d.doc).length;
                 if (!docs.length) {
-                    cont.innerHTML = '<p style="text-align:center; color:var(--gray-500); padding:1.5rem;">No hay cobros registrados aún.<br><small>Se crean automáticamente al guardar remisiones con ADDI, Gora, Coordinadora o E-Credit.</small></p>';
+                    const conCobro = CONFIG_NEGOCIO.mediosPago.filter(m => m.cobro).map(m => m.nombre).join(', ');
+                    cont.innerHTML = `<p style="text-align:center; color:var(--gray-500); padding:1.5rem;">No hay cobros registrados aún.<br><small>Se crean automáticamente al guardar remisiones con ${escHtml(conCobro)}.</small></p>`;
                     return;
                 }
                 const pendientes = docs.filter(d => ingEsPendiente(d.doc));
                 const recibidos  = docs.filter(d => d.doc?.estado === 'recibido');
                 const porEmpresa = {};
                 pendientes.forEach(({ fileId, fileName, doc }) => {
-                    const emp = (doc.empresa || 'Otro').toLowerCase();
+                    const emp = ingClave(doc);
                     if (!porEmpresa[emp]) porEmpresa[emp] = { nombre: doc.empresa, total: 0, remisiones: [] };
                     porEmpresa[emp].total += ingSaldo(doc);
                     porEmpresa[emp].remisiones.push({ fileId, fileName, doc });
@@ -8821,7 +8939,7 @@
                         <div style="background:linear-gradient(135deg,#d97706,#b45309); color:white; border-radius:10px; padding:0.85rem; text-align:center;">
                             <div style="font-size:0.75rem; opacity:0.85;">🟡 Pendiente</div>
                             <div style="font-weight:700; font-size:1.1rem; margin-top:0.2rem;">${formatMoney(totalPendiente)}</div>
-                            <div style="font-size:0.72rem; opacity:0.8;">${pendientes.length} cobro(s)</div>
+                            <div style="font-size:0.72rem; opacity:0.8;">${pendientes.length} cobro(s)${pendientes.some(d => ingRecibido(d.doc) > 0) ? ` · ${pendientes.filter(d => ingRecibido(d.doc) > 0).length} parcial(es)` : ''}</div>
                         </div>
                         <div style="background:linear-gradient(135deg,#15803d,#16a34a); color:white; border-radius:10px; padding:0.85rem; text-align:center;">
                             <div style="font-size:0.75rem; opacity:0.85;">🟢 Recibido</div>
@@ -8833,7 +8951,7 @@
                 const empColores = { addi: '#3b82f6', gora: '#8b5cf6', coordinadora: '#f59e0b', ecredit: '#7c3aed' };
                 Object.entries(porEmpresa).forEach(([empKey, data]) => {
                     data.remisiones.sort((a, b) => new Date(a.doc.fecha_remision) - new Date(b.doc.fecha_remision));
-                    const icono = empIconos[empKey] || '💼';
+                    const icono = empIconos[empKey] || (negMedio(empKey) && negMedio(empKey).icono) || '💼';
                     const color = empColores[empKey] || '#6b7280';
                     const diasPlazo = ING_DIAS_PLAZO[empKey] || 30;
                     const hoy = new Date();
@@ -8883,7 +9001,7 @@
             }
             if (todos.some(d => !d.doc)) mostrarToast('⚠️ Algunos cobros no se pudieron leer: recargue antes de aplicar un pago.', 8000);
             ingRemisionesPendientes = todos
-                .filter(d => ingEsPendiente(d.doc) && (d.doc.empresa || '').toLowerCase() === empKey)
+                .filter(d => ingEsPendiente(d.doc) && ingClave(d.doc) === empKey)
                 .sort((a, b) => new Date(a.doc.fecha_remision) - new Date(b.doc.fecha_remision));
             const totalPend = ingRemisionesPendientes.reduce((s, r) => s + ingSaldo(r.doc), 0);
             document.getElementById('ing-detalle-resumen').innerHTML = `
@@ -8904,7 +9022,7 @@
                     return `
                         <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0.6rem; border-radius:6px; margin-bottom:0.3rem; background:${bg};">
                             <div>
-                                <div style="font-weight:600; font-size:0.85rem;">#${idx+1} ${escHtml(rem.doc.remision || rem.fileName.replace('.json',''))}</div>
+                                <div style="font-weight:600; font-size:0.85rem;">#${idx+1} ${escHtml(rem.doc.remision || rem.fileName.replace('.json',''))}${ingRecibido(rem.doc) > 0 ? ' <span style="font-size:0.68rem; background:#fef3c7; color:#92400e; border-radius:10px; padding:0.05rem 0.4rem;">🟡 Parcial</span>' : ''}</div>
                                 <div style="font-size:0.72rem; color:var(--gray-500);">
                                     Venta: ${rem.doc.fecha_remision ? formatearFechaCorta(rem.doc.fecha_remision) : '-'} → Pago esperado: ${fechaPago.toLocaleDateString('es-CO')}
                                     ${vencida ? '<span style="color:var(--danger); font-weight:600;"> ⚠️ VENCIDA</span>' : urgente ? '<span style="color:#d97706; font-weight:600;"> ⏰ ' + diasRestantes + 'd</span>' : ''}
@@ -8985,11 +9103,16 @@
                     const aplicado = Math.min(restante, ingSaldo(docActual));
                     const recibido = ingRecibido(docActual) + aplicado;
                     const cubierto = recibido >= esperado;
-                    // Abono parcial: sigue 'pendiente' por el saldo (antes 'parcial' y desaparecía).
-                    docActual.estado = cubierto ? 'recibido' : 'pendiente';
+                    const conSoporte = !!capturedPhotos['ingComprobante'];
+                    // Abono que no completa el cobro: queda 'parcial' (sigue a la vista por el saldo).
+                    docActual.estado = cubierto ? 'recibido' : 'parcial';
                     docActual.monto_recibido = recibido;
-                    docActual.abonos = (docActual.abonos || []).concat([{
-                        monto: aplicado, fecha_pago: fecha, cuenta_bancaria: cuenta,
+                    docActual.diferencia = recibido - esperado;
+                    if (docActual.plazo_dias == null) docActual.plazo_dias = ING_DIAS_PLAZO[ingClave(docActual)] || 30;
+                    // fecha/cuenta/soporte: nombres del formato común; fecha_pago/cuenta_bancaria: los de siempre
+                    docActual.abonos = ingAbonosDe(docActual).concat([{
+                        monto: aplicado, fecha, cuenta, soporte: conSoporte,
+                        fecha_pago: fecha, cuenta_bancaria: cuenta,
                         notas: notas || null, fecha_registro: fechaPago, pago_total_lote: monto
                     }]);
                     docActual.ingreso_registrado = {
@@ -11212,9 +11335,12 @@
                     empresa, remision: docName,
                     fecha_remision: documento.fecha,
                     cliente: documento.cliente, asesor: documento.asesor,
-                    monto_esperado: pago.amount,
+                    monto_esperado: pago.amount,   // abono real (con cupo completo: cupo − recargo)
                     referencia_venta: pago.reference || null,
-                    ingreso_registrado: null
+                    ingreso_registrado: null,
+                    metodo: pago.method,
+                    plazo_dias: ING_DIAS_PLAZO[pago.method] || 30,
+                    ...(pago.cupoUsado ? { cupo_usado: pago.cupoUsado } : {})
                 };
                 const contenido = JSON.stringify(registro, null, 2);
                 try {
