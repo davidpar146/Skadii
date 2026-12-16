@@ -9,7 +9,7 @@
 
 PWA (Progressive Web App) de un solo archivo para la operación de **SKADIICELL S.A.S.**
 (venta y servicio de equipos iPhone). Toda la aplicación vive en **`index.html`**
-(~7.400 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
+(~10.900 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
 
 - **Sin frameworks**: JavaScript vanilla. No hay React, Vue, ni bundlers.
 - **Sin compilación**: el archivo se sirve tal cual. No hay `npm build`, no hay `dist/`.
@@ -76,6 +76,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Sesión de Google     | `ses…`, `menu-cerrar-sesion` | Recuerda la cuenta y el permiso vigente en este celular para no pedir la cuenta en cada ingreso; "Cerrar sesión de Google" en el menú |
 | Configuración del negocio | `CONFIG_NEGOCIO`, `neg…` | Lo que cambia entre negocios (Skadii, IMAX): nombre, teléfono, logo del comprobante, títulos de hojas, carpetas, medios de pago con recargos y cobros, asesores de transición, prestadores iniciales, accesorios |
 | Asesores             | `ase…`           | Lista de asesores desde `CLAVES-ASESORES-V2` (activos, `solo_remisiones`), respaldo en el celular y lectura tolerante del archivo |
+| Equipos              | `eq…`            | Inventario de iPhones por IMEI en la hoja `INVENTARIO-EQUIPOS-SKADII` (Equipos / Movimientos / Precios); se mueve solo con Remisiones, Anulación y Garantías |
 
 ### Configuración del negocio (`CONFIG_NEGOCIO`, al inicio del script)
 - Todo valor propio del negocio vive ahí y el resto del código lo lee de ese objeto (meta del plan de
@@ -103,6 +104,28 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 - **Resumen del día** pide asesor + clave y solo deja entrar a administradores o a quien tenga
   `ver_resumen` (`resPuedeVer`). La sesión se cierra al salir del módulo, con "Salir" o tras más de
   5 minutos con la app en segundo plano. Nunca poner una contraseña en el código (repo público).
+
+### Equipos (inventario de iPhones, `eq…`)
+- Traído del módulo de IMAX. Vive en la hoja de Google `CONFIG_NEGOCIO.hojaInventario` (`INVENTARIO-EQUIPOS-SKADII`,
+  carpeta principal; se crea la primera vez que el administrador guarda algo) con las pestañas **Equipos** (16 columnas,
+  `EQ_COLUMNAS`, una fila por IMEI), **Movimientos** (Fecha, IMEI, Equipo, Movimiento, Detalle, Usuario) y **Precios**
+  (Modelo, Capacidad, Precio). Todo se escribe con `valueInputOption: 'RAW'`. `CONFIG_NEGOCIO.preciosEquiposIniciales`
+  siembra Precios al crear la hoja (hoy vacía: la llena el administrador).
+- Los asesores ven Disponible y En mantenimiento. El modo administrador (permiso `administrador` + clave) ve costos y
+  márgenes, agrega/edita equipos, carga el Excel, edita precios y coteja el conteo; se cierra al salir del módulo o tras
+  5 minutos en segundo plano (`eqSalirAdmin`). Guardar equipo, precios, aplicar conteo y deshacer conteo van con `sinDobleToque`.
+- **Cargar Excel / Cotejar conteo** (`eqInterpretarExcel`): exige las columnas "IMEI" y "Equipo" (formato del Excel de
+  IMAX); el `.xlsx` se convierte en una hoja temporal de Drive para leerlo y se borra. Pendiente adaptarlo al Excel de Skadii.
+- Conexiones (`eqRegistrarDesdeRemision`, `eqRevertirAnulacion`, `eqRegistrarDesdeGarantia` → `eqAplicarOperacion`):
+  venta de equipo propio → Vendido; retoma (solo iPhone) → Por revisar con costo = valor de la retoma; anulación → lo
+  vendido vuelve a Disponible y la retoma queda para verificar; garantía → el que sale, Vendido; el que entra, Por revisar
+  (o De baja si va al proveedor o es pérdida). Los prestados nunca se tocan. Si no existe la hoja, no se hace nada.
+- **Si el inventario falla, la operación ya quedó guardada**: el paso va a la cola automática como
+  `{tipo: 'inventario', accion: 'remision'|'anulacion'|'garantia', docName, ...}`. Es idempotente: cada cambio revisa si ya
+  se aplicó (estado / "Último movimiento" con el mismo documento) y al reintentar no se escriben los movimientos que ya
+  están en Movimientos con ese documento (`eqMovimientosDeDoc`). Mantenimientos se conecta en la Fase 3.
+- En Remisiones, debajo del IMEI (`eq-rem-imei-info`) avisa si el equipo está Disponible (y llena la descripción),
+  Vendido u otro estado; solo avisa, no bloquea. El escáner y el OCR disparan el evento `input` del campo.
 
 ### Accesorios
 - `CONFIG_NEGOCIO.accesorios` (= `ACCESORIOS_CATALOGO`): `{ codigo, nombre, categoria }`. El **código**
@@ -164,10 +187,10 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 2. Reserva el consecutivo con un archivo `Remision-NNNN.lock` y sube `Remision-NNNN.json`.
 3. **Desde que existe el JSON, nunca se repite el guardado completo** (crearía una remisión
    duplicada con otro número). Cada paso siguiente se intenta por separado y, si falla, se
-   agrega a `fallas`: fotos, fila en Sheets, equipos prestados, cobros pendientes.
+   agrega a `fallas`: fotos, fila en Sheets, equipos prestados, cobros pendientes, inventario de equipos.
    `agregarFilaExcel`, `registrarPrestadosEnDrive` y `registrarCobrosPendientes` reciben el
    parámetro opcional `fallas` y agregan ahí el reintento del archivo exacto que falló.
-4. Cada falla lleva `dato` (`{tipo: 'foto'|'archivo'|'sheets', ...}`: todo lo necesario para repetir
+4. Cada falla lleva `dato` (`{tipo: 'foto'|'archivo'|'sheets'|'inventario', ...}`: todo lo necesario para repetir
    ese paso) y `colaAgregar` la guarda en la **cola automática** (`cola…`, IndexedDB `skadii-cola`).
    La app la sube sola, sin que el asesor haga nada: 3 s después de guardar, al volver el internet,
    al volver a la app, al entrar con Google (`colaAlEntrar`), al renovar la sesión y cada 2 minutos;
