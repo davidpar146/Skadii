@@ -740,6 +740,186 @@
             background: var(--gray-400) !important;
             position: relative;
         }
+        /* ===== Equipos: vista en cajas por generación y capacidad (todo con prefijo eq-) =====
+           (traída del módulo de IMAX) */
+
+        /* Chips de estado (filtros) */
+        .eq-filtro {
+            display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px;
+            padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+            cursor: pointer; background: white; color: var(--gray-700); border: 1.5px solid var(--gray-200);
+            font-family: inherit; -webkit-tap-highlight-color: transparent;
+        }
+        .eq-filtro span {
+            font-size: 0.72rem; font-weight: 700; background: var(--gray-100); color: var(--gray-700); font-variant-numeric: tabular-nums;
+            border-radius: 999px; padding: 0.05rem 0.4rem;
+        }
+        .eq-filtro.eq-filtro-activo { background: var(--primary); border-color: var(--primary); color: white; }
+        .eq-filtro.eq-filtro-activo span { background: rgba(255,255,255,0.25); color: white; }
+
+        .eq-leyenda { font-size: 0.75rem; color: var(--gray-600); margin: 0 0.1rem 0.3rem; line-height: 1.45; }
+        .eq-leyenda b { color: var(--gray-700); }
+        .eq-busqueda-info {
+            font-size: 0.8rem; color: var(--gray-700); background: #eff6ff; border: 1px solid #dbeafe;
+            border-radius: 10px; padding: 0.5rem 0.7rem; margin: 0.6rem 0 0;
+        }
+
+        /* Sección por generación */
+        .eq-gen { margin-top: 1.1rem; }
+        .eq-gen-cab {
+            display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+            margin: 0 0.1rem 0.55rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--gray-200);
+        }
+        .eq-gen-titulo { font-size: 1.05rem; font-weight: 800; color: var(--gray-800); letter-spacing: -0.01em; margin: 0; }
+        .eq-gen-meta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; font-weight: 600; color: var(--gray-600); white-space: nowrap; }
+        .eq-gen-total { background: white; border: 1px solid var(--gray-200); border-radius: 999px; padding: 0.1rem 0.55rem; }
+        .eq-gen-rojo { color: #b91c1c; }
+
+        /* Rejilla de cajas: el panel de detalle ocupa toda la fila (grid-column 1 / -1) y, con
+           "dense", las cajas siguientes de la misma fila suben a llenarla: el panel queda justo
+           debajo de la fila de la caja tocada, sin calcular columnas en JS. */
+        .eq-cajas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; grid-auto-flow: row dense; }
+        @media (min-width: 600px)  { .eq-cajas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (min-width: 820px)  { .eq-cajas { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        @media (min-width: 1040px) { .eq-cajas { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+        @media (min-width: 1320px) { .eq-cajas { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+        /* Caja = modelo + capacidad */
+        .eq-caja {
+            position: relative;
+            display: flex; flex-direction: column; gap: 0.45rem; width: 100%; min-width: 0; margin: 0;
+            text-align: left; font: inherit; color: inherit; background: white; cursor: pointer;
+            border: 1.5px solid var(--gray-200); border-radius: 14px; padding: 0.7rem 0.75rem 0.8rem;
+            box-shadow: 0 1px 2px rgba(16,24,40,0.06);
+            transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s, background 0.15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .eq-caja:hover { border-color: #93c5fd; box-shadow: 0 4px 14px rgba(37,99,235,0.10); }
+        .eq-caja:active { transform: scale(0.98); }
+        .eq-caja:focus-visible { outline: 3px solid rgba(37,99,235,0.35); outline-offset: 2px; }
+        .eq-caja.eq-caja-abierta { border-color: var(--primary); background: #eff6ff; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+        /* Flechita que une la caja abierta con su panel */
+        .eq-caja.eq-con-flecha::after {
+            content: ''; position: absolute; left: 50%; bottom: -0.62rem; transform: translateX(-50%);
+            border-left: 0.5rem solid transparent; border-right: 0.5rem solid transparent;
+            border-top: 0.5rem solid var(--primary);
+        }
+        /* Franja de rotación al pie de la caja: 🟢 hasta 15 días · 🟡 16–30 · 🔴 más de 30 (proporcional) */
+        .eq-caja-rot {
+            position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.3rem; height: 4px;
+            display: flex; gap: 2px; border-radius: 3px; overflow: hidden;
+        }
+        .eq-caja-rot span { display: block; height: 100%; min-width: 4px; }
+        .eq-rot-v { background: #22c55e; }
+        .eq-rot-a { background: #eab308; }
+        .eq-rot-r { background: #ef4444; }
+
+        .eq-caja-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.35rem; }
+        .eq-caja-nombre { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-width: 0; }
+        .eq-caja-modelo { display: block; font-weight: 700; font-size: 0.95rem; line-height: 1.15; color: var(--gray-800); }
+        .eq-caja-cap {
+            display: inline-block; font-size: 0.74rem; font-weight: 700; color: var(--primary-dark);
+            background: #dbeafe; border-radius: 6px; padding: 0.12rem 0.45rem; white-space: nowrap;
+        }
+        .eq-caja-cap.eq-caja-cap-falta { background: #fef3c7; color: #92400e; }
+        .eq-caja-num { display: block; text-align: right; line-height: 1; flex-shrink: 0; }
+        .eq-caja-num b { display: block; font-size: 1.7rem; font-weight: 800; color: var(--primary); letter-spacing: -0.02em; }
+        .eq-caja-num small { display: block; margin-top: 0.15rem; line-height: 1; font-size: 0.6rem; font-weight: 700; color: var(--gray-500, #6b7280); text-transform: uppercase; letter-spacing: 0.05em; }
+
+        .eq-caja-precio { display: flex; justify-content: space-between; align-items: center; gap: 0.3rem; font-weight: 700; font-size: 0.88rem; color: var(--gray-800); }
+        .eq-caja-precio .eq-sin-precio { font-weight: 500; font-size: 0.72rem; color: var(--gray-500, #6b7280); }
+        .eq-caja-flecha {
+            display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0;
+            border-radius: 50%; background: var(--gray-100); color: var(--gray-600); font-size: 0.65rem; transition: transform 0.2s;
+        }
+        .eq-caja-abierta .eq-caja-flecha { transform: rotate(180deg); background: var(--primary); color: white; }
+
+        /* Colores (puntos) */
+        .eq-colores { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; font-size: 0.72rem; color: var(--gray-700); }
+        .eq-color { display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
+        .eq-color em { font-style: normal; font-weight: 700; color: var(--gray-500, #6b7280); }
+        .eq-color-mas { color: var(--gray-500, #6b7280); font-weight: 600; }
+        .eq-punto {
+            display: inline-block; width: 0.62rem; height: 0.62rem; border-radius: 50%; flex-shrink: 0;
+            background: var(--c, #9ca3af); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
+        }
+        .eq-punto.eq-punto-x { background: repeating-linear-gradient(45deg, #e5e7eb 0 2px, #9ca3af 2px 3px); }
+
+        /* Pie de la caja: rotación y estados */
+        .eq-caja-pie { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: auto; }
+        .eq-mini { display: inline-block; font-size: 0.66rem; font-weight: 700; border-radius: 999px; padding: 0.12rem 0.45rem; white-space: nowrap; }
+        .eq-mini-alerta { background: #fee2e2; color: #b91c1c; }
+
+        /* Panel de detalle (debajo de la fila de la caja) */
+        .eq-panel {
+            grid-column: 1 / -1; min-width: 0; background: white; border-radius: 14px; overflow: hidden;
+            border: 1.5px solid var(--primary); box-shadow: 0 10px 28px rgba(37,99,235,0.14);
+        }
+        .eq-panel-anim { animation: eqPanelEntra 0.18s ease-out; }   /* solo al abrir, no en cada eqRender */
+        @keyframes eqPanelEntra { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+        .eq-panel-cab {
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem;
+            padding: 0.8rem 0.85rem 0.55rem; background: linear-gradient(180deg, #eff6ff, white);
+        }
+        .eq-panel-titulo { font-weight: 800; font-size: 1rem; color: var(--gray-800); }
+        .eq-panel-sub { font-size: 0.78rem; color: var(--gray-600); margin-top: 0.15rem; line-height: 1.45; }
+        .eq-panel-sub b { color: var(--gray-800); }
+        .eq-panel-cerrar {
+            flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+            background: var(--gray-100); color: var(--gray-700); font-size: 1rem; font-family: inherit;
+        }
+        .eq-panel-colores { padding: 0 0.85rem 0.65rem; border-bottom: 1px solid var(--gray-100); }
+        .eq-panel-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; padding: 0.6rem; }
+        @media (min-width: 820px) { .eq-panel-lista { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); } }
+
+        /* Una unidad (IMEI): fila 1 color + estado · fila 2 IMEI (+ Editar) · luego el resto a todo el ancho */
+        .eq-unidad {
+            display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.5rem; row-gap: 0.15rem; min-width: 0;
+            grid-template-areas: "l1 estado" "imei imei" "resto resto";
+            padding: 0.6rem 0.7rem; background: var(--gray-50); border: 1px solid var(--gray-100); border-radius: 10px;
+            align-content: start;
+        }
+        .eq-unidad.eq-u-admin { grid-template-areas: "l1 estado" "imei editar" "resto resto"; }
+        .eq-u-l1 { grid-area: l1; display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem; font-size: 0.88rem; min-width: 0; }
+        .eq-u-l1 .eq-punto { width: 0.75rem; height: 0.75rem; }
+        .eq-u-meta { font-size: 0.78rem; color: var(--gray-600); }
+        .eq-u-nuevo { color: #1d4ed8; font-weight: 600; }
+        .eq-estado { grid-area: estado; justify-self: end; align-self: start; font-size: 0.68rem; font-weight: 700; border-radius: 999px; padding: 0.12rem 0.5rem; white-space: nowrap; }
+        .eq-u-imei { grid-area: imei; align-self: center; min-width: 0; font-size: 0.74rem; color: var(--gray-600); display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; }
+        .eq-u-imei > span:first-child { font-variant-numeric: tabular-nums; letter-spacing: 0.02em; color: var(--gray-700); }
+        .eq-u-bat { background: white; border: 1px solid var(--gray-200); border-radius: 999px; padding: 0 0.4rem; font-size: 0.7rem; }
+        .eq-u-resto { grid-area: resto; display: flex; flex-direction: column; gap: 0.12rem; min-width: 0; }
+        .eq-u-tiempo { font-size: 0.73rem; color: var(--gray-600); }
+        .eq-u-tiempo b { font-weight: 700; }
+        .eq-u-verde { color: #166534; }
+        .eq-u-amarillo { color: #854d0e; }
+        .eq-u-rojo { color: #b91c1c; }
+        /* Solo administrador: costo y margen en dos celdas */
+        .eq-u-costo {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin: 0.2rem 0 0.1rem;
+            background: white; border: 1px dashed var(--gray-300); border-radius: 8px; padding: 0.35rem 0.5rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .eq-u-costo > div { min-width: 0; }
+        .eq-u-costo span { display: block; font-size: 0.62rem; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; }
+        .eq-u-costo b { display: block; font-size: 0.85rem; color: var(--gray-800); }
+        .eq-u-costo small { display: block; font-size: 0.68rem; color: var(--gray-600); }
+        .eq-margen-pos { color: #15803d !important; }
+        .eq-margen-neg { color: #b91c1c !important; }
+        .eq-u-nota { font-size: 0.73rem; color: var(--gray-600); }
+        .eq-u-editar {
+            grid-area: editar; justify-self: end; align-self: center;
+            border: 1.5px solid var(--gray-200); background: white; border-radius: 8px; min-height: 40px;
+            padding: 0 0.8rem; cursor: pointer; font-size: 0.82rem; font-weight: 700; color: var(--gray-700); font-family: inherit;
+        }
+        .eq-u-editar:hover { border-color: var(--primary); color: var(--primary); }
+
+        /* "▲ Cerrar" al final de paneles largos */
+        .eq-panel-pie { padding: 0 0.6rem 0.6rem; }
+        .eq-panel-pie button {
+            width: 100%; min-height: 44px; border: none; border-radius: 10px; cursor: pointer; font-family: inherit;
+            background: var(--gray-100); color: var(--gray-700); font-weight: 700; font-size: 0.85rem;
+        }
     </style>
 </head>
 <body>
@@ -772,6 +952,7 @@
                 <button class="menu-item active" id="menu-remisiones" onclick="mostrarModulo('remisiones')">📝 Remisiones</button>
                 <button class="menu-item" id="menu-buscar" onclick="mostrarModulo('buscar')">🔎 Buscar Remisión</button>
                 <button class="menu-item" id="menu-resumen" onclick="mostrarModulo('resumen')">📊 Resumen del día 🔒</button>
+                <button class="menu-item" id="menu-equipos" onclick="mostrarModulo('equipos')">📱 Equipos</button>
                 <button class="menu-item" id="menu-mantenimientos" onclick="mostrarModulo('mantenimientos')">🔧 Mantenimientos</button>
                 <button class="menu-item" id="menu-garantias" onclick="mostrarModulo('garantias')">🔄 Garantías</button>
                 <button class="menu-item" id="menu-prestadores" onclick="mostrarModulo('prestadores')">💰 Pagar Prestadores</button>
@@ -879,9 +1060,10 @@
             <div class="form-group">
                 <label>IMEI / Serie *</label>
                 <div class="input-with-button">
-                    <input type="text" id="item-imei" placeholder="351016864369465">
+                    <input type="text" id="item-imei" placeholder="351016864369465" oninput="eqRemisionImeiCambio()">
                     <button onclick="escanearCodigo()">📷</button>
                 </div>
+                <div id="eq-rem-imei-info" style="display:none; font-size:0.8rem; margin-top:0.4rem; padding:0.45rem 0.6rem; border-radius:6px;"></div>
             </div>
             <div class="form-group">
                 <label>Precio Unitario *</label>
@@ -2235,6 +2417,172 @@
         </div>
     </div>
 
+    <!-- ===== MÓDULO EQUIPOS: inventario de iPhones (prefijo eq) ===== -->
+    <div class="container" id="modulo-equipos" style="display:none;">
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+                <div class="card-title" style="margin:0;">📱 Inventario de Equipos</div>
+                <div style="display:flex; gap:0.4rem;">
+                    <button class="btn btn-secondary" style="width:auto; padding:0.5rem 0.8rem; font-size:0.82rem;" onclick="eqCargar()">🔄 Actualizar</button>
+                    <button class="btn btn-secondary" id="eq-btn-admin" style="width:auto; padding:0.5rem 0.8rem; font-size:0.82rem;" onclick="eqToggleAdmin()">🔐 Administrador</button>
+                </div>
+            </div>
+            <div id="eq-admin-barra" style="display:none; gap:0.4rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+                <button class="btn btn-primary" id="eq-btn-importar" style="flex:1; min-width:150px; padding:0.6rem; font-size:0.85rem;" onclick="eqElegirExcel()">⬆️ Cargar Excel</button>
+                <button class="btn btn-primary" style="flex:1; min-width:150px; padding:0.6rem; font-size:0.85rem;" onclick="eqAbrirEquipo(null)">➕ Agregar equipo</button>
+                <button class="btn btn-primary" style="flex:1; min-width:150px; padding:0.6rem; font-size:0.85rem;" onclick="eqAbrirPrecios()">💲 Lista de precios</button>
+                <button class="btn btn-primary" id="eq-btn-conteo" style="flex:1; min-width:150px; padding:0.6rem; font-size:0.85rem;" onclick="eqElegirConteo()">📋 Cotejar conteo</button>
+                <button class="btn btn-secondary" id="eq-btn-deshacer-conteo" style="display:none; flex:1; min-width:150px; padding:0.6rem; font-size:0.85rem;" onclick="eqAbrirDeshacerConteo()">↩️ Deshacer conteo</button>
+                <input type="file" id="eq-archivo-excel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none;" onchange="eqImportarExcel(event)">
+                <input type="file" id="eq-archivo-conteo" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none;" onchange="eqCotejarConteo(event)">
+            </div>
+            <div class="form-group" style="margin-bottom:0.6rem;">
+                <input type="text" id="eq-buscar" placeholder="🔍 Buscar modelo, color o IMEI..." oninput="eqRender()">
+            </div>
+            <div id="eq-filtros" style="display:flex; flex-wrap:wrap; gap:0.35rem;"></div>
+        </div>
+        <div id="eq-contenido"></div>
+    </div>
+
+    <!-- Equipos: acceso de administrador -->
+    <div id="eq-auth-modal" class="modal">
+        <div class="modal-content" style="max-width:420px;">
+            <div class="modal-header">
+                <h3>🔐 Modo administrador</h3>
+                <button class="modal-close" onclick="eqCerrarModal('eq-auth-modal')">×</button>
+            </div>
+            <p style="font-size:0.85rem; color:var(--gray-600); margin-bottom:0.75rem;">Permite ver costos, cargar el Excel, agregar o editar equipos y actualizar precios.</p>
+            <div class="form-group">
+                <label>Administrador</label>
+                <select id="eq-auth-asesor"><option value="">Seleccione...</option></select>
+            </div>
+            <div class="form-group">
+                <label>Clave *</label>
+                <input type="password" id="eq-auth-clave" placeholder="••••" maxlength="4" inputmode="numeric">
+            </div>
+            <button class="btn btn-primary" onclick="eqAutenticar()">🔓 Entrar</button>
+        </div>
+    </div>
+
+    <!-- Equipos: agregar / editar equipo (solo administrador) -->
+    <div id="eq-equipo-modal" class="modal">
+        <div class="modal-content" style="max-width:520px;">
+            <div class="modal-header">
+                <h3 id="eq-equipo-titulo">➕ Agregar equipo</h3>
+                <button class="modal-close" onclick="eqCerrarModal('eq-equipo-modal')">×</button>
+            </div>
+            <div class="form-group">
+                <label>IMEI *</label>
+                <input type="text" id="eq-f-imei" placeholder="351016864369465">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Modelo * (ej: 15 Pro Max)</label>
+                    <input type="text" id="eq-f-modelo" placeholder="15 Pro Max">
+                </div>
+                <div class="form-group">
+                    <label>Capacidad *</label>
+                    <select id="eq-f-capacidad">
+                        <option value="">Seleccione...</option>
+                        <option>64 GB</option><option>128 GB</option><option>256 GB</option><option>512 GB</option><option>1 TB</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Color</label>
+                    <input type="text" id="eq-f-color" placeholder="Azul">
+                </div>
+                <div class="form-group">
+                    <label>Condición</label>
+                    <select id="eq-f-condicion"><option value="">Sin dato</option><option>Usado</option><option>Nuevo</option></select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Batería</label>
+                    <input type="text" id="eq-f-bateria" placeholder="100%">
+                </div>
+                <div class="form-group">
+                    <label>Estado *</label>
+                    <select id="eq-f-estado"></select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Fecha de ingreso *</label>
+                    <input type="date" id="eq-f-fecha">
+                </div>
+                <div class="form-group">
+                    <label>Costo</label>
+                    <input type="text" id="eq-f-costo" inputmode="numeric" placeholder="0" oninput="formatearInput(this)">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Costo de mantenimiento</label>
+                    <input type="text" id="eq-f-costomant" inputmode="numeric" placeholder="0" oninput="formatearInput(this)">
+                </div>
+                <div class="form-group">
+                    <label>Notas</label>
+                    <input type="text" id="eq-f-notas" placeholder="Observaciones">
+                </div>
+            </div>
+            <div id="eq-f-historial" style="margin-bottom:0.75rem;"></div>
+            <button class="btn btn-success" id="eq-btn-guardar-equipo" onclick="sinDobleToque(this, 'eq-guardar-equipo', eqGuardarEquipo)">💾 Guardar equipo</button>
+        </div>
+    </div>
+
+    <!-- Equipos: lista de precios (solo administrador) -->
+    <div id="eq-precios-modal" class="modal">
+        <div class="modal-content" style="max-width:560px;">
+            <div class="modal-header">
+                <h3>💲 Lista de precios</h3>
+                <button class="modal-close" onclick="eqCerrarModal('eq-precios-modal')">×</button>
+            </div>
+            <p style="font-size:0.8rem; color:var(--gray-600); margin-bottom:0.6rem;">Precio de venta por modelo y capacidad. Los asesores lo ven junto a cada modelo.</p>
+            <div id="eq-precios-filas"></div>
+            <button class="btn btn-secondary" style="margin:0.5rem 0; padding:0.6rem;" onclick="eqAgregarFilaPrecio()">➕ Agregar precio</button>
+            <button class="btn btn-success" id="eq-btn-guardar-precios" onclick="sinDobleToque(this, 'eq-guardar-precios', eqGuardarPrecios)">💾 Guardar precios</button>
+        </div>
+    </div>
+
+    <!-- Equipos: resultado de la carga del Excel -->
+    <div id="eq-import-modal" class="modal">
+        <div class="modal-content" style="max-width:520px;">
+            <div class="modal-header">
+                <h3>⬆️ Carga del Excel</h3>
+                <button class="modal-close" onclick="eqCerrarModal('eq-import-modal')">×</button>
+            </div>
+            <div id="eq-import-resultado"></div>
+        </div>
+    </div>
+
+    <!-- Equipos: cotejar el conteo físico de disponibles -->
+    <div id="eq-conteo-modal" class="modal">
+        <div class="modal-content" style="max-width:560px;">
+            <div class="modal-header">
+                <h3>📋 Cotejar conteo de disponibles</h3>
+                <button class="modal-close" onclick="eqCerrarModal('eq-conteo-modal')">×</button>
+            </div>
+            <div id="eq-conteo-resultado"></div>
+            <button class="btn btn-success" id="eq-btn-aplicar-conteo" style="margin-top:0.75rem;" onclick="sinDobleToque(this, 'eq-aplicar-conteo', eqAplicarConteo)">✅ Aplicar los cambios marcados</button>
+        </div>
+    </div>
+
+    <!-- Equipos: deshacer un conteo aplicado por error -->
+    <div id="eq-deshacer-modal" class="modal">
+        <div class="modal-content" style="max-width:560px;">
+            <div class="modal-header">
+                <h3>↩️ Deshacer un conteo</h3>
+                <button class="modal-close" onclick="eqCerrarModal('eq-deshacer-modal')">×</button>
+            </div>
+            <div id="eq-deshacer-resultado"></div>
+            <button class="btn btn-success" id="eq-btn-aplicar-deshacer" style="margin-top:0.75rem;" onclick="sinDobleToque(this, 'eq-deshacer-conteo', eqAplicarDeshacerConteo)">↩️ Devolver a Disponible los marcados</button>
+        </div>
+    </div>
+
+
     <!-- Pasos para instalar la app cuando el navegador no lo hace solo (iPhone) -->
     <div id="inst-modal" class="modal" style="z-index: 3500;">
         <div class="modal-content" style="max-width: 420px;">
@@ -2345,6 +2693,9 @@
             logoComprobante: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALcAAABlBAMAAAD9tm+IAAAAMFBMVEX////39/fv7+/p6enb29vDw8Ozs7Onp6eYmJiDg4Nvb29EREQaGhsDAwUAAAMAAAAGXwgcAAAJJklEQVR42u2Ze2wc1RWHvxmvHdugduMSQokTxqtWES0KRhBQI9VZoAkJodi0JAWFh9UW+kCVTFGkptB2Cw1VRVrMKw1J2pg0IiJJ2xRiFJIgOxGPUFzZuBJUwJ0dYSeqVGJPaR5e7849/WNmZ8aO1w3JBqlSrrTa2Ttzv7177rm/c+5ZONvOtk+6Xfy3zWeMbfSKpM8UvNpT2R0n9JrlgVeATp8puDEhyjyTq3wWHrTKFQBM+3Y5oed6Sn0EiV55BagU+Uv54fVaFZIw37NHy2+Wa7MMpKHFkYONZYdb/ssCkmWHO/7LAdyy23yGpwrAfE+N/p95C9NWJQFmrwoVpxzwfztM+9Qnuv0TxYvzrtHbA/n89IkrbSxt0G92nzj8vGvkvb44rmV77K04+H4RyaUBEl35Rr9zytpA/41be0VEtljj0Iv+KCKyKx3a3OiSF4BErzwTe+zXclgpGU0C9Xo4mGKXHPXZq0UrpbKSaxzDXi6ilMpKvrUIr/VUHrjIy+Yim3/xh7YLduUg8K3s0FwAapvsKQDG7++zs4C2q95IxthLNmsb0PaRDS1B1wKXI2lodfSxcIeam20A7HNaIFl0oQVQ0QjcdqcdjLWPdUbsmp22418NDWwtbn8XtxEawQ21pWZOcft2xPyzzUG7ULspGwKH5mVCN3txKOzWB/f5PpAMXnFtedIpPlUZyxaawHMwOofi4vHj0ChNMZ/Sl7mlIlFFK2CmGsbemQ3GKFzY5AJmKpWyAH2wI8glHncAUil/WLZkmKvSYMzcts8CHd3JOBgbYLMDmFbPtr2mBehb/bufnQUYqcKe7W+lJo2hFUDDqmUL+1Op30XRsAVmZqhuAsz6VXOXLVi03wKqWgF4wgGj4dm5C5cu6EhNBr/WwRj5GfkljLZFJtcYOZfrAKylDwAvLewHnMcBKpuBhs7lffDhNzusSeCNYLwEHPr89OjGgw7GHmhzwNzkp4H5JRboaoBaAXPkBgDkrv5J4EmgD+D9aM0r2sDKkGgCLrwz6Dy0CahM+wuCFZifwu3WScAhjE/VGnJ9TAHMLeG9eyxwWsFIg3EsTGvf7i8Nn8hHb3Yw34ArgPpoIY73A1+DxBww1kdunpkcnh6bsxptwKOQdiAXfbm0J9GVUAnMjL6TPVZJuANcNtYs1XNgxg5oBHNv7PHtSUj48FysO2eWhHcn0V8a+90LwcyBYQEdsf68rzxpB7Mn1u3tKAn/MAkHs+89lYxm3ubAT8C4FGbGA9CoARVpGoHeOKY0vABo53PfPxD2VjVBfTuYAnrMeu8D10+pxgQ91yoFH+0HtG3PfqE48/N9q2AAMj6ncpNY433s5ZIzl8Cq9g2NwaCHHNgewPWY591QsftOMvlfH6itkwHcJIk7wMpMOHOicDC+SXwTRvBjz/gm04v8sQMujDjB86Uym8YS8BOSorv7UymAKRYcBu1ivlR83jghSY4bJ2iXT5i7+fD8lRv6UhY4LTDsQ9oJ7D125i1hqjxm5paD0V3qwJW/6/Llpq8C/q8rdAPoD+BInJLQE8PTQWeJXFE/m0miQ/jgAQBxwG2Jn9b8RekDvhIXo8bJ4bDa1w0frq86WvS3e2OPX+m/9Vjoqlj3lDlgdU8G1/7qeYHT12aAbgtdE3u8zZ+eBxyM/aLpQKFvMnjgShIsu7MS2AscbY1k4cYg9pjAg9HQdsfXtNLw4FIHcH2oHUYB96nwkTCw7QB9ceiMNTeC+e7/hAvoPjBTFsjdkN8PurZogKoOJ/DydmDw+eLINYxT5jj8gXwLcJ/rG9OF85d/YCE1aWi3wNnqz9F8LtSZv1qgvxzYa8kdji+iE8FrHko8B5UZF7PXdyl59noDnDbYDeiDuywgsfrG0NtG+gFn/U0A1+90AhGdCL5Q21UHlm3VgUj3QQXv/DyJXgzH9wP6qvceXvq9PfdGniwZC/Tgn7bc9Y0NnRpgdYkzUdrBvuo5yQab3oEK+NVPXY61dvCDtxywUysBOzbuRRPQ7i23wJALXDg+AXBjBy5/YM71Z27CyPNzcJ/o4B2TcVxfL9p+48BQMb2u21IyQIcfdgEcthgAbrPQNRbeJfEIZoYf1sQFzaxtLQXfXczMZ7YWd2raTxcGHoO3N0V0c8bzxXCQvyFKbg3rOyUj0fEgVqQ63eJOtaCQSaKvTyJ39xfpZv3Cbkj669rZXqSbDX/oKF21qMp6SikZCT55KtsB1HpKZV8BqrpEKaWU5Fu4yK9LAFRs9LuHJSzj1nvKS0LzYRUTgwtEREaCCSaKpdNepZS0AomNIiJyIA2VIkfCX32/iIjkH4p8T+QoUC0yEPfIlWtvDsdkVfbvAJd4SmX94/TclU8/fJMvgGtjC5z47tNrxxTiZv/WAli0pmTVomsW088FKt7XYF5QU9a6oht8p3e7Bbr61bLCnaK2v7YfsOe9GA/009afXhV+vpfd51/NEKWUkjei7H1xrAp/3tWnUjPNForjH/WUUkpkzWUAddf9WcIqfGKjX0SZ0dPT09PT8yozenb6FZCetsno0ZQSXZ5SSmXF27113bYuvwayz78jfhGlWUREJEdzsFG6xB1fKYq3D7uKV4XFxy0HtG0uiPRrGOCe+TbYqcFz0Q5APdj1gQh+ZjJ4rI184W3LAXSki9YzQFW7bVpoe1ZRzUYnq3GVau/Mey1lj9HFXAZYrA1r7X9W1OWAmdtA3j0VOK9X70rrMAbVJXfdCtDq1D3WxqOHrgb0stOp4D0iIp5Salgk/wtftETlAK6BZi+wSLPfRZf6eHXcaY/0iojIm8GhjCle+LfQJPDEScH/tcK4dioy/HJsY0epofGjJLLylGwehPu941UjSg0Hfwk87Zw6fHyFNA7XNphW+eBjv6mhvH/lSPxkMbXUyfEU4Tpe5zinrq5uqls+eAFiejs8POyW0SyFD/Q8gIc/diQ6GZt3M9gJS1a2nYmifr2n5M29kj1GszeslFKjNKvD6n21jy5VUCrbehqu+E8T+wqGdCUwnArqKh+l/LPXQMp3plOFF776gm1DaicgNjAr2E3T/XfTPS3DrBYReR0u9cNcPoh3H9ElIiLtp7VDV9hfn7X7fvjHuuBounsdwOuse7d0YepsO9tKtf8Ch6Hi9uvH6OcAAAAASUVORK5CYII=',
             tituloHojaRegistro: 'Remisiones SKADIICELL - Registro Automático',   // solo hojas nuevas
             hojaInventario: 'INVENTARIO-EQUIPOS-SKADII',
+            // Módulo Equipos: siembra la pestaña Precios al crear la hoja: [['15 Pro Max', '256 GB', 2480000], ...].
+            // Vacía: el administrador llena la lista en 📱 Equipos → 💲 Lista de precios.
+            preciosEquiposIniciales: [],
 
             // Carpetas de Drive en producción. No cambiar sin confirmar con el administrador.
             carpetas: {
@@ -3492,7 +3843,7 @@
                 { fps: 10, qrbox: { width: 250, height: 250 } },
                 (decodedText) => {
                     const campo = document.getElementById(scanTargetField);
-                    if (campo) campo.value = decodedText;
+                    if (campo) { campo.value = decodedText; campo.dispatchEvent(new Event('input')); }
                     cerrarEscaner();
                     mostrarToast('✅ Código escaneado');
                 },
@@ -3559,7 +3910,7 @@
                     return;
                 }
                 const campo = document.getElementById(scanTargetField);
-                if (campo) campo.value = imei;
+                if (campo) { campo.value = imei; campo.dispatchEvent(new Event('input')); }
                 mostrarToast('✅ IMEI detectado: ' + imei);
 
             } catch (err) {
@@ -4166,6 +4517,7 @@
             document.getElementById('item-valor').value = '';
             document.getElementById('item-costo').value = '';
             document.getElementById('item-imei').value = '';
+            eqRemisionOcultarImei();
             document.getElementById('item-notas').value = '';
             prestadoresReset();
             document.getElementById('prestado-por-group').style.display = 'none';
@@ -4804,6 +5156,7 @@
                 await agregarFilaExcel(documento, docName, jsonResult.id, fallas);
                 await registrarPrestadosEnDrive(documento, docName, fallas);
                 await registrarCobrosPendientes(documento, docName, fallas);
+                await eqRegistrarDesdeRemision(documento, docName, fallas);   // inventario de equipos (si falla, a la cola)
 
                 // CAMBIO #2: Sumar +1 a frecuencia de cada prestador usado
                 const prestadoresUsados = [...new Set(
@@ -5419,6 +5772,8 @@
             } catch (e) { return false; }   // si la hoja está dañada, remAppendSheets la repara
         }
         async function colaEjecutar(dato) {
+            // Inventario de equipos: cada cambio revisa si ya se aplicó y no repite movimientos (eqAplicarOperacion)
+            if (dato.tipo === 'inventario') { await eqAplicarOperacion(dato, true); return; }
             if (dato.tipo === 'sheets') {
                 if (await colaFilaYaEsta(dato.docName)) return;
                 await remAppendSheets(() => gapi.client.sheets.spreadsheets.values.append({
@@ -5436,6 +5791,10 @@
             const m = String((error && error.message) || '').match(/failed: (\d{3})/);
             if (error instanceof TypeError) return { tipo: 'red', texto: 'sin conexión con Google' };
             const info = remMotivoSheets(m ? { status: Number(m[1]), result: { error: { code: Number(m[1]), message: error.message } } } : error);
+            if (dato && dato.tipo === 'inventario' && (info.tipo === 'hoja' || info.tipo === 'pestana' || info.tipo === 'otro')) {
+                const http = m ? m[1] : (error && (error.status || (error.result && error.result.error && error.result.error.code))) || '';
+                return { tipo: 'otro', texto: http ? `error ${http} en la hoja de inventario de equipos` : (info.texto || 'error en la hoja de inventario de equipos') };
+            }
             if (dato && dato.tipo !== 'sheets' && (info.tipo === 'hoja' || info.tipo === 'pestana' || info.tipo === 'otro')) {
                 const http = m ? m[1] : (error && error.status) || '';
                 return { tipo: 'otro', texto: http ? `error ${http} de Google Drive` : (info.texto || 'error de Google Drive') };
@@ -5875,12 +6234,13 @@
             document.getElementById('dropdown-menu').classList.toggle('show');
         }
 
-        const MODULOS = ['remisiones', 'mantenimientos', 'garantias', 'prestadores', 'ingresos', 'gastos', 'buscar', 'resumen'];
+        const MODULOS = ['remisiones', 'mantenimientos', 'garantias', 'prestadores', 'ingresos', 'gastos', 'buscar', 'resumen', 'equipos'];
 
         function mostrarModulo(modulo) {
             // Al salir de Inventario se cierra la sesión de aprobación (celular compartido).
             if (modulo !== 'gastos' && typeof invCerrarSesionAprobacion === 'function') invCerrarSesionAprobacion();
             if (modulo !== 'resumen' && typeof resCerrarSesion === 'function') resCerrarSesion();
+            if (modulo !== 'equipos' && typeof eqSalirAdmin === 'function') eqSalirAdmin();
             document.getElementById('main-content').style.display = 'none';
             MODULOS.forEach(m => {
                 const el = document.getElementById(`modulo-${m}`);
@@ -5903,6 +6263,7 @@
             if (modulo === 'ingresos') ingInicializar();
             if (modulo === 'buscar') setTimeout(() => document.getElementById('bus-texto').focus(), 100);
             if (modulo === 'resumen') resInicializar();
+            if (modulo === 'equipos') eqInicializar();
             if (modulo === 'gastos') {
                 gasInicializar();
                 setTimeout(() => gasPoblarSelectAsesor(), 300);
@@ -5981,8 +6342,9 @@
                     // Ya anulada: solo completar lo que haya quedado sin marcar (reintento).
                     const res = await anulMarcarRelacionados(numeroFormateado,
                         { archivo: `${docName}.json`, asesor, motivo, fecha: fechaLocalISO() });
+                    const textoEq = await eqRevertirAnulacion(numeroFormateado, asesor, true);
                     // El formulario queda abierto (como antes) por si el número estaba mal digitado.
-                    mostrarToast(`⚠️ La Remisión-${numeroFormateado} ya estaba anulada` + anulTextoResultado(res), 8000);
+                    mostrarToast(`⚠️ La Remisión-${numeroFormateado} ya estaba anulada` + anulTextoResultado(res) + textoEq, 8000);
                     return;
                 }
                 // 3) Confirmar mostrando a quién y por cuánto (un número mal digitado anula otra venta).
@@ -6014,9 +6376,11 @@
                     console.error('Error buscando registros de la venta anulada:', e);
                     res.fallidos.push('búsqueda de registros');
                 }
+                // Inventario de equipos: lo vendido vuelve a Disponible (si falla, queda en la cola automática)
+                const textoEq = await eqRevertirAnulacion(numeroFormateado, asesor, false);
                 let aviso = `✅ Remisión-${numeroFormateado} anulada`;
                 if (!filaOk) aviso += ' · ⚠️ no se registró en Sheets';
-                aviso += anulTextoResultado(res);
+                aviso += anulTextoResultado(res) + textoEq;
                 const largo = !filaOk || res.conPagos.length || res.fallidos.length;
                 mostrarToast(aviso, largo ? 10000 : 4000);
             } catch (error) {
@@ -7259,6 +7623,8 @@
                     : `✅ ${docName} guardada y autorizada por ${autorizador}`);
                 mostrarExitoGarantia(doc, docName);
                 garMostrarPendientes(docName, fallas);
+                // Inventario de equipos (no hace esperar al asesor; si falla, queda en la cola automática)
+                eqRegistrarDesdeGarantia(doc, docName).catch(e => console.error('Inventario de equipos (garantía):', e));
             } catch (error) {
                 console.error('Error guardando garantía:', error);
                 mostrarToast('❌ Error al guardar. Revisa consola.');
@@ -8860,6 +9226,1492 @@
                 console.error('Error procesando decisión:', e);
                 mostrarToast('❌ No se guardó la decisión: ' + (e.message || 'error'), 6000);
             }
+        }
+
+        // ============= MÓDULO EQUIPOS (inventario de iPhones por IMEI, prefijo eq) =============
+        // Traído del módulo de IMAX. El inventario vive en la hoja de Google CONFIG_NEGOCIO.hojaInventario
+        // (carpeta principal) con las pestañas Equipos / Movimientos / Precios; se crea la primera vez que el
+        // administrador guarda algo. Los asesores ven Disponible y En mantenimiento; el administrador
+        // (permiso "administrador" en CLAVES-ASESORES-V2 + su clave) ve todo, ve el costo y puede editar.
+        // Todo se escribe con valueInputOption RAW (el texto no se interpreta como fórmula).
+        const EQ_ARCHIVO = CONFIG_NEGOCIO.hojaInventario;
+        const EQ_COLUMNAS = ['IMEI', 'Modelo', 'Capacidad', 'Color', 'Condición', 'Batería', 'Estado',
+            'Fecha ingreso', 'Fecha último movimiento', 'Último movimiento', 'Costo', 'Costo mantenimiento',
+            'Precio venta', 'Remisión', 'Descripción original', 'Notas'];
+        const EQ_ESTADOS = ['Disponible', 'En mantenimiento', 'Por revisar', 'Vendido', 'De baja', 'En consignación'];
+        const EQ_ESTADOS_ASESOR = ['Disponible', 'En mantenimiento'];
+        const EQ_ESTADOS_STOCK = ['Disponible', 'En mantenimiento', 'Por revisar'];   // cuentan para rotación y valor
+        const EQ_ESTADO_ESTILO = {
+            'Disponible': 'background:#dcfce7; color:#166534;', 'En mantenimiento': 'background:#fef3c7; color:#92400e;',
+            'Por revisar': 'background:#e0e7ff; color:#3730a3;', 'Vendido': 'background:#f3f4f6; color:#374151;',
+            'De baja': 'background:#fee2e2; color:#991b1b;', 'En consignación': 'background:#fae8ff; color:#86198f;'
+        };
+        // Lista de precios inicial: solo siembra la pestaña Precios al crear la hoja (CONFIG_NEGOCIO).
+        const EQ_PRECIOS_INICIALES = CONFIG_NEGOCIO.preciosEquiposIniciales || [];
+        const EQ_DIAS_VERDE = 15, EQ_DIAS_AMARILLO = 30;   // semáforo de rotación: 🟢 ≤15 · 🟡 16–30 · 🔴 >30
+        const EQ_CAPACIDADES = ['64 GB', '128 GB', '256 GB', '512 GB', '1 TB'];
+        const EQ_COLORES = { GOLD: 'Dorado', DORADO: 'Dorado', SILVER: 'Plateado', PLATEADO: 'Plateado', PLATA: 'Plateado',
+            BLACK: 'Negro', NEGRO: 'Negro', WHITE: 'Blanco', BLANCO: 'Blanco', BLUE: 'Azul', AZUL: 'Azul', ROSADO: 'Rosado',
+            ROSA: 'Rosado', PINK: 'Rosado', VERDE: 'Verde', GREEN: 'Verde', MORADO: 'Morado', PURPLE: 'Morado', LILA: 'Lila',
+            ROJO: 'Rojo', RED: 'Rojo', CELESTE: 'Celeste', GRAFITO: 'Grafito', NATURAL: 'Natural', NARANJA: 'Naranja',
+            ORANGE: 'Naranja', AMARILLO: 'Amarillo', TITANIO: 'Titanio', DESERT: 'Desierto', DESIERTO: 'Desierto', ULTRAMAR: 'Ultramar' };
+
+        let eqSheetId = null;
+        let eqEquipos = [];        // [{fila, imei, modelo, capacidad, ...}]
+        let eqPrecios = [];        // [{modelo, capacidad, precio}]
+        let eqMovimientos = [];    // [{fecha, imei, equipo, movimiento, detalle, usuario}]
+        let eqCargado = false;
+        let eqCargadoEn = 0;       // cuándo se leyó el inventario (para el aviso de IMEI en Remisiones)
+        let eqAdmin = null;        // nombre del administrador autenticado (null = vista de asesor)
+        let eqFiltro = 'Disponible';
+        const eqGruposAbiertos = new Set();
+        let eqGuardando = false;
+        let eqEditandoImei = null; // null = equipo nuevo
+
+        function eqInicializar() {
+            eqActualizarBarraAdmin();
+            eqCargar();
+        }
+
+        function eqCerrarModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function eqHoy() { return fechaLocalYMD(); }   // fecha local (no UTC)
+
+        // Acepta 2026-12-03, 03/12/2026, "2026-12-03 10:00" o número de serie de hoja de cálculo
+        function eqFechaISO(v) {
+            const s = String(v || '').trim();
+            let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+            m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+            if (/^\d{5}(\.\d+)?$/.test(s)) return new Date(Math.round((parseFloat(s) - 25569) * 86400000)).toISOString().slice(0, 10);
+            return '';
+        }
+
+        function eqFechaCorta(iso) {
+            if (!iso) return '-';
+            const [y, m, d] = iso.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function eqDias(fecha) {
+            if (!fecha) return null;
+            const [y, mo, d] = fecha.split('-').map(Number);
+            const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+            return Math.max(0, Math.round((hoy - new Date(y, mo - 1, d)) / 86400000));
+        }
+
+        function eqSemaforo(dias) {
+            if (dias == null) return { icono: '⚪', color: 'var(--gray-400)' };
+            if (dias <= EQ_DIAS_VERDE) return { icono: '🟢', color: '#16a34a' };
+            if (dias <= EQ_DIAS_AMARILLO) return { icono: '🟡', color: '#ca8a04' };
+            return { icono: '🔴', color: '#dc2626' };
+        }
+
+        // Separa modelo / capacidad / color de nombres escritos de muchas formas
+        // ("iPhone 13 Pro Max 128 GB Azul", "13 BASE 128", "IPHONE 16 PRO MAX GOLD256", "IPONE 17 ...").
+        function eqParsearEquipo(texto) {
+            const original = String(texto || '').trim();
+            let t = ' ' + original.toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '') + ' ';
+            if (/IPAD|CARGADOR|AIRPODS|WATCH|MACBOOK|CABLE|FORRO/.test(t)) return { esIphone: false, original };
+            t = t.replace(/I\s*PH?ONE|IPHON(?=\s)/g, ' IPHONE ').replace(/\bMAZ\b/g, 'MAX').replace(/PROMAX/g, 'PRO MAX');
+            let capacidad = '';
+            let m = t.match(/(\d{2,4})\s*(GB|TB)/);
+            if (m) { capacidad = m[2] === 'TB' ? `${m[1]} TB` : `${m[1]} GB`; t = t.replace(m[0], ' '); }
+            else {
+                m = t.match(/(?:^|[^\d])(64|128|256|512|1024)(?!\d)/);
+                if (m) { capacidad = `${m[1]} GB`; t = t.replace(m[1], ' '); }
+            }
+            if (capacidad === '1024 GB') capacidad = '1 TB';
+            m = t.match(/(?:^|[^\d])(1[1-9])\s*(E)?(?![\dA-Z])/);
+            if (!m) return { esIphone: /IPHONE/.test(t), original, modelo: '', capacidad, color: '', ok: false };
+            const gen = m[1] + (m[2] ? 'e' : '');
+            t = t.replace(m[0], ' ');
+            const variante = /PRO\s+MAX/.test(t) ? 'Pro Max' : /\bPRO\b/.test(t) ? 'Pro'
+                : /\bPLUS\b/.test(t) ? 'Plus' : /\bMINI\b/.test(t) ? 'Mini' : '';
+            const NO_COLOR = new Set(['IPHONE', 'PRO', 'MAX', 'PLUS', 'MINI', 'DE', 'BASE', 'GB', 'TB', 'E', 'Y', 'CON', 'NUEVO', 'USADO']);
+            const palabras = t.replace(/[^A-Z\s]/g, ' ').split(/\s+/).filter(p => p && !NO_COLOR.has(p));
+            const color = palabras.map(p => EQ_COLORES[p] || (p.charAt(0) + p.slice(1).toLowerCase())).join(' ');
+            return { esIphone: true, original, modelo: variante ? `${gen} ${variante}` : gen, capacidad, color, ok: !!capacidad };
+        }
+
+        // Orden como la lista de precios: 13, 13 Pro, 13 Pro Max, 14 ...
+        function eqOrdenModelo(modelo) {
+            const m = String(modelo || '').match(/^(\d+)(e)?\s*(.*)$/);
+            if (!m) return 99999;
+            const variante = { '': 0, 'Mini': 1, 'Plus': 2, 'Pro': 3, 'Pro Max': 4 }[m[3]] ?? 5;
+            return parseInt(m[1]) * 100 + variante * 10 + (m[2] ? 1 : 0);
+        }
+        function eqOrdenCapacidad(c) {
+            const m = String(c || '').match(/(\d+)\s*(GB|TB)/);
+            return m ? parseInt(m[1]) * (m[2] === 'TB' ? 1024 : 1) : 99999;
+        }
+        // Pesos desde lo que devuelve la hoja: "500,000.00", "$ 500.000,00", "500000" o un número.
+        // Quita primero los decimales (1–2 dígitos al final; los miles siempre van de a 3), si no
+        // "500,000.00" se leería como 50.000.000.
+        function eqParsearMonto(v) {
+            if (typeof v === 'number') return Math.round(v);
+            const s = String(v ?? '').trim().replace(/[.,]\d{1,2}\s*$/, '');
+            return parseInt(s.replace(/\D/g, ''), 10) || 0;
+        }
+        function eqPrecioDe(modelo, capacidad) {
+            const p = eqPrecios.find(x => x.modelo.toLowerCase() === String(modelo).toLowerCase() && x.capacidad === capacidad);
+            return p ? p.precio : 0;
+        }
+        function eqNombre(e) {
+            return `iPhone ${e.modelo || '?'} ${e.capacidad || ''} ${e.color || ''}`.replace(/\s+/g, ' ').trim();
+        }
+
+        function eqFilaAObjeto(f, i) {
+            const g = k => String(f[EQ_COLUMNAS.indexOf(k)] ?? '');
+            return {
+                fila: i + 2, imei: g('IMEI').trim(), modelo: g('Modelo').trim(), capacidad: g('Capacidad').trim(),
+                color: g('Color').trim(), condicion: g('Condición').trim(), bateria: g('Batería').trim(),
+                estado: g('Estado').trim() || 'Disponible', fechaIngreso: eqFechaISO(g('Fecha ingreso')),
+                fechaMov: eqFechaISO(g('Fecha último movimiento')), ultimoMov: g('Último movimiento'),
+                costo: eqParsearMonto(g('Costo')), costoMant: eqParsearMonto(g('Costo mantenimiento')),
+                precioVenta: eqParsearMonto(g('Precio venta')), remision: g('Remisión'),
+                original: g('Descripción original'), notas: g('Notas')
+            };
+        }
+        function eqObjetoAFila(e) {
+            return [e.imei, e.modelo, e.capacidad, e.color, e.condicion || '', e.bateria || '', e.estado,
+                e.fechaIngreso || '', e.fechaMov || '', e.ultimoMov || '', e.costo || '', e.costoMant || '',
+                e.precioVenta || '', e.remision || '', e.original || '', e.notas || ''];
+        }
+
+        function eqMensajeError(e, base) {
+            const cod = e?.status || e?.result?.error?.code || (String(e?.message || '').match(/failed: (\d{3})/) || [])[1];
+            if (String(cod) === '401') {
+                sesSesionRechazada();
+                return '❌ Sesión de Google vencida: toca "Renovar" arriba e intenta de nuevo';
+            }
+            const det = e?.result?.error?.message || e?.message || '';
+            return `❌ ${base}${det ? ': ' + String(det).slice(0, 90) : ''}`;
+        }
+
+        // ----- Hoja de Google del inventario -----
+        async function eqBuscarArchivo() {
+            if (eqSheetId) return eqSheetId;
+            const r = await gapi.client.drive.files.list({
+                q: `name='${EQ_ARCHIVO}' and '${FOLDER_IDS.principal}' in parents and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`,
+                fields: 'files(id)', orderBy: 'createdTime', pageSize: 1
+            });
+            eqSheetId = r.result.files.length ? r.result.files[0].id : null;
+            return eqSheetId;
+        }
+
+        async function eqCrearArchivo() {
+            const r = await gapi.client.drive.files.create({
+                resource: { name: EQ_ARCHIVO, mimeType: 'application/vnd.google-apps.spreadsheet', parents: [FOLDER_IDS.principal] },
+                fields: 'id'
+            });
+            const id = r.result.id;
+            const meta = await gapi.client.sheets.spreadsheets.get({ spreadsheetId: id, fields: 'sheets.properties' });
+            const primera = meta.result.sheets[0].properties.sheetId;
+            await gapi.client.sheets.spreadsheets.batchUpdate({ spreadsheetId: id, resource: { requests: [
+                { updateSheetProperties: { properties: { sheetId: primera, title: 'Equipos', gridProperties: { frozenRowCount: 1 } }, fields: 'title,gridProperties.frozenRowCount' } },
+                { addSheet: { properties: { title: 'Movimientos', gridProperties: { frozenRowCount: 1 } } } },
+                { addSheet: { properties: { title: 'Precios', gridProperties: { frozenRowCount: 1 } } } }
+            ] } });
+            await gapi.client.sheets.spreadsheets.values.batchUpdate({ spreadsheetId: id, resource: { valueInputOption: 'RAW', data: [
+                { range: 'Equipos!A1', values: [EQ_COLUMNAS] },
+                { range: 'Movimientos!A1', values: [['Fecha', 'IMEI', 'Equipo', 'Movimiento', 'Detalle', 'Usuario']] },
+                { range: 'Precios!A1', values: [['Modelo', 'Capacidad', 'Precio'], ...EQ_PRECIOS_INICIALES] }
+            ] } });
+            eqSheetId = id;
+            return id;
+        }
+
+        async function eqImeisActuales(id) {
+            const r = await gapi.client.sheets.spreadsheets.values.get({ spreadsheetId: id, range: 'Equipos!A2:A' });
+            return (r.result.values || []).map(f => String(f[0] || '').trim());
+        }
+
+        // filas: [[imei, equipo, movimiento, detalle]] · usuario: quién lo hizo (por defecto el admin autenticado;
+        // desde Remisiones va el asesor de la venta)
+        async function eqRegistrarMovimientos(id, filas, usuario) {
+            if (!filas.length) return;
+            const ahora = new Date().toLocaleString('es-CO');
+            const quien = usuario ?? (eqAdmin || '');
+            await gapi.client.sheets.spreadsheets.values.append({
+                spreadsheetId: id, range: 'Movimientos!A:F', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
+                resource: { values: filas.map(f => [ahora, ...f, quien]) }
+            });
+        }
+
+        // Lee el inventario (equipos, precios y movimientos) sin pintar nada. La usan la vista y Remisiones
+        // (el aviso de IMEI no necesita el historial: conMovimientos = false).
+        async function eqLeerInventario(conMovimientos = true) {
+            const id = await eqBuscarArchivo();
+            if (id) {
+                const r = await gapi.client.sheets.spreadsheets.values.batchGet({
+                    spreadsheetId: id, ranges: ['Equipos!A2:P', 'Precios!A2:C', ...(conMovimientos ? ['Movimientos!A2:F'] : [])]
+                });
+                const [eqs, pre, mov] = r.result.valueRanges.map(v => v.values || []);
+                eqEquipos = eqs.map(eqFilaAObjeto).filter(e => e.imei);
+                eqPrecios = pre.filter(p => p[0]).map(p => ({ modelo: String(p[0]).trim(), capacidad: String(p[1] || '').trim(), precio: eqParsearMonto(p[2]) }));
+                if (conMovimientos) eqMovimientos = mov.map(m => ({ fecha: m[0] || '', imei: String(m[1] || ''), equipo: m[2] || '', movimiento: m[3] || '', detalle: m[4] || '', usuario: m[5] || '' }));
+            } else {
+                eqEquipos = []; eqPrecios = []; eqMovimientos = [];
+            }
+            eqCargado = true;
+            eqCargadoEn = Date.now();
+        }
+
+        async function eqCargar() {
+            const cont = document.getElementById('eq-contenido');
+            if (!cont) return;
+            if (!accessToken) {
+                cont.innerHTML = '<div class="card"><p style="text-align:center; color:var(--gray-500);">Inicia sesión para ver el inventario.</p></div>';
+                return;
+            }
+            cont.innerHTML = '<div class="card"><p style="text-align:center; color:var(--gray-500);">⏳ Cargando inventario...</p></div>';
+            try {
+                await eqLeerInventario();
+                eqRender();
+            } catch (e) {
+                console.error('Error cargando inventario de equipos:', e);
+                cont.innerHTML = `<div class="card"><p style="text-align:center; color:var(--danger);">${escHtml(eqMensajeError(e, 'Error cargando el inventario'))}</p></div>`;
+            }
+        }
+
+        // ----- Vista -----
+        function eqEstadosPermitidos() { return eqAdmin ? EQ_ESTADOS : EQ_ESTADOS_ASESOR; }
+
+        // ===== Vista en cajas por generación y capacidad =====
+        // Secciones por generación (iPhone 13, 14, 15…) y dentro una rejilla de cajas, una por
+        // modelo + capacidad ("14 Pro Max · 256 GB"), que es lo que se vende y se cotiza. Al tocar una caja
+        // se abre, justo debajo de su fila, un panel con sus equipos. eqGruposAbiertos guarda claves
+        // "modelo|capacidad" (eqClaveCaja). Los botones llevan la clave / IMEI en data-* (nada de comillas en onclick).
+
+        // Muestra de color aproximada (nombre sin tildes, en minúscula). Un color desconocido sale rayado.
+        const EQ_COLOR_MUESTRA = {
+            'negro': '#1f2937', 'grafito': '#4b5563', 'gris': '#9ca3af', 'azul': '#2563eb', 'azul oscuro': '#1e3a8a',
+            'ultramar': '#3949ab', 'celeste': '#7dd3fc', 'glaciar': '#cde3ea', 'blanco': '#ffffff', 'plateado': '#d9dde2',
+            'plata': '#d9dde2', 'natural': '#cfc8bc', 'titanio': '#a8a29e', 'desierto': '#cfa983', 'dorado': '#e5c27a',
+            'amarillo': '#fde047', 'naranja': '#f97316', 'rojo': '#dc2626', 'borgona': '#7f1d2d', 'rosado': '#f9a8d4',
+            'rosa': '#f9a8d4', 'morado': '#a78bfa', 'lila': '#d8b4fe', 'lavanda': '#c4b5fd', 'verde': '#5f8a6e'
+        };
+        const EQ_ESTADO_CORTO = { 'Disponible': 'disp.', 'En mantenimiento': 'mant.', 'Por revisar': 'por revisar',
+            'Vendido': 'vend.', 'De baja': 'de baja', 'En consignación': 'consig.' };
+        const EQ_AUTOABRIR = 4;        // al buscar: si quedan hasta 4 cajas, se muestran abiertas
+        let eqVistaFirma = null;       // búsqueda|filtro|modo de la última vista (para saber cuándo cambió)
+        let eqVistaBusqueda = '';
+
+        function eqColorMuestra(color) {
+            const n = String(color || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+            return EQ_COLOR_MUESTRA[n] || EQ_COLOR_MUESTRA[n.split(/\s+/)[0]] || '';
+        }
+        function eqPuntoColor(color) {
+            const hex = eqColorMuestra(color);
+            return hex ? `<i class="eq-punto" style="--c:${hex};"></i>` : '<i class="eq-punto eq-punto-x"></i>';
+        }
+        // Puntos de color con cantidad; max = cuántos mostrar antes de "+N más"
+        function eqHtmlColores(items, max) {
+            const c = {};
+            items.forEach(e => { const k = e.color || 'Sin color'; c[k] = (c[k] || 0) + 1; });
+            const lista = Object.entries(c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+            const varios = items.length > 1;
+            const html = lista.slice(0, max).map(([col, n]) =>
+                `<span class="eq-color">${eqPuntoColor(col === 'Sin color' ? '' : col)}${escHtml(col)}${varios ? ` <em>${n}</em>` : ''}</span>`).join('');
+            const resto = lista.length - max;
+            return html + (resto > 0 ? `<span class="eq-color eq-color-mas">+${resto} más</span>` : '');
+        }
+        function eqGeneracion(modelo) {
+            const m = String(modelo || '').match(/^(\d+)/);
+            return m ? m[1] : (modelo ? String(modelo) : 'Sin clasificar');
+        }
+        function eqClaveCaja(e) { return `${e.modelo || ''}|${e.capacidad || ''}`; }
+
+        function eqRender() {
+            const cont = document.getElementById('eq-contenido');
+            if (!cont || !eqCargado) return;
+            eqActualizarBotonDeshacer();
+            const permitidos = eqEstadosPermitidos();
+            const filtros = eqAdmin ? [...EQ_ESTADOS, 'Todos'] : [...EQ_ESTADOS_ASESOR, 'Todos'];
+            if (!filtros.includes(eqFiltro)) eqFiltro = 'Disponible';
+            const base = eqEquipos.filter(e => eqAdmin || permitidos.includes(e.estado));
+            const cuenta = est => est === 'Todos' ? base.length : base.filter(e => e.estado === est).length;
+            document.getElementById('eq-filtros').innerHTML = filtros.map(f => `
+                <button type="button" class="eq-filtro${eqFiltro === f ? ' eq-filtro-activo' : ''}" onclick="eqSetFiltro('${f}')">${f} <span>${cuenta(f)}</span></button>`).join('');
+
+            if (!eqEquipos.length) {
+                cont.innerHTML = `<div class="card" style="text-align:center; padding:1.5rem;">
+                    <div style="font-size:2rem;">📱</div>
+                    <p style="font-weight:600; margin:0.5rem 0;">Todavía no hay equipos en el inventario</p>
+                    <p style="font-size:0.85rem; color:var(--gray-600);">${eqAdmin ? 'Usa "⬆️ Cargar Excel" para la carga inicial o "➕ Agregar equipo".' : 'El administrador debe hacer la carga inicial.'}</p>
+                </div>`;
+                return;
+            }
+
+            // Tarjetas resumen (sin cambios)
+            const enStock = base.filter(e => e.estado === 'Disponible');
+            const viejos = enStock.filter(e => (eqDias(e.fechaIngreso) ?? 0) > EQ_DIAS_AMARILLO).length;
+            const tile = (titulo, valor, grad, filtro) => `
+                <div ${filtro ? `onclick="eqSetFiltro('${filtro}')"` : ''} style="${filtro ? 'cursor:pointer;' : ''} background:linear-gradient(135deg,${grad}); color:white; border-radius:10px; padding:0.7rem 0.4rem; text-align:center;">
+                    <div style="font-size:0.72rem; opacity:0.9;">${titulo}</div>
+                    <div style="font-weight:700; font-size:1.2rem; margin-top:0.15rem;">${valor}</div>
+                </div>`;
+            let tiles = tile('📱 Disponibles', enStock.length, '#15803d,#16a34a', 'Disponible') +
+                tile('🔧 En mantenimiento', cuenta('En mantenimiento'), '#d97706,#b45309', 'En mantenimiento') +
+                tile(`🔴 Más de ${EQ_DIAS_AMARILLO} días`, viejos, '#dc2626,#b91c1c', 'Disponible');
+            if (eqAdmin) {
+                const valor = eqEquipos.filter(e => EQ_ESTADOS_STOCK.includes(e.estado)).reduce((s, e) => s + (e.costo || 0) + (e.costoMant || 0), 0);
+                tiles += tile('🔍 Por revisar', cuenta('Por revisar'), '#4f46e5,#4338ca', 'Por revisar') +
+                    tile('💰 Costo en stock', formatMoney(valor), '#1e40af,#1d4ed8', null);
+            }
+
+            // Lista filtrada → cajas (modelo + capacidad) → secciones por generación
+            const q = (document.getElementById('eq-buscar').value || '').toLowerCase().trim();
+            const lista = base
+                .filter(e => eqFiltro === 'Todos' || e.estado === eqFiltro)
+                .filter(e => !q || [e.imei, 'iphone ' + e.modelo, e.capacidad, e.color, e.original, e.notas].join(' ').toLowerCase().includes(q));
+            const cajas = {};
+            lista.forEach(e => {
+                const k = eqClaveCaja(e);
+                (cajas[k] = cajas[k] || { clave: k, modelo: e.modelo || '', capacidad: e.capacidad || '', items: [] }).items.push(e);
+            });
+            const orden = Object.values(cajas).sort((a, b) => eqOrdenModelo(a.modelo || '~') - eqOrdenModelo(b.modelo || '~')
+                || a.modelo.localeCompare(b.modelo) || eqOrdenCapacidad(a.capacidad) - eqOrdenCapacidad(b.capacidad));
+            const gens = [];
+            orden.forEach(c => {
+                const g = eqGeneracion(c.modelo);
+                let sec = gens.find(s => s.gen === g);
+                if (!sec) gens.push(sec = { gen: g, cajas: [] });
+                sec.cajas.push(c);
+            });
+            gens.sort((a, b) => (a.gen === 'Sin clasificar') - (b.gen === 'Sin clasificar'));
+
+            // Qué cajas se ven abiertas. Solo se decide de nuevo cuando cambia la búsqueda, el filtro o el modo;
+            // así un eqRender() por otra causa (recarga tras editar, etc.) respeta lo que la persona abrió o cerró.
+            const firma = `${q}|${eqFiltro}|${eqAdmin ? 1 : 0}`;
+            if (firma !== eqVistaFirma) {
+                if (q || eqVistaBusqueda) eqGruposAbiertos.clear();                 // empezar, cambiar o borrar la búsqueda
+                if (q && orden.length <= EQ_AUTOABRIR) orden.forEach(c => eqGruposAbiertos.add(c.clave));
+                else if (orden.length === 1) { eqGruposAbiertos.clear(); eqGruposAbiertos.add(orden[0].clave); }
+                eqVistaFirma = firma; eqVistaBusqueda = q;
+            }
+            const conFlecha = orden.filter(c => eqGruposAbiertos.has(c.clave)).length === 1;
+
+            const infoBusqueda = q ? `<div class="eq-busqueda-info">🔎 ${lista.length} ${lista.length === 1 ? 'equipo' : 'equipos'} en ${orden.length} ${orden.length === 1 ? 'caja' : 'cajas'} para “${escHtml(q)}”${
+                orden.length > EQ_AUTOABRIR ? ' · toca una caja para ver los equipos' : ''}</div>` : '';
+
+            cont.innerHTML = `
+                <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:0.5rem; margin-bottom:1rem;">${tiles}</div>
+                <div class="eq-leyenda"><b>Rotación:</b> 🟢 hasta ${EQ_DIAS_VERDE} días · 🟡 ${EQ_DIAS_VERDE + 1}–${EQ_DIAS_AMARILLO} días · 🔴 más de ${EQ_DIAS_AMARILLO} días en inventario.
+                    Toca una caja para ver sus equipos.</div>
+                ${infoBusqueda}
+                ${gens.length ? gens.map(s => eqRenderGeneracion(s, conFlecha)).join('')
+                    : '<div class="card" style="margin-top:0.8rem;"><p style="text-align:center; color:var(--gray-600); margin:0;">Sin equipos con este filtro</p></div>'}`;
+        }
+
+        function eqRenderGeneracion(sec, conFlecha) {
+            const total = sec.cajas.reduce((s, c) => s + c.items.length, 0);
+            const rojos = sec.cajas.reduce((s, c) => s + c.items.filter(e => EQ_ESTADOS_STOCK.includes(e.estado) && (eqDias(e.fechaIngreso) ?? 0) > EQ_DIAS_AMARILLO).length, 0);
+            const titulo = sec.gen === 'Sin clasificar' ? '⚠️ Sin clasificar' : 'iPhone ' + escHtml(sec.gen);
+            return `
+                <section class="eq-gen">
+                    <div class="eq-gen-cab">
+                        <h3 class="eq-gen-titulo">${titulo}</h3>
+                        <span class="eq-gen-meta">${rojos ? `<span class="eq-gen-rojo">🔴 ${rojos}</span>` : ''}<span class="eq-gen-total">${total} ${total === 1 ? 'equipo' : 'equipos'}</span></span>
+                    </div>
+                    <div class="eq-cajas">${sec.cajas.map(c => eqRenderGrupo(c, conFlecha)).join('')}</div>
+                </section>`;
+        }
+
+        // Una caja (modelo + capacidad) y, si está abierta, su panel justo después: la rejilla "dense" deja el
+        // panel (ancho completo) debajo de la fila de la caja.
+        function eqRenderGrupo(c, conFlecha) {
+            const abierta = eqGruposAbiertos.has(c.clave);
+            const n = c.items.length;
+            const precio = c.modelo && c.capacidad ? eqPrecioDe(c.modelo, c.capacidad) : 0;
+            const idx = s => { const i = EQ_ESTADOS.indexOf(s); return i < 0 ? 99 : i; };
+
+            // Rotación de lo que está en stock: franja 🟢/🟡/🔴 al pie de la caja + aviso de los de más de 30 días
+            const rot = { v: 0, a: 0, r: 0 };
+            c.items.filter(e => EQ_ESTADOS_STOCK.includes(e.estado)).forEach(e => {
+                const d = eqDias(e.fechaIngreso) ?? 0;
+                rot[d <= EQ_DIAS_VERDE ? 'v' : d <= EQ_DIAS_AMARILLO ? 'a' : 'r']++;
+            });
+            const franja = rot.v + rot.a + rot.r ? `<span class="eq-caja-rot" title="🟢 ${rot.v} · 🟡 ${rot.a} · 🔴 ${rot.r}">${
+                ['v', 'a', 'r'].filter(k => rot[k]).map(k => `<span class="eq-rot-${k}" style="flex:${rot[k]};"></span>`).join('')}</span>` : '';
+            const estados = {};
+            c.items.forEach(e => { estados[e.estado] = (estados[e.estado] || 0) + 1; });
+            const claves = Object.keys(estados).sort((a, b) => idx(a) - idx(b));
+            const pie = (rot.r ? `<span class="eq-mini eq-mini-alerta">🔴 ${rot.r} con +${EQ_DIAS_AMARILLO} días</span>` : '') +
+                (claves.length > 1 ? claves.map(s => `<span class="eq-mini" style="${EQ_ESTADO_ESTILO[s] || 'background:#f3f4f6;'}">${estados[s]} ${escHtml(EQ_ESTADO_CORTO[s] || s)}</span>`).join('') : '');
+            const caja = `
+                <button type="button" class="eq-caja${abierta ? ' eq-caja-abierta' : ''}${abierta && conFlecha ? ' eq-con-flecha' : ''}" data-clave="${escHtml(c.clave)}"
+                    aria-expanded="${abierta}" onclick="eqToggleGrupo(this, this.dataset.clave)">
+                    <span class="eq-caja-top">
+                        <span class="eq-caja-nombre">
+                            <span class="eq-caja-modelo">${c.modelo ? escHtml(c.modelo) : '⚠️ Sin modelo'}</span>
+                            <span class="eq-caja-cap${c.capacidad ? '' : ' eq-caja-cap-falta'}">${c.capacidad ? escHtml(c.capacidad) : 'Sin capacidad'}</span>
+                        </span>
+                        <span class="eq-caja-num"><b>${n}</b><small>unid.</small></span>
+                    </span>
+                    <span class="eq-caja-precio">${precio ? formatMoney(precio) : '<span class="eq-sin-precio">Sin precio de lista</span>'}<span class="eq-caja-flecha" aria-hidden="true">▼</span></span>
+                    <span class="eq-colores">${eqHtmlColores(c.items, 3)}</span>
+                    ${pie ? `<span class="eq-caja-pie">${pie}</span>` : ''}
+                    ${franja}
+                </button>`;
+            if (!abierta) return caja;
+
+            const ordenados = c.items.slice().sort((a, b) => idx(a.estado) - idx(b.estado)
+                || (eqDias(b.fechaIngreso) ?? 0) - (eqDias(a.fechaIngreso) ?? 0));
+            const titulo = `${c.modelo ? 'iPhone ' + escHtml(c.modelo) : '⚠️ Sin modelo'} · ${c.capacidad ? escHtml(c.capacidad) : '⚠️ Sin capacidad'}`;
+            let costoProm = '';
+            if (eqAdmin) {   // solo administrador
+                const stock = c.items.filter(e => EQ_ESTADOS_STOCK.includes(e.estado));
+                if (stock.length) costoProm = `<div class="eq-panel-sub">💰 Costo promedio en stock <b>${formatMoney(Math.round(stock.reduce((s, e) => s + (e.costo || 0) + (e.costoMant || 0), 0) / stock.length))}</b></div>`;
+            }
+            const panel = `
+                <div class="eq-panel" data-clave="${escHtml(c.clave)}">
+                    <div class="eq-panel-cab">
+                        <div style="min-width:0;">
+                            <div class="eq-panel-titulo">${titulo}</div>
+                            <div class="eq-panel-sub">${n} ${n === 1 ? 'equipo' : 'equipos'} · ${precio ? `Precio de lista <b>${formatMoney(precio)}</b>` : 'Sin precio de lista'}</div>${costoProm}
+                        </div>
+                        <button type="button" class="eq-panel-cerrar" data-clave="${escHtml(c.clave)}" aria-label="Cerrar" onclick="eqToggleGrupo(this, this.dataset.clave)">✕</button>
+                    </div>
+                    <div class="eq-colores eq-panel-colores">${eqHtmlColores(c.items, 99)}</div>
+                    <div class="eq-panel-lista">${ordenados.map(eqRenderEquipo).join('')}</div>
+                    ${n > 4 ? `<div class="eq-panel-pie"><button type="button" data-clave="${escHtml(c.clave)}" onclick="eqToggleGrupo(this, this.dataset.clave)">▲ Cerrar ${titulo}</button></div>` : ''}
+                </div>`;
+            return caja + panel;
+        }
+
+        function eqRenderEquipo(e) {
+            const enStock = EQ_ESTADOS_STOCK.includes(e.estado);
+            const dias = eqDias(e.fechaIngreso);
+            const sem = eqSemaforo(dias);
+            const precio = eqPrecioDe(e.modelo, e.capacidad);
+            const rotClase = dias == null ? '' : dias <= EQ_DIAS_VERDE ? 'eq-u-verde' : dias <= EQ_DIAS_AMARILLO ? 'eq-u-amarillo' : 'eq-u-rojo';
+            const tiempo = enStock
+                ? `<div class="eq-u-tiempo"><b class="${rotClase}">${sem.icono} ${dias ?? '?'} ${dias === 1 ? 'día' : 'días'} en inventario</b> · ingresó ${eqFechaCorta(e.fechaIngreso)}</div>`
+                : `<div class="eq-u-tiempo">${escHtml(e.estado)} desde ${eqFechaCorta(e.fechaMov)}${e.remision ? ' · ' + escHtml(e.remision) : ''}</div>`;
+            let costo = '';
+            if (eqAdmin) {   // solo administrador: costo y margen en dos celdas
+                const margen = precio - (e.costo || 0) - (e.costoMant || 0);
+                costo = `<div class="eq-u-costo">
+                    <div><span>💰 Costo</span><b>${formatMoney((e.costo || 0) + (e.costoMant || 0))}</b>${
+                        e.costoMant ? `<small>${formatMoney(e.costo || 0)} + mant. ${formatMoney(e.costoMant)}</small>` : ''}</div>
+                    <div>${precio && enStock ? `<span title="Margen a precio de lista">📈 Margen a lista</span><b class="${margen >= 0 ? 'eq-margen-pos' : 'eq-margen-neg'}">${formatMoney(margen)}</b>`
+                        : `<span>Margen</span><small>${enStock ? 'Sin precio de lista' : '—'}</small>`}</div>
+                </div>`;
+            }
+            return `
+                <div class="eq-unidad${eqAdmin ? ' eq-u-admin' : ''}">
+                    <div class="eq-u-l1">${eqPuntoColor(e.color)}<b>${escHtml(e.color || 'Sin color')}</b>
+                        <span class="eq-u-meta">· ${escHtml(e.capacidad || '⚠️ Sin capacidad')}${e.condicion ? ` · <span class="${e.condicion === 'Nuevo' ? 'eq-u-nuevo' : ''}">${escHtml(e.condicion)}</span>` : ''}</span></div>
+                    <span class="eq-estado" style="${EQ_ESTADO_ESTILO[e.estado] || 'background:#f3f4f6;'}">${escHtml(e.estado)}</span>
+                    <div class="eq-u-imei"><span>IMEI ${escHtml(e.imei)}</span>${e.bateria ? `<span class="eq-u-bat">🔋 ${escHtml(e.bateria)}</span>` : ''}</div>
+                    ${eqAdmin ? `<button type="button" class="eq-u-editar" data-imei="${escHtml(e.imei)}" onclick="eqAbrirEquipo(this.dataset.imei)">✏️ Editar</button>` : ''}
+                    <div class="eq-u-resto">${tiempo}${costo}${e.notas ? `<div class="eq-u-nota">📝 ${escHtml(e.notas)}</div>` : ''}</div>
+                </div>`;
+        }
+
+        // Abre / cierra una caja. Abrir una cierra las demás; tocarla de nuevo, ✕ o "▲ Cerrar" la cierra.
+        function eqToggleGrupo(el, clave) {
+            const cont = document.getElementById('eq-contenido');
+            const estabaAbierta = eqGruposAbiertos.has(clave);
+            if (estabaAbierta) eqGruposAbiertos.delete(clave);
+            else { eqGruposAbiertos.clear(); eqGruposAbiertos.add(clave); }
+            eqRender();
+            const caja = [...cont.querySelectorAll('.eq-caja')].find(c => c.dataset.clave === clave);
+            if (!caja) return;
+            const panel = estabaAbierta ? null : [...cont.querySelectorAll('.eq-panel')].find(p => p.dataset.clave === clave);
+            if (panel) panel.classList.add('eq-panel-anim');   // la animación solo al abrir (no en cada eqRender)
+            eqTraerAVista(caja, panel);
+        }
+
+        // Deja la caja tocada visible bajo el encabezado fijo de la app y, si se abrió, el inicio del panel
+        function eqTraerAVista(caja, panel) {
+            const encabezado = document.querySelector('.header');
+            const alto = encabezado ? encabezado.offsetHeight : 0;
+            const r = caja.getBoundingClientRect();
+            const panelLejos = panel && panel.getBoundingClientRect().top > window.innerHeight - 160;
+            if (r.top < alto + 8 || r.top > window.innerHeight - 80 || panelLejos) {
+                window.scrollBy({ top: r.top - alto - 12, behavior: 'smooth' });
+            }
+        }
+
+        function eqSetFiltro(f) { eqFiltro = f; eqRender(); }
+
+        // ----- Administrador -----
+        function eqActualizarBarraAdmin() {
+            const barra = document.getElementById('eq-admin-barra');
+            const btn = document.getElementById('eq-btn-admin');
+            if (barra) barra.style.display = eqAdmin ? 'flex' : 'none';
+            if (btn) btn.textContent = eqAdmin ? `🔓 Salir (${eqAdmin})` : '🔐 Administrador';
+        }
+
+        function eqToggleAdmin() {
+            if (eqAdmin) {
+                eqAdmin = null;
+                eqActualizarBarraAdmin();
+                eqRender();
+                mostrarToast('🔒 Saliste del modo administrador');
+                return;
+            }
+            const admins = Object.keys(clavesAsesores).sort().filter(n => tienePermiso(n, 'administrador') || tienePermiso(n, 'admin'));
+            if (!admins.length) { mostrarToast('⚠️ No hay administradores en el archivo de claves'); return; }
+            document.getElementById('eq-auth-asesor').innerHTML = '<option value="">Seleccione...</option>' +
+                admins.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
+            document.getElementById('eq-auth-clave').value = '';
+            document.getElementById('eq-auth-modal').classList.add('active');
+        }
+
+        // Celular compartido: el modo administrador (ve costos) se cierra al salir del módulo
+        // o si la app pasa más de 5 minutos en segundo plano.
+        let eqOcultoDesde = null;
+        function eqSalirAdmin() {
+            if (!eqAdmin) return;
+            eqAdmin = null;
+            ['eq-auth-modal', 'eq-equipo-modal', 'eq-precios-modal', 'eq-import-modal', 'eq-conteo-modal', 'eq-deshacer-modal'].forEach(eqCerrarModal);
+            eqActualizarBarraAdmin();
+            eqRender();
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') { eqOcultoDesde = Date.now(); return; }
+            if (eqAdmin && eqOcultoDesde && Date.now() - eqOcultoDesde > 5 * 60 * 1000) eqSalirAdmin();
+            eqOcultoDesde = null;
+        });
+
+        function eqAutenticar() {
+            const nombre = document.getElementById('eq-auth-asesor').value;
+            const clave = document.getElementById('eq-auth-clave').value;
+            if (!nombre || !clave) { mostrarToast('⚠️ Selecciona el administrador e ingresa la clave'); return; }
+            if (clavesAsesores[nombre] !== clave) {
+                mostrarToast('❌ Clave incorrecta');
+                document.getElementById('eq-auth-clave').value = '';
+                return;
+            }
+            if (!tienePermiso(nombre, 'administrador') && !tienePermiso(nombre, 'admin')) { mostrarToast('❌ No tiene permiso de administrador'); return; }
+            eqAdmin = nombre;
+            eqCerrarModal('eq-auth-modal');
+            eqActualizarBarraAdmin();
+            eqRender();
+            mostrarToast(`✅ Modo administrador: ${nombre}`);
+        }
+
+        // ----- Agregar / editar equipo -----
+        function eqAbrirEquipo(imei) {
+            if (!eqAdmin) return;
+            const e = imei ? eqEquipos.find(x => x.imei === imei) : null;
+            eqEditandoImei = e ? e.imei : null;
+            const $ = id => document.getElementById(id);
+            $('eq-equipo-titulo').textContent = e ? `✏️ ${eqNombre(e)}` : '➕ Agregar equipo';
+            $('eq-f-estado').innerHTML = EQ_ESTADOS.map(s => `<option>${s}</option>`).join('');
+            $('eq-f-imei').value = e ? e.imei : '';
+            $('eq-f-imei').readOnly = !!e;
+            $('eq-f-modelo').value = e ? e.modelo : '';
+            $('eq-f-capacidad').value = e && EQ_CAPACIDADES.includes(e.capacidad) ? e.capacidad : '';
+            $('eq-f-color').value = e ? e.color : '';
+            $('eq-f-condicion').value = e && ['Usado', 'Nuevo'].includes(e.condicion) ? e.condicion : '';
+            $('eq-f-bateria').value = e ? e.bateria : '';
+            $('eq-f-estado').value = e && EQ_ESTADOS.includes(e.estado) ? e.estado : 'Disponible';
+            $('eq-f-fecha').value = e ? (e.fechaIngreso || eqHoy()) : eqHoy();
+            $('eq-f-costo').value = e && e.costo ? new Intl.NumberFormat('es-CO').format(e.costo) : '';
+            $('eq-f-costomant').value = e && e.costoMant ? new Intl.NumberFormat('es-CO').format(e.costoMant) : '';
+            $('eq-f-notas').value = e ? e.notas : '';
+            const hist = e ? eqMovimientos.filter(m => m.imei === e.imei).slice(-10).reverse() : [];
+            $('eq-f-historial').innerHTML = e ? `
+                <div style="font-size:0.8rem; font-weight:600; color:var(--gray-700); margin-bottom:0.3rem;">📜 Historial</div>
+                ${hist.length ? hist.map(m => `<div style="font-size:0.75rem; color:var(--gray-600); border-left:3px solid var(--gray-200); padding:0.15rem 0 0.15rem 0.5rem; margin-bottom:0.2rem;">
+                    <strong>${escHtml(m.movimiento)}</strong>${m.detalle ? ' · ' + escHtml(m.detalle) : ''}<br>${escHtml(m.fecha)}${m.usuario ? ' · ' + escHtml(m.usuario) : ''}</div>`).join('')
+                    : '<div style="font-size:0.75rem; color:var(--gray-500);">Sin movimientos registrados</div>'}
+                ${e.original ? `<div style="font-size:0.72rem; color:var(--gray-500); margin-top:0.3rem;">Nombre original: ${escHtml(e.original)}</div>` : ''}` : '';
+            $('eq-equipo-modal').classList.add('active');
+        }
+
+        // "iPhone 15 pro max" / "15 PRO MAX" → "15 Pro Max"
+        function eqNormalizarModelo(texto) {
+            const p = eqParsearEquipo('iPhone ' + String(texto || '').replace(/iphone/i, '') + ' 128 GB');
+            return p.esIphone && p.modelo ? p.modelo : String(texto || '').trim();
+        }
+
+        async function eqGuardarEquipo() {
+            if (!eqAdmin || eqGuardando) return;
+            const $ = id => document.getElementById(id);
+            const imei = $('eq-f-imei').value.replace(/\s+/g, '');
+            const modelo = eqNormalizarModelo($('eq-f-modelo').value);
+            const capacidad = $('eq-f-capacidad').value;
+            const estado = $('eq-f-estado').value;
+            const fechaIngreso = $('eq-f-fecha').value;
+            if (faltaCampo([
+                [imei, 'eq-f-imei', 'IMEI'], [modelo, 'eq-f-modelo', 'Modelo'], [capacidad, 'eq-f-capacidad', 'Capacidad'],
+                [estado, 'eq-f-estado', 'Estado'], [fechaIngreso, 'eq-f-fecha', 'Fecha de ingreso']
+            ])) return;
+            const anterior = eqEditandoImei ? eqEquipos.find(x => x.imei === eqEditandoImei) : null;
+            if (!anterior && !confirmarImeiDudoso(imei, 'eq-f-imei')) return;
+            const eq = {
+                ...(anterior || {}), imei, modelo, capacidad, estado, fechaIngreso,
+                color: $('eq-f-color').value.trim(), condicion: $('eq-f-condicion').value, bateria: $('eq-f-bateria').value.trim(),
+                costo: parsearValor($('eq-f-costo').value), costoMant: parsearValor($('eq-f-costomant').value),
+                notas: $('eq-f-notas').value.trim(), fechaMov: eqHoy()
+            };
+            const movimiento = !anterior ? 'Ingreso manual'
+                : anterior.estado !== estado ? `Cambio de estado: ${anterior.estado} → ${estado}` : 'Datos actualizados';
+            eq.ultimoMov = movimiento;
+            eqGuardando = true;
+            const btn = $('eq-btn-guardar-equipo');
+            const textoBtn = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '⏳ Guardando...';
+            try {
+                const id = eqSheetId || await eqBuscarArchivo() || await eqCrearArchivo();
+                const imeis = await eqImeisActuales(id);
+                const pos = imeis.indexOf(imei);
+                if (!anterior && pos >= 0) { mostrarToast('⚠️ Ya hay un equipo con ese IMEI en el inventario'); return; }
+                if (pos >= 0) {
+                    await gapi.client.sheets.spreadsheets.values.update({
+                        spreadsheetId: id, range: `Equipos!A${pos + 2}:P${pos + 2}`, valueInputOption: 'RAW',
+                        resource: { values: [eqObjetoAFila(eq)] }
+                    });
+                } else {
+                    await gapi.client.sheets.spreadsheets.values.append({
+                        spreadsheetId: id, range: 'Equipos!A:P', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
+                        resource: { values: [eqObjetoAFila(eq)] }
+                    });
+                }
+                await eqRegistrarMovimientos(id, [[imei, eqNombre(eq), movimiento, `Estado: ${estado}`]]);
+                eqCerrarModal('eq-equipo-modal');
+                mostrarToast(anterior ? '✅ Equipo actualizado' : '✅ Equipo agregado al inventario');
+                await eqCargar();
+            } catch (e) {
+                console.error('Error guardando equipo:', e);
+                mostrarToast(eqMensajeError(e, 'No se pudo guardar el equipo'), 6000);
+            } finally {
+                eqGuardando = false;
+                btn.disabled = false; btn.innerHTML = textoBtn;
+            }
+        }
+
+        // ----- Carga del Excel (exportado del sistema anterior) -----
+        function eqElegirExcel() { eqElegirArchivo('eq-archivo-excel'); }
+
+        // La ventana de Google solo se abre con un toque: si la sesión está por vencer, este toque la renueva
+        // y se pide tocar otra vez para elegir el archivo (el selector también necesita un toque).
+        async function eqElegirArchivo(idInput) {
+            if (!eqAdmin || eqGuardando) return;
+            if (typeof tokenClient !== 'undefined' && tokenClient && accessToken && Date.now() >= tokenVenceEn - 5 * 60 * 1000) {
+                if (await asegurarSesionGoogle()) mostrarToast('✅ Sesión renovada: toca otra vez el botón para elegir el archivo', 5000);
+                return;
+            }
+            document.getElementById(idInput).click();
+        }
+
+        // filas: valores de la hoja "Equipos" del Excel (primera fila = encabezados)
+        function eqInterpretarExcel(filas) {
+            const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+            const h = (filas[0] || []).map(norm);
+            const col = n => h.indexOf(n);
+            const iImei = col('imei'), iEquipo = col('equipo');
+            if (iImei < 0 || iEquipo < 0) throw new Error('El Excel no tiene las columnas "IMEI" y "Equipo"');
+            const c = { prop: col('propiedad'), est: col('estado'), fecha: col('fecha del ultimo movimiento'), mov: col('ultimo movimiento'),
+                costo: col('costo'), mant: col('costos de mantenimiento'), tec: col('tecnico'), bat: col('bateria'), cond: col('condicion') };
+            const v = (f, i) => i >= 0 ? String(f[i] ?? '').trim() : '';
+            const nuevos = [], omitidos = [], vistos = new Set();
+            filas.slice(1).forEach(f => {
+                const imei = v(f, iImei).replace(/\s+/g, '');
+                const desc = v(f, iEquipo);
+                if (!imei && !desc) return;
+                if (!imei) { omitidos.push(`${desc}: sin IMEI`); return; }
+                if (/consignaci|prestad/i.test(v(f, c.prop))) { omitidos.push(`${desc} (${imei}): equipo prestado`); return; }
+                const p = eqParsearEquipo(desc);
+                if (!p.esIphone) { omitidos.push(`${desc} (${imei}): no es iPhone`); return; }
+                if (vistos.has(imei)) { omitidos.push(`${desc} (${imei}): IMEI repetido en el Excel`); return; }
+                vistos.add(imei);
+                let estado = v(f, c.est) || 'Disponible';
+                const notas = [];
+                const consig = estado.match(/^en consignaci[oó]n con (.+)$/i);
+                if (consig) { estado = 'En consignación'; notas.push(`Con ${consig[1]}`); }
+                estado = EQ_ESTADOS.find(s => norm(s) === norm(estado)) || estado;
+                if (v(f, c.tec)) notas.push(`Técnico: ${v(f, c.tec)}`);
+                if (!p.ok) notas.push('⚠️ Revisar: el nombre no trae capacidad');
+                const fecha = eqFechaISO(v(f, c.fecha)) || eqHoy();   // sin fecha de ingreso: se usa la del último movimiento
+                nuevos.push({
+                    imei, modelo: p.modelo, capacidad: p.capacidad, color: p.color, condicion: v(f, c.cond),
+                    bateria: v(f, c.bat).replace(/\s+%/, '%'), estado, fechaIngreso: fecha, fechaMov: fecha,
+                    ultimoMov: v(f, c.mov) || 'Carga inicial', costo: eqParsearMonto(v(f, c.costo)), costoMant: eqParsearMonto(v(f, c.mant)),
+                    precioVenta: 0, remision: '', original: desc, notas: notas.join(' · ')
+                });
+            });
+            return { nuevos, omitidos };
+        }
+
+        async function eqImportarExcel(event) {
+            const archivo = event.target.files[0];
+            event.target.value = '';
+            if (!archivo || !eqAdmin || eqGuardando) return;
+            eqGuardando = true;
+            const btn = document.getElementById('eq-btn-importar');
+            const textoBtn = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '⏳ Cargando Excel...';
+            try {
+                // 1) Leer el Excel  2) Interpretar y agregar solo los IMEI que no estén ya en el inventario
+                const { nuevos, omitidos } = eqInterpretarExcel(await eqLeerExcelSubido(archivo));
+                eqUltimoExcel = nuevos;
+                const id = eqSheetId || await eqBuscarArchivo() || await eqCrearArchivo();
+                const actuales = await eqLeerFilasEquipos(id);
+                const listaActual = [...actuales.values()];
+                const enExcel = new Set(nuevos.map(e => e.imei));
+                const yaEstaban = nuevos.filter(e => actuales.has(e.imei)).length;
+                // Con el Excel completo del programa: lo vendido / de baja que nunca estuvo en la página no es inventario,
+                // y un IMEI con un dígito corregido es un equipo que ya está (se corrige en 📋 Revisar, con revisión)
+                const aAgregar = [];
+                nuevos.forEach(e => {
+                    if (actuales.has(e.imei)) return;
+                    if (e.estado === 'Vendido' || e.estado === 'De baja') { omitidos.push(`${e.original} (${e.imei}): ${e.estado.toLowerCase()}, no es inventario`); return; }
+                    const previo = eqImeiCorregidoDe(e, listaActual, enExcel);
+                    if (previo) { omitidos.push(`${e.original} (${e.imei}): es el IMEI corregido de ${previo.imei}; se corrige en 📋 Revisar los Disponibles`); return; }
+                    aAgregar.push(e);
+                });
+                if (aAgregar.length) {
+                    await gapi.client.sheets.spreadsheets.values.append({
+                        spreadsheetId: id, range: 'Equipos!A:P', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
+                        resource: { values: aAgregar.map(eqObjetoAFila) }
+                    });
+                    await eqRegistrarMovimientos(id, aAgregar.map(e => [e.imei, eqNombre(e), 'Carga inicial desde Excel', `Estado: ${e.estado}`]));
+                }
+                const sinCap = aAgregar.filter(e => !e.capacidad).length;
+                document.getElementById('eq-import-resultado').innerHTML = `
+                    <p style="font-weight:600; color:var(--success); margin-bottom:0.5rem;">✅ ${aAgregar.length} equipo(s) agregados al inventario</p>
+                    ${yaEstaban ? `<p style="font-size:0.85rem; margin-bottom:0.4rem;">↩️ ${yaEstaban} ya estaban en el inventario (no se tocaron)</p>` : ''}
+                    ${sinCap ? `<p style="font-size:0.85rem; margin-bottom:0.4rem; color:#b45309;">⚠️ ${sinCap} sin capacidad en el nombre: quedan en el inventario marcados para revisar (✏️ Editar)</p>` : ''}
+                    ${omitidos.length ? `<p style="font-size:0.85rem; margin-bottom:0.3rem;">⏭️ ${omitidos.length} omitido(s):</p>
+                        <div style="font-size:0.75rem; color:var(--gray-600); max-height:180px; overflow-y:auto; background:var(--gray-50); border-radius:6px; padding:0.4rem 0.6rem;">
+                            ${omitidos.map(o => `<div>• ${escHtml(o)}</div>`).join('')}</div>` : ''}
+                    ${nuevos.some(e => e.estado === 'Disponible') ? `
+                        <button class="btn btn-primary" style="margin-top:0.75rem;" onclick="eqCotejarUltimoExcel()">📋 Revisar los Disponibles con este mismo Excel</button>
+                        <p style="font-size:0.75rem; color:var(--gray-500); margin-top:0.3rem;">Compara qué está Disponible en el Excel y en la página, y te deja corregirlo antes de aplicar.</p>` : ''}`;
+                document.getElementById('eq-import-modal').classList.add('active');
+                await eqCargar();
+            } catch (e) {
+                console.error('Error cargando Excel de equipos:', e);
+                mostrarToast(eqMensajeError(e, 'No se pudo cargar el Excel'), 7000);
+            } finally {
+                eqGuardando = false;
+                btn.disabled = false; btn.innerHTML = textoBtn;
+            }
+        }
+
+        // Sube el .xlsx convertido a hoja de Google temporal (para leerlo sin librerías externas), lee la hoja
+        // "Equipos" (o la primera) y borra el temporal. Devuelve las filas; la primera son los encabezados.
+        async function eqLeerExcelSubido(archivo) {
+            let tmpId = null;
+            try {
+                const form = new FormData();
+                form.append('metadata', new Blob([JSON.stringify({
+                    name: `TEMP-IMPORTACION-${Date.now()}`, mimeType: 'application/vnd.google-apps.spreadsheet', parents: [FOLDER_IDS.principal]
+                })], { type: 'application/json' }));
+                form.append('file', new Blob([archivo], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+                const resp = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+                    method: 'POST', headers: { 'Authorization': 'Bearer ' + accessToken }, body: form
+                });
+                if (!resp.ok) {
+                    if (resp.status === 401) sesSesionRechazada();
+                    throw new Error(`Drive upload failed: ${resp.status}`);
+                }
+                tmpId = (await resp.json()).id;
+                const meta = await gapi.client.sheets.spreadsheets.get({ spreadsheetId: tmpId, fields: 'sheets.properties.title' });
+                const titulos = meta.result.sheets.map(s => s.properties.title);
+                const hoja = titulos.includes('Equipos') ? 'Equipos' : titulos[0];
+                const val = await gapi.client.sheets.spreadsheets.values.get({ spreadsheetId: tmpId, range: `'${hoja}'!A1:Z` });
+                return val.result.values || [];
+            } finally {
+                if (tmpId) { try { await gapi.client.drive.files.delete({ fileId: tmpId }); } catch (e) { console.warn('No se pudo borrar el archivo temporal', e); } }
+            }
+        }
+
+        // ----- Cotejar el conteo físico de disponibles -----
+        // Sirve con un conteo de la tienda o con el Excel completo del programa: se sube con 📋 Cotejar conteo o se usa
+        // el último de ⬆️ Cargar Excel (botón "Revisar los Disponibles"). Solo cuentan las filas Disponible (mismas reglas
+        // de la carga: iPhone propios, sin repetidos); solo se corrige el estado Disponible y el IMEI mal digitado, y
+        // NADA se escribe hasta que el admin revisa la lista y toca "Aplicar".
+        let eqConteoCambios = [];   // [{tipo: 'disponible'|'imei'|'revisar'|'falta', imei, imeiNuevo, nombre, antes, marcado}]
+        let eqUltimoExcel = [];     // equipos del último Excel cargado (para revisar sus Disponibles sin volver a subirlo)
+
+        function eqElegirConteo() { eqElegirArchivo('eq-archivo-conteo'); }
+
+        // Dos IMEI válidos nunca difieren en un solo dígito: si pasa, uno es el otro mal digitado.
+        function eqUnDigitoDistinto(a, b) { return a.length === b.length && [...a].filter((ch, i) => ch !== b[i]).length === 1; }
+
+        // Equipo de la app cuyo IMEI es el de `e` con un dígito mal digitado: del mismo modelo y que ya no viene en el
+        // Excel (enExcel: IMEIs del archivo). Solo si hay exactamente uno; si no, null.
+        function eqImeiCorregidoDe(e, equipos, enExcel) {
+            const c = equipos.filter(x => !enExcel.has(x.imei) && eqUnDigitoDistinto(x.imei, e.imei) && (!e.modelo || x.modelo === e.modelo));
+            return c.length === 1 ? c[0] : null;
+        }
+
+        // contados: equipos del Excel en Disponible · equipos: los de la app · todos: todo el Excel (si es el del
+        // programa trae también vendidos, mantenimiento…; si es un conteo, todos = contados).
+        //  · contado y en la app con otro estado → pasa a Disponible (Vendido / De baja quedan sin marcar: revisar antes)
+        //  · del Excel y no en la app → si es el IMEI corregido de un equipo de la app (eqImeiCorregidoDe), se propone
+        //    corregirlo (y pasa a Disponible si en el Excel está Disponible). Si no y está Disponible, solo se avisa
+        //  · Disponible en la app que no está Disponible en el Excel → pasa a Por revisar. Si son muchos (más de 10 y
+        //    más del 20 % de los Disponibles) el archivo seguramente está incompleto: quedan sin marcar
+        function eqCompararConteo(contados, equipos, todos = contados) {
+            const porImei = new Map(equipos.map(e => [e.imei, e]));
+            const contadosSet = new Set(contados.map(c => c.imei));
+            const enExcel = new Map(todos.map(t => [t.imei, t]));
+            const delicado = s => s === 'Vendido' || s === 'De baja';
+            const usados = new Set(), cambios = [];
+            contados.forEach(c => {
+                const e = porImei.get(c.imei);
+                if (e && e.estado !== 'Disponible') cambios.push({ tipo: 'disponible', imei: e.imei, nombre: eqNombre(e), antes: e.estado, marcado: !delicado(e.estado) });
+            });
+            todos.forEach(c => {
+                if (porImei.has(c.imei)) return;
+                const x = eqImeiCorregidoDe(c, equipos.filter(e => !usados.has(e.imei)), enExcel);
+                if (x) {
+                    usados.add(x.imei);
+                    cambios.push({ tipo: 'imei', imei: x.imei, imeiNuevo: c.imei, nombre: eqNombre(x), antes: x.estado,
+                        aDisponible: contadosSet.has(c.imei), marcado: !delicado(x.estado) });
+                } else if (contadosSet.has(c.imei)) {
+                    cambios.push({ tipo: 'falta', imei: c.imei, nombre: c.original || eqNombre(c), marcado: false });
+                }
+            });
+            const disponibles = equipos.filter(e => e.estado === 'Disponible');
+            const revisar = disponibles.filter(e => !contadosSet.has(e.imei) && !usados.has(e.imei));
+            const muchos = revisar.length > 10 && revisar.length > disponibles.length * 0.2;
+            revisar.forEach(e => cambios.push({ tipo: 'revisar', imei: e.imei, nombre: eqNombre(e), antes: e.estado,
+                enExcel: enExcel.get(e.imei)?.estado || '', marcado: !muchos }));
+            return cambios;
+        }
+
+        async function eqCotejarConteo(event) {
+            const archivo = event.target.files[0];
+            event.target.value = '';
+            if (!archivo || !eqAdmin || eqGuardando) return;
+            eqGuardando = true;
+            const btn = document.getElementById('eq-btn-conteo');
+            const textoBtn = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '⏳ Leyendo conteo...';
+            try {
+                await eqAbrirCotejo(eqInterpretarExcel(await eqLeerExcelSubido(archivo)).nuevos);
+            } catch (e) {
+                console.error('Error cotejando el conteo:', e);
+                mostrarToast(eqMensajeError(e, 'No se pudo leer el conteo'), 7000);
+            } finally {
+                eqGuardando = false;
+                btn.disabled = false; btn.innerHTML = textoBtn;
+            }
+        }
+
+        // Botón del resultado de ⬆️ Cargar Excel: revisa los Disponibles con el mismo archivo, sin volver a subirlo
+        async function eqCotejarUltimoExcel() {
+            if (!eqAdmin || eqGuardando || !eqUltimoExcel.length) return;
+            eqCerrarModal('eq-import-modal');
+            eqGuardando = true;
+            try {
+                await eqAbrirCotejo(eqUltimoExcel);
+            } catch (e) {
+                console.error('Error revisando los disponibles:', e);
+                mostrarToast(eqMensajeError(e, 'No se pudieron revisar los disponibles'), 7000);
+            } finally {
+                eqGuardando = false;
+            }
+        }
+
+        // todos: equipos interpretados del Excel (eqInterpretarExcel). Lee lo último de la hoja y abre la revisión.
+        async function eqAbrirCotejo(todos) {
+            const contados = todos.filter(e => e.estado === 'Disponible');
+            if (!contados.length) throw new Error('El Excel no trae equipos en estado Disponible');
+            await eqLeerInventario();
+            eqRender();
+            eqConteoCambios = eqCompararConteo(contados, eqEquipos, todos);
+            eqRenderConteo(contados.length, eqEquipos.filter(e => e.estado === 'Disponible').length);
+            document.getElementById('eq-conteo-modal').classList.add('active');
+        }
+
+        function eqRenderConteo(nContados, nDisponibles) {
+            const item = (c, i, detalle) => `
+                <label style="display:flex; gap:0.5rem; align-items:flex-start; padding:0.45rem 0.55rem; border:1px solid var(--gray-200); border-radius:8px; margin-bottom:0.35rem; cursor:pointer;">
+                    <input type="checkbox" class="eq-conteo-chk" data-i="${i}" ${c.marcado ? 'checked' : ''} style="margin-top:0.2rem; width:auto;">
+                    <span style="font-size:0.82rem;"><strong>${escHtml(c.nombre)}</strong><br>
+                    <span style="color:var(--gray-600);">${detalle}</span></span></label>`;
+            const seccion = (titulo, tipo, detalle) => {
+                const lista = eqConteoCambios.map((c, i) => ({ c, i })).filter(x => x.c.tipo === tipo);
+                return lista.length ? `<div style="font-weight:600; font-size:0.88rem; margin:0.75rem 0 0.35rem;">${titulo} (${lista.length})</div>
+                    ${lista.map(x => item(x.c, x.i, detalle(x.c))).join('')}` : '';
+            };
+            const aviso = c => c.antes === 'Vendido' || c.antes === 'De baja'
+                ? ` · <span style="color:var(--danger);">⚠️ en la app figura ${escHtml(c.antes)}: márcalo solo si de verdad está en la tienda</span>` : '';
+            const faltan = eqConteoCambios.filter(c => c.tipo === 'falta');
+            const hayCambios = eqConteoCambios.some(c => c.tipo !== 'falta');
+            const revisar = eqConteoCambios.filter(c => c.tipo === 'revisar');
+            const muchos = revisar.length && revisar.every(c => !c.marcado);
+            document.getElementById('eq-conteo-resultado').innerHTML = `
+                <p style="font-size:0.88rem; margin-bottom:0.3rem;">📦 Disponibles en el Excel: <strong>${nContados}</strong> · Disponibles en la app: <strong>${nDisponibles}</strong></p>
+                ${!eqConteoCambios.length ? '<p style="font-weight:600; color:var(--success);">✅ Todo cuadra: los disponibles de la app coinciden con el Excel.</p>' : ''}
+                ${hayCambios ? '<p style="font-size:0.8rem; color:var(--gray-600);">Revisa la lista y desmarca lo que no quieras cambiar. Solo se corrigen los Disponibles.</p>' : ''}
+                ${seccion('✅ En el Excel están Disponibles: pasan a Disponible', 'disponible', c => `IMEI ${escHtml(c.imei)} · en la app estaba: ${escHtml(c.antes)}${aviso(c)}`)}
+                ${seccion('🔢 IMEI mal digitado: se corrige', 'imei', c => `En la app: ${escHtml(c.imei)} → en el Excel: <strong>${escHtml(c.imeiNuevo)}</strong>${c.aDisponible && c.antes !== 'Disponible' ? ` · pasa de ${escHtml(c.antes)} a Disponible` : ''}${aviso(c)}`)}
+                ${muchos ? `<p style="font-size:0.8rem; color:var(--danger); margin-top:0.75rem;">⚠️ Hay ${revisar.length} Disponibles de la app que no vienen Disponibles en el Excel. ¿El archivo trae todos los equipos? Quedaron sin marcar: márcalos solo si de verdad no están. Si el archivo solo trae equipos nuevos, cierra esto y usa ⬆️ Cargar Excel.</p>` : ''}
+                ${seccion('🔍 No están Disponibles en el Excel: pasan a Por revisar', 'revisar', c => `IMEI ${escHtml(c.imei)} · estaba Disponible en la app${c.enExcel ? ` · en el Excel: <strong>${escHtml(c.enExcel)}</strong>` : ' · no viene en el Excel'}`)}
+                ${faltan.length ? `<div style="font-weight:600; font-size:0.88rem; margin:0.75rem 0 0.35rem;">➕ Disponibles en el Excel que no están en la app (${faltan.length})</div>
+                    <div style="font-size:0.8rem; color:var(--gray-600); background:var(--gray-50); border-radius:6px; padding:0.4rem 0.6rem;">
+                        ${faltan.map(c => `<div>• ${escHtml(c.nombre)} (${escHtml(c.imei)})</div>`).join('')}
+                        <div style="margin-top:0.3rem;">Cárgalos con ⬆️ Cargar Excel.</div></div>` : ''}`;
+            document.getElementById('eq-btn-aplicar-conteo').style.display = hayCambios ? '' : 'none';
+        }
+
+        async function eqAplicarConteo() {
+            if (!eqAdmin || eqGuardando) return;
+            const marcados = [...document.querySelectorAll('#eq-conteo-resultado .eq-conteo-chk:checked')]
+                .map(ch => eqConteoCambios[+ch.dataset.i]).filter(c => c && c.tipo !== 'falta');
+            if (!marcados.length) { mostrarToast('⚠️ No hay cambios marcados'); return; }
+            eqGuardando = true;
+            const btn = document.getElementById('eq-btn-aplicar-conteo');
+            const textoBtn = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '⏳ Aplicando...';
+            try {
+                const id = eqSheetId || await eqBuscarArchivo();
+                if (!id) throw new Error('No se encontró la hoja de inventario');
+                const porImei = await eqLeerFilasEquipos(id);   // filas actuales de la hoja
+                const hoy = eqHoy(), cambios = [], movs = [];
+                marcados.forEach(c => {
+                    const e = porImei.get(c.imei);
+                    if (!e || e.estado !== c.antes) return;   // cambió mientras se revisaba (p. ej. se vendió): no se toca
+                    if (c.tipo === 'imei') {
+                        if (porImei.has(c.imeiNuevo)) return;   // el IMEI correcto ya existe: no se duplica
+                        e.imei = c.imeiNuevo;
+                        if (c.aDisponible) e.estado = 'Disponible';
+                        e.ultimoMov = `IMEI corregido: de ${c.imei} a ${c.imeiNuevo}`;
+                        e.notas = eqAgregarNota(e, `IMEI anterior: ${c.imei}`);
+                        movs.push([c.imeiNuevo, eqNombre(e), 'IMEI corregido (conteo)', `De ${c.imei} a ${c.imeiNuevo}${c.aDisponible && c.antes !== 'Disponible' ? ` · ${c.antes} → Disponible` : ''}`]);
+                    } else {
+                        const nuevo = c.tipo === 'revisar' ? 'Por revisar' : 'Disponible';
+                        e.estado = nuevo;
+                        e.ultimoMov = c.tipo === 'revisar' ? EQ_MOV_CONTEO_REVISAR : 'Conteo: está en la tienda';
+                        if (c.tipo === 'revisar') e.notas = eqAgregarNota(e, `No apareció en el conteo del ${eqFechaCorta(hoy)}`);
+                        movs.push([e.imei, eqNombre(e), `Cambio de estado: ${c.antes} → ${nuevo}`, `Conteo físico: ${c.tipo === 'revisar' ? 'no apareció en la tienda' : 'está en la tienda'}`]);
+                    }
+                    e.fechaMov = hoy;
+                    cambios.push(e);
+                });
+                if (cambios.length) {
+                    await eqEscribirFilas(id, cambios, []);
+                    await eqRegistrarMovimientos(id, movs);
+                }
+                eqCerrarModal('eq-conteo-modal');
+                mostrarToast(cambios.length ? `✅ Conteo aplicado: ${cambios.length} equipo(s) actualizados` : 'ℹ️ No había nada por cambiar');
+                await eqCargar();
+            } catch (e) {
+                console.error('Error aplicando el conteo:', e);
+                mostrarToast(eqMensajeError(e, 'No se pudo aplicar el conteo'), 7000);
+            } finally {
+                eqGuardando = false;
+                btn.disabled = false; btn.innerHTML = textoBtn;
+            }
+        }
+
+        // ----- Deshacer un conteo aplicado por error -----
+        // Un equipo que 📋 Cotejar conteo pasó de Disponible a Por revisar y al que no le ha pasado nada más desde entonces
+        // (su "Último movimiento" sigue siendo el del conteo) puede volver a Disponible. Lo vendido, enviado a
+        // mantenimiento o editado después ya tiene otro último movimiento y no aparece. Se agrupa por día del conteo y
+        // NADA se escribe hasta "Devolver a Disponible"; al aplicar se relee la hoja y se salta lo que cambió.
+        const EQ_MOV_CONTEO_REVISAR = 'Conteo: no apareció en la tienda';   // lo escribe eqAplicarConteo
+        let eqDeshacerLista = [];   // [{imei, nombre, fecha}]
+
+        function eqCandidatosDeshacer(equipos) {
+            return equipos.filter(e => e.estado === 'Por revisar' && e.ultimoMov === EQ_MOV_CONTEO_REVISAR);
+        }
+
+        function eqActualizarBotonDeshacer() {
+            const btn = document.getElementById('eq-btn-deshacer-conteo');
+            if (btn) btn.style.display = eqAdmin && eqCandidatosDeshacer(eqEquipos).length ? '' : 'none';
+        }
+
+        // Quita la última aparición exacta de una nota (las notas se unen con " | ", ver eqAgregarNota)
+        function eqQuitarNota(notas, nota) {
+            const partes = String(notas || '').split(' | ');
+            const i = partes.lastIndexOf(nota);
+            if (i >= 0) partes.splice(i, 1);
+            return partes.filter(Boolean).join(' | ');
+        }
+
+        async function eqAbrirDeshacerConteo() {
+            if (!eqAdmin || eqGuardando) return;
+            eqGuardando = true;
+            const btn = document.getElementById('eq-btn-deshacer-conteo');
+            const textoBtn = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '⏳ Revisando...';
+            try {
+                await eqLeerInventario();
+                eqRender();
+                eqDeshacerLista = eqCandidatosDeshacer(eqEquipos).map(e => ({ imei: e.imei, nombre: eqNombre(e), fecha: e.fechaMov }));
+                if (!eqDeshacerLista.length) { mostrarToast('ℹ️ No hay equipos que un conteo haya pasado a Por revisar'); return; }
+                eqRenderDeshacer();
+                document.getElementById('eq-deshacer-modal').classList.add('active');
+            } catch (e) {
+                console.error('Error revisando los conteos:', e);
+                mostrarToast(eqMensajeError(e, 'No se pudo leer el inventario'), 7000);
+            } finally {
+                eqGuardando = false;
+                btn.disabled = false; btn.innerHTML = textoBtn;
+            }
+        }
+
+        function eqRenderDeshacer() {
+            const fechas = [...new Set(eqDeshacerLista.map(c => c.fecha))].sort().reverse();
+            document.getElementById('eq-deshacer-resultado').innerHTML = `
+                <p style="font-size:0.82rem; color:var(--gray-600); margin-bottom:0.3rem;">Estos equipos pasaron de Disponible a Por revisar con 📋 Cotejar conteo y no han tenido otro movimiento desde entonces. Los marcados vuelven a Disponible y se les quita la nota del conteo.</p>
+                ${fechas.map(f => {
+                    const lista = eqDeshacerLista.map((c, i) => ({ c, i })).filter(x => x.c.fecha === f);
+                    return `<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin:0.75rem 0 0.35rem;">
+                            <span style="font-weight:600; font-size:0.88rem;">Conteo del ${eqFechaCorta(f)} (${lista.length})</span>
+                            <label style="display:flex; gap:0.3rem; align-items:center; font-size:0.8rem; cursor:pointer;">
+                                <input type="checkbox" class="eq-deshacer-todos" data-fecha="${escHtml(f)}" checked onchange="eqDeshacerMarcarTodos(this)" style="width:auto;"> Todos</label>
+                        </div>
+                        <div style="max-height:45vh; overflow-y:auto;">${lista.map(x => `
+                            <label style="display:flex; gap:0.5rem; align-items:flex-start; padding:0.45rem 0.55rem; border:1px solid var(--gray-200); border-radius:8px; margin-bottom:0.35rem; cursor:pointer;">
+                                <input type="checkbox" class="eq-deshacer-chk" data-i="${x.i}" data-fecha="${escHtml(f)}" checked style="margin-top:0.2rem; width:auto;">
+                                <span style="font-size:0.82rem;"><strong>${escHtml(x.c.nombre)}</strong><br>
+                                <span style="color:var(--gray-600);">IMEI ${escHtml(x.c.imei)}</span></span></label>`).join('')}
+                        </div>`;
+                }).join('')}`;
+        }
+
+        function eqDeshacerMarcarTodos(chk) {
+            document.querySelectorAll('#eq-deshacer-resultado .eq-deshacer-chk')
+                .forEach(c => { if (c.dataset.fecha === chk.dataset.fecha) c.checked = chk.checked; });
+        }
+
+        async function eqAplicarDeshacerConteo() {
+            if (!eqAdmin || eqGuardando) return;
+            const marcados = [...document.querySelectorAll('#eq-deshacer-resultado .eq-deshacer-chk:checked')]
+                .map(ch => eqDeshacerLista[+ch.dataset.i]).filter(Boolean);
+            if (!marcados.length) { mostrarToast('⚠️ No hay equipos marcados'); return; }
+            eqGuardando = true;
+            const btn = document.getElementById('eq-btn-aplicar-deshacer');
+            const textoBtn = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '⏳ Aplicando...';
+            try {
+                const id = eqSheetId || await eqBuscarArchivo();
+                if (!id) throw new Error('No se encontró la hoja de inventario');
+                const porImei = await eqLeerFilasEquipos(id);   // filas actuales de la hoja
+                const hoy = eqHoy(), cambios = [], movs = [];
+                marcados.forEach(c => {
+                    const e = porImei.get(c.imei);
+                    // tuvo otro movimiento mientras se revisaba (p. ej. se vendió): no se toca
+                    if (!e || e.estado !== 'Por revisar' || e.ultimoMov !== EQ_MOV_CONTEO_REVISAR) return;
+                    const dia = eqFechaCorta(e.fechaMov);
+                    e.estado = 'Disponible';
+                    e.ultimoMov = `Se deshizo el conteo del ${dia}: vuelve a Disponible`;
+                    e.notas = eqQuitarNota(e.notas, `No apareció en el conteo del ${dia}`);
+                    e.fechaMov = hoy;
+                    movs.push([e.imei, eqNombre(e), 'Cambio de estado: Por revisar → Disponible', `Se deshizo el conteo del ${dia}`]);
+                    cambios.push(e);
+                });
+                if (cambios.length) {
+                    await eqEscribirFilas(id, cambios, []);
+                    await eqRegistrarMovimientos(id, movs);
+                }
+                eqCerrarModal('eq-deshacer-modal');
+                mostrarToast(cambios.length ? `✅ ${cambios.length} equipo(s) volvieron a Disponible` : 'ℹ️ No había nada por cambiar');
+                await eqCargar();
+            } catch (e) {
+                console.error('Error deshaciendo el conteo:', e);
+                mostrarToast(eqMensajeError(e, 'No se pudo deshacer el conteo'), 7000);
+            } finally {
+                eqGuardando = false;
+                btn.disabled = false; btn.innerHTML = textoBtn;
+            }
+        }
+
+        // ----- Lista de precios -----
+        function eqPrecioFilaHTML(p) {
+            return `<div class="eq-precio-fila" style="display:grid; grid-template-columns:1.3fr 1fr 1.2fr auto; gap:0.35rem; margin-bottom:0.35rem;">
+                <input type="text" class="eq-p-modelo" value="${escHtml(p.modelo)}" placeholder="15 Pro Max">
+                <select class="eq-p-capacidad">${EQ_CAPACIDADES.map(c => `<option ${c === p.capacidad ? 'selected' : ''}>${c}</option>`).join('')}</select>
+                <input type="text" class="eq-p-precio" inputmode="numeric" value="${p.precio ? new Intl.NumberFormat('es-CO').format(p.precio) : ''}" placeholder="0" oninput="formatearInput(this)">
+                <button type="button" onclick="this.parentElement.remove()" style="border:none; background:var(--gray-200); border-radius:6px; cursor:pointer; padding:0 0.6rem;">🗑️</button>
+            </div>`;
+        }
+
+        function eqAbrirPrecios() {
+            if (!eqAdmin) return;
+            const lista = (eqPrecios.length ? eqPrecios : EQ_PRECIOS_INICIALES.map(([modelo, capacidad, precio]) => ({ modelo, capacidad, precio })))
+                .slice().sort((a, b) => eqOrdenModelo(a.modelo) - eqOrdenModelo(b.modelo) || eqOrdenCapacidad(a.capacidad) - eqOrdenCapacidad(b.capacidad));
+            document.getElementById('eq-precios-filas').innerHTML = `
+                <div style="display:grid; grid-template-columns:1.3fr 1fr 1.2fr auto; gap:0.35rem; font-size:0.75rem; font-weight:600; color:var(--gray-600); margin-bottom:0.25rem;">
+                    <span>Modelo</span><span>Capacidad</span><span>Precio</span><span></span></div>` + lista.map(eqPrecioFilaHTML).join('');
+            document.getElementById('eq-precios-modal').classList.add('active');
+        }
+
+        function eqAgregarFilaPrecio() {
+            document.getElementById('eq-precios-filas').insertAdjacentHTML('beforeend', eqPrecioFilaHTML({ modelo: '', capacidad: '128 GB', precio: 0 }));
+        }
+
+        async function eqGuardarPrecios() {
+            if (!eqAdmin || eqGuardando) return;
+            const filas = [...document.querySelectorAll('#eq-precios-filas .eq-precio-fila')].map(f => [
+                eqNormalizarModelo(f.querySelector('.eq-p-modelo').value), f.querySelector('.eq-p-capacidad').value,
+                parsearValor(f.querySelector('.eq-p-precio').value)
+            ]).filter(f => f[0]);
+            if (filas.some(f => !f[2])) { mostrarToast('⚠️ Hay modelos sin precio'); return; }
+            const claves = filas.map(f => `${f[0].toLowerCase()}|${f[1]}`);
+            if (new Set(claves).size !== claves.length) { mostrarToast('⚠️ Hay un modelo y capacidad repetidos'); return; }
+            eqGuardando = true;
+            const btn = document.getElementById('eq-btn-guardar-precios');
+            const textoBtn = btn.innerHTML;
+            btn.disabled = true; btn.innerHTML = '⏳ Guardando...';
+            try {
+                const id = eqSheetId || await eqBuscarArchivo() || await eqCrearArchivo();
+                await gapi.client.sheets.spreadsheets.values.clear({ spreadsheetId: id, range: 'Precios!A2:C' });
+                if (filas.length) {
+                    await gapi.client.sheets.spreadsheets.values.update({
+                        spreadsheetId: id, range: 'Precios!A2', valueInputOption: 'RAW', resource: { values: filas }
+                    });
+                }
+                await eqRegistrarMovimientos(id, [['', 'Lista de precios', 'Precios actualizados', `${filas.length} precio(s)`]]);
+                eqCerrarModal('eq-precios-modal');
+                mostrarToast('✅ Lista de precios actualizada');
+                await eqCargar();
+            } catch (e) {
+                console.error('Error guardando precios:', e);
+                mostrarToast(eqMensajeError(e, 'No se pudieron guardar los precios'), 6000);
+            } finally {
+                eqGuardando = false;
+                btn.disabled = false; btn.innerHTML = textoBtn;
+            }
+        }
+
+
+        // ----- El inventario se alimenta de Remisiones, Anulación y Garantías -----
+        // Venta de equipo propio (por IMEI) → Vendido · Retoma recibida (solo iPhone) → Por revisar (costo = valor de la retoma).
+        // Anulación → lo vendido vuelve a Disponible y la retoma queda marcada para verificar.
+        // Garantía → el que sale pasa a Vendido; el que entra, a Por revisar (o De baja si va al proveedor o es pérdida).
+        // Los prestados no se tocan. La operación del módulo ya quedó guardada: si el inventario falla, el paso
+        // va a la cola automática (dato tipo 'inventario') y la app lo repite sola SIN duplicar: cada cambio revisa
+        // si ya se aplicó (estado / último movimiento con el mismo documento) y, al reintentar, no se vuelven a
+        // escribir los movimientos que ya están en la pestaña Movimientos con ese documento.
+        const EQ_CACHE_MS = 2 * 60 * 1000;   // el aviso de IMEI relee el inventario si tiene más de 2 minutos
+        let eqImeiTimer = null;
+
+        function eqLimpiarImei(v) { return String(v || '').replace(/\s+/g, ''); }
+        function eqAgregarNota(e, nota) { return [e.notas, nota].filter(Boolean).join(' | '); }
+
+        // Lee la pestaña Equipos y devuelve un Map imei → equipo (con su fila real en la hoja)
+        async function eqLeerFilasEquipos(id) {
+            const r = await gapi.client.sheets.spreadsheets.values.get({ spreadsheetId: id, range: 'Equipos!A2:P' });
+            const porImei = new Map();
+            (r.result.values || []).map(eqFilaAObjeto).forEach(e => { if (e.imei && !porImei.has(e.imei)) porImei.set(e.imei, e); });
+            return porImei;
+        }
+
+        async function eqEscribirFilas(id, cambios, nuevos) {
+            if (cambios.length) {
+                await gapi.client.sheets.spreadsheets.values.batchUpdate({ spreadsheetId: id, resource: { valueInputOption: 'RAW',
+                    data: cambios.map(e => ({ range: `Equipos!A${e.fila}:P${e.fila}`, values: [eqObjetoAFila(e)] })) } });
+            }
+            if (nuevos.length) {
+                await gapi.client.sheets.spreadsheets.values.append({
+                    spreadsheetId: id, range: 'Equipos!A:P', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
+                    resource: { values: nuevos.map(eqObjetoAFila) }
+                });
+            }
+        }
+
+        // ¿El texto nombra exactamente este documento? (Remision-0012 no es Remision-00123)
+        function eqMencionaDoc(texto, docName) {
+            const s = String(texto || '');
+            for (let i = s.indexOf(docName); i >= 0; i = s.indexOf(docName, i + 1)) {
+                if (!/[\w-]/.test(s.charAt(i - 1)) && !/[\w-]/.test(s.charAt(i + docName.length))) return true;
+            }
+            return false;
+        }
+
+        // Movimientos ya escritos de un documento ("imei|movimiento"), para no repetirlos al reintentar
+        async function eqMovimientosDeDoc(id, docName) {
+            const r = await gapi.client.sheets.spreadsheets.values.get({ spreadsheetId: id, range: 'Movimientos!B2:E' });
+            const ya = new Set();
+            (r.result.values || []).forEach(m => { if (eqMencionaDoc(m[3], docName)) ya.add(`${String(m[0] || '').trim()}|${m[2] || ''}`); });
+            return ya;
+        }
+
+        // Remisión. dato: { docName, usuario, ventas: [{imei, descripcion, valor}], retomas: [{imei, descripcion, valor, estado}] }
+        function eqProcesarRemision(dato, porImei, hoy, lote) {
+            const docName = dato.docName;
+            for (const it of dato.ventas || []) {
+                const detalle = `${docName} · ${formatMoney(it.valor)} · ${dato.usuario || ''}`;
+                const e = porImei.get(it.imei);
+                if (!e) { lote.movs.push([it.imei, it.descripcion, 'Venta (no estaba en el inventario)', detalle]); continue; }
+                if (e.estado === 'Vendido' && e.remision === docName) {   // ya se aplicó (reintento): solo el movimiento
+                    lote.movs.push([it.imei, eqNombre(e), 'Venta', detalle]); continue;
+                }
+                const antes = e.estado, remAntes = e.remision;
+                Object.assign(e, { estado: 'Vendido', fechaMov: hoy, ultimoMov: `Vendido en ${docName}`, precioVenta: it.valor, remision: docName });
+                lote.cambios.push(e);
+                const extra = antes === 'Vendido' ? ` · ya figuraba vendido${remAntes ? ' en ' + remAntes : ''}`
+                    : antes !== 'Disponible' ? ` · estaba ${antes}` : '';
+                lote.movs.push([it.imei, eqNombre(e), 'Venta', detalle + extra]);
+            }
+            for (const rt of dato.retomas || []) {
+                const nota = `Retoma ${docName} · estado ${rt.estado || '-'}`;
+                const detalle = `${docName} · costo ${formatMoney(rt.valor)} · ${dato.usuario || ''}`;
+                const e = porImei.get(rt.imei);
+                if (e && (e.ultimoMov === `Retoma recibida en ${docName}` || String(e.notas || '').includes(`Retoma ${docName} ·`))) {
+                    lote.movs.push([rt.imei, eqNombre(e), 'Retoma recibida', detalle]); continue;   // ya se aplicó
+                }
+                if (e) {
+                    // Ya estuvo en el inventario (p. ej. se vendió antes): empieza un ciclo nuevo
+                    const antes = e.estado;
+                    Object.assign(e, { estado: 'Por revisar', fechaIngreso: hoy, fechaMov: hoy, ultimoMov: `Retoma recibida en ${docName}`,
+                        costo: rt.valor, costoMant: 0, precioVenta: 0, remision: '', notas: eqAgregarNota(e, nota) });
+                    if (e.fila && !lote.cambios.includes(e)) lote.cambios.push(e);
+                    lote.movs.push([rt.imei, eqNombre(e), 'Retoma recibida', `${detalle} · estaba ${antes}`]);
+                } else {
+                    const p = eqParsearEquipo(rt.descripcion);
+                    const nuevo = { imei: rt.imei, modelo: p.modelo || '', capacidad: p.capacidad || '', color: p.color || '', condicion: 'Usado',
+                        bateria: '', estado: 'Por revisar', fechaIngreso: hoy, fechaMov: hoy, ultimoMov: `Retoma recibida en ${docName}`,
+                        costo: rt.valor, costoMant: 0, precioVenta: 0, remision: '', original: rt.descripcion,
+                        notas: [nota, p.ok && p.modelo ? '' : '⚠️ Revisar modelo / capacidad'].filter(Boolean).join(' · ') };
+                    porImei.set(rt.imei, nuevo);
+                    lote.nuevos.push(nuevo);
+                    lote.movs.push([rt.imei, eqNombre(nuevo), 'Retoma recibida', detalle]);
+                }
+            }
+        }
+
+        // Anulación. dato: { docName: 'Remision-NNNN' (la venta anulada), usuario }
+        function eqProcesarAnulacion(dato, porImei, hoy, lote) {
+            const docName = dato.docName;
+            const movVenta = [`Venta anulada (${docName})`, 'Venta anulada', `${docName} anulada · vuelve a Disponible`];
+            const movRetoma = [`Retoma de ${docName} (remisión anulada)`, 'Retoma de remisión anulada', `${docName} anulada · verificar si el equipo sigue en el local`];
+            for (const e of porImei.values()) {
+                if (e.estado === 'Vendido' && e.remision === docName) {
+                    Object.assign(e, { estado: 'Disponible', fechaMov: hoy, ultimoMov: movVenta[0], precioVenta: 0, remision: '' });
+                    lote.cambios.push(e); lote.devueltos++;
+                    lote.movs.push([e.imei, eqNombre(e), movVenta[1], movVenta[2]]);
+                } else if (e.ultimoMov === movVenta[0]) {   // ya se aplicó (reintento): solo el movimiento
+                    lote.movs.push([e.imei, eqNombre(e), movVenta[1], movVenta[2]]);
+                } else if (e.ultimoMov === `Retoma recibida en ${docName}`) {
+                    Object.assign(e, { fechaMov: hoy, ultimoMov: movRetoma[0],
+                        notas: eqAgregarNota(e, `⚠️ ${docName} anulada: verificar si el equipo sigue en el local`) });
+                    lote.cambios.push(e);
+                    lote.movs.push([e.imei, eqNombre(e), movRetoma[1], movRetoma[2]]);
+                } else if (e.ultimoMov === movRetoma[0]) {
+                    lote.movs.push([e.imei, eqNombre(e), movRetoma[1], movRetoma[2]]);
+                }
+            }
+        }
+
+        // Garantía. dato: { docName, usuario, motivo, remisionOriginal,
+        //   entra: {imei, descripcion, precio, destino} | null, sale: {imei, descripcion, precio} | null }
+        function eqProcesarGarantia(dato, porImei, hoy, lote) {
+            const { docName, motivo } = dato;
+            const anotar = e => { if (e.fila && !lote.cambios.includes(e)) lote.cambios.push(e); };
+            if (dato.entra) {
+                const { imei, destino } = dato.entra;
+                const aInventario = destino === 'inventario';
+                const ultimo = aInventario ? `Devuelto en garantía (${docName})`
+                    : `Garantía ${docName}: ${destino === 'proveedor' ? 'devuelto al proveedor' : 'pérdida'}`;
+                const e = porImei.get(imei);
+                if (e && e.ultimoMov === ultimo) {   // ya se aplicó
+                    lote.movs.push([imei, eqNombre(e), 'Entra por garantía', `${docName} · destino ${destino}`]);
+                } else if (e) {
+                    const antes = e.estado;
+                    if (aInventario) {
+                        Object.assign(e, { estado: 'Por revisar', fechaIngreso: hoy, fechaMov: hoy, ultimoMov: ultimo,
+                            precioVenta: 0, remision: '', notas: eqAgregarNota(e, `Garantía ${docName}: ${motivo}`) });
+                    } else {
+                        Object.assign(e, { estado: 'De baja', fechaMov: hoy, ultimoMov: ultimo,
+                            notas: eqAgregarNota(e, `${destino === 'proveedor' ? 'Devuelto al proveedor' : 'Pérdida'} por garantía ${docName}`) });
+                    }
+                    anotar(e);
+                    lote.movs.push([imei, eqNombre(e), 'Entra por garantía', `${docName} · destino ${destino} · estaba ${antes}`]);
+                } else if (aInventario && eqParsearEquipo(dato.entra.descripcion).esIphone) {
+                    const p = eqParsearEquipo(dato.entra.descripcion);
+                    const nuevo = { imei, modelo: p.modelo || '', capacidad: p.capacidad || '', color: p.color || '', condicion: 'Usado',
+                        bateria: '', estado: 'Por revisar', fechaIngreso: hoy, fechaMov: hoy, ultimoMov: ultimo,
+                        costo: dato.entra.precio || 0, costoMant: 0, precioVenta: 0, remision: '', original: dato.entra.descripcion || '',
+                        notas: [`Garantía ${docName}: ${motivo}`, p.ok && p.modelo ? '' : '⚠️ Revisar modelo / capacidad'].filter(Boolean).join(' · ') };
+                    porImei.set(imei, nuevo);
+                    lote.nuevos.push(nuevo);
+                    lote.movs.push([imei, eqNombre(nuevo), 'Entra por garantía', `${docName} · costo ${formatMoney(dato.entra.precio || 0)}`]);
+                } else {
+                    lote.movs.push([imei, dato.entra.descripcion || '', 'Entra por garantía (no estaba en el inventario)', `${docName} · destino ${destino}`]);
+                }
+            }
+            if (dato.sale) {
+                const imei = dato.sale.imei;
+                const e = porImei.get(imei);
+                const ultimo = `Entregado en garantía (${docName})`;
+                const detalle = `${docName} · cambio de Remision-${dato.remisionOriginal || '?'} · ${formatMoney(dato.sale.precio || 0)}`;
+                if (!e) {
+                    lote.movs.push([imei, dato.sale.descripcion || '', 'Salida por garantía (no estaba en el inventario)', detalle]);
+                } else if (e.ultimoMov === ultimo) {   // ya se aplicó
+                    lote.movs.push([imei, eqNombre(e), 'Salida por garantía', detalle]);
+                } else {
+                    const antes = e.estado;
+                    Object.assign(e, { estado: 'Vendido', fechaMov: hoy, ultimoMov: ultimo, precioVenta: dato.sale.precio || 0, remision: docName });
+                    anotar(e);
+                    lote.movs.push([imei, eqNombre(e), 'Salida por garantía', detalle + (antes !== 'Disponible' ? ` · estaba ${antes}` : '')]);
+                }
+            }
+        }
+
+        const EQ_PROCESOS = { remision: eqProcesarRemision, anulacion: eqProcesarAnulacion, garantia: eqProcesarGarantia };
+
+        function eqCodigoError(e) {
+            return Number(e?.status || e?.result?.error?.code || (String(e?.message || '').match(/failed: (\d{3})/) || [])[1]) || 0;
+        }
+
+        // Aplica una operación al inventario y devuelve el lote escrito (null si aún no hay inventario).
+        // Lanza el error si falla: quien llama lo deja en la cola. reintento = true: antes de escribir quita
+        // los movimientos que ya estén (la vez anterior pudo quedar a medias o sin respuesta).
+        async function eqAplicarOperacion(dato, reintento) {
+            const procesar = EQ_PROCESOS[dato && dato.accion];
+            if (!procesar) return null;
+            try {
+                const id = await eqBuscarArchivo();
+                if (!id) return null;   // todavía no se ha creado el inventario: no hay nada que actualizar
+                const porImei = await eqLeerFilasEquipos(id);
+                const lote = { cambios: [], nuevos: [], movs: [], devueltos: 0 };
+                procesar(dato, porImei, eqHoy(), lote);
+                if (reintento && lote.movs.length) {
+                    const ya = await eqMovimientosDeDoc(id, dato.docName);
+                    lote.movs = lote.movs.filter(m => !ya.has(`${m[0]}|${m[2]}`));
+                }
+                await eqEscribirFilas(id, lote.cambios, lote.nuevos);
+                if (lote.movs.length) await eqRegistrarMovimientos(id, lote.movs, dato.usuario || '');
+                if (lote.cambios.length || lote.nuevos.length || lote.movs.length) eqCargadoEn = 0;   // el próximo aviso de IMEI relee
+                return lote;
+            } catch (e) {
+                if (eqCodigoError(e) === 404) eqSheetId = null;   // la hoja ya no existe: se vuelve a buscar
+                throw e;
+            }
+        }
+
+        // Paso pendiente para la cola automática (lo que ve el asesor en la lista de pendientes)
+        function eqFallaCola(e, dato) {
+            return { nombre: 'Inventario de equipos', detalle: colaMotivo(e, dato).texto, dato };
+        }
+        async function eqDejarEnCola(docName, e, dato) {
+            try {
+                await colaAgregar(docName, [eqFallaCola(e, dato)]);
+                colaProgramar(3000);
+            } catch (err) { console.error('No se pudo dejar el inventario en la cola:', err); }
+        }
+
+        // Al guardar una remisión (después de subirla a Drive). Si falla, el paso va a `fallas` → cola automática.
+        async function eqRegistrarDesdeRemision(documento, docName, fallas) {
+            const vistos = new Set(), ventas = [], retomas = [];
+            (documento.items || []).forEach(i => {
+                const imei = eqLimpiarImei(i.imei);
+                if (i.tipo === 'accesorio' || i.estado !== 'propio' || !imei || vistos.has(imei)) return;
+                vistos.add(imei);
+                ventas.push({ imei, descripcion: i.descripcion || '', valor: i.valor || 0 });
+            });
+            (documento.payments || []).forEach(p => {
+                const rt = p.retomaItem;
+                const imei = eqLimpiarImei(rt && rt.imei);
+                if (!imei || vistos.has(imei) || !eqParsearEquipo(rt.descripcion).esIphone) return;   // solo iPhone
+                vistos.add(imei);
+                retomas.push({ imei, descripcion: rt.descripcion || '', valor: rt.valor || 0, estado: rt.estado || '' });
+            });
+            if (!ventas.length && !retomas.length) return;
+            const dato = { tipo: 'inventario', accion: 'remision', docName, usuario: documento.asesor || '', ventas, retomas };
+            try {
+                await eqAplicarOperacion(dato, false);
+            } catch (e) {
+                console.error('Error actualizando el inventario desde la remisión:', e);
+                if (fallas) fallas.push(eqFallaCola(e, dato));
+                else await eqDejarEnCola(docName, e, dato);
+            }
+        }
+
+        // Anulación de una remisión. Devuelve un texto corto para sumar al aviso de la anulación.
+        // reintento = true cuando la remisión ya estaba anulada (se completa lo que haya faltado).
+        async function eqRevertirAnulacion(numeroFormateado, asesor, reintento) {
+            const dato = { tipo: 'inventario', accion: 'anulacion', docName: `Remision-${numeroFormateado}`, usuario: asesor || '' };
+            try {
+                const lote = await eqAplicarOperacion(dato, !!reintento);
+                return lote && lote.devueltos ? ` · 📱 ${lote.devueltos} equipo(s) volvieron a Disponible` : '';
+            } catch (e) {
+                console.error('Error devolviendo equipos al inventario por anulación:', e);
+                await eqDejarEnCola(`Remision-${numeroFormateado}-ANULACION`, e, dato);
+                return ' · ⏳ el inventario de equipos se actualizará solo';
+            }
+        }
+
+        // Cambio por garantía (después de guardarla). Los prestados que salen no se tocan (van a Pagar Prestadores).
+        async function eqRegistrarDesdeGarantia(doc, docName) {
+            if (!doc) return;
+            const entra = doc.equipo_que_entra || {}, sale = doc.equipo_que_sale || {};
+            const imeiEntra = eqLimpiarImei(entra.imei);
+            const imeiSale = sale.estado === 'prestado' ? '' : eqLimpiarImei(sale.imei);
+            if (!imeiEntra && !imeiSale) return;
+            const dato = {
+                tipo: 'inventario', accion: 'garantia', docName,
+                usuario: (doc.autorizacion && doc.autorizacion.autorizado_por) || '',
+                motivo: (doc.motivo && (doc.motivo.descripcion || doc.motivo.tipo)) || '',
+                remisionOriginal: doc.remision_original || '',
+                entra: imeiEntra ? { imei: imeiEntra, descripcion: entra.descripcion || '', precio: entra.precio || 0, destino: entra.destino || 'inventario' } : null,
+                sale: imeiSale ? { imei: imeiSale, descripcion: sale.descripcion || '', precio: sale.precio || 0 } : null
+            };
+            try {
+                await eqAplicarOperacion(dato, false);
+            } catch (e) {
+                console.error('Error actualizando el inventario desde la garantía:', e);
+                await eqDejarEnCola(docName, e, dato);
+                mostrarToast('ℹ️ La garantía quedó guardada. El inventario de equipos se actualizará solo en un momento.', 6000);
+            }
+        }
+
+        // Aviso debajo del IMEI en Remisiones: qué equipo es y si está disponible (solo avisa, no bloquea)
+        function eqRemisionImeiCambio() {
+            clearTimeout(eqImeiTimer);
+            const info = document.getElementById('eq-rem-imei-info');
+            if (info) info.style.display = 'none';
+            eqImeiTimer = setTimeout(eqRemisionRevisarImei, 600);
+        }
+
+        function eqRemisionOcultarImei() {
+            clearTimeout(eqImeiTimer);
+            const info = document.getElementById('eq-rem-imei-info');
+            if (info) { info.style.display = 'none'; info.innerHTML = ''; }
+        }
+
+        async function eqRemisionRevisarImei() {
+            const campo = document.getElementById('item-imei');
+            const info = document.getElementById('eq-rem-imei-info');
+            if (!campo || !info) return;
+            const imei = eqLimpiarImei(campo.value);
+            info.style.display = 'none';
+            if (imei.length < 10 || !accessToken) return;
+            try {
+                if (!eqCargado || Date.now() - eqCargadoEn > EQ_CACHE_MS) await eqLeerInventario(false);
+            } catch (e) {
+                console.warn('No se pudo consultar el inventario de equipos:', e);
+                return;
+            }
+            if (eqLimpiarImei(campo.value) !== imei || !eqSheetId) return;   // cambió mientras consultaba / aún no hay inventario
+            const e = eqEquipos.find(x => x.imei === imei);
+            let html, fondo, color;
+            if (!e) {
+                html = 'ℹ️ Este IMEI no está en el inventario de equipos.';
+                fondo = 'var(--gray-100)'; color = 'var(--gray-700)';
+            } else if (e.estado === 'Disponible') {
+                const precio = eqPrecioDe(e.modelo, e.capacidad);
+                html = `✅ En inventario: <strong>${escHtml(eqNombre(e))}</strong> · Disponible${precio ? ` · Precio de lista ${formatMoney(precio)}` : ''}`;
+                fondo = '#dcfce7'; color = '#166534';
+                const desc = document.getElementById('item-descripcion');
+                if (desc && !desc.value.trim()) desc.value = eqNombre(e);
+            } else if (e.estado === 'Vendido') {
+                html = `⚠️ <strong>${escHtml(eqNombre(e))}</strong> figura como <strong>VENDIDO</strong>${e.remision ? ` en ${escHtml(e.remision)}` : ''}${e.fechaMov ? ` (${eqFechaCorta(e.fechaMov)})` : ''}. Revisa el IMEI antes de continuar.`;
+                fondo = '#fee2e2'; color = '#991b1b';
+            } else {
+                html = `⚠️ <strong>${escHtml(eqNombre(e))}</strong> figura como <strong>${escHtml(e.estado)}</strong>. Confirma con el administrador antes de venderlo.`;
+                fondo = '#fef3c7'; color = '#92400e';
+            }
+            info.innerHTML = html;
+            info.style.background = fondo; info.style.color = color;
+            info.style.display = 'block';
         }
 
         // ============= LÓGICA COBROS PENDIENTES Y PRESTADOS =============
