@@ -9,7 +9,7 @@
 
 PWA (Progressive Web App) de un solo archivo para la operación de **SKADIICELL S.A.S.**
 (venta y servicio de equipos iPhone). Toda la aplicación vive en **`index.html`**
-(~11.900 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
+(~12.200 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
 
 - **Sin frameworks**: JavaScript vanilla. No hay React, Vue, ni bundlers.
 - **Sin compilación**: el archivo se sirve tal cual. No hay `npm build`, no hay `dist/`.
@@ -69,7 +69,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Garantías / Cambios  | `gar…`           | Cambio de equipo, diferencia de precios, autorización por clave; pestaña 📋 Lista con 🔎 Detalle |
 | Pagar Prestadores    | `prest…`, `prestadores…` | Agrupa equipos prestados pendientes y registra pagos |
 | Ingresos Pendientes  | `ing…`           | Cobros a empresas financieras |
-| Inventario / Gastos  | `inv…`, `gas…`   | Inventario y gastos con categorías y aprobaciones |
+| Inventario / Gastos  | `inv…`, `gas…`   | Menú "📦 Inventario y Gastos": pestañas 💸 Nuevo gasto, 📋 Gastos (con clave, totales por categoría) y 📦 Bajas (solicitudes y aprobación) |
 | Buscar Remisión      | `bus…`           | Busca por número, cliente, NIT, teléfono o IMEI; detalle y reenvío por WhatsApp |
 | Índice de remisiones | `idx…`           | Resumen de cada remisión en IndexedDB del celular; solo lee de Drive lo nuevo o modificado |
 | Resumen del día      | `res…`           | Ventas de una fecha (sin anuladas): totales, por medio de pago y por asesor; compartir por WhatsApp. **Con clave** (ver Asesores) |
@@ -168,6 +168,24 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   equipos (`eqRegistrarDesdeGarantia`). El modal de éxito lo muestra en la caja azul `gar-success-pendientes` (se actualiza
   sola, `garRefrescarPendientes`); "Intentar ahora" (`garReintentarPendientes`) fuerza la cola y cerrar no pregunta (salvo
   `colaSoloMemoria`). Si no se pudo subir la garantía, el aviso dice el motivo (`garMotivoError`) y el formulario se conserva.
+
+### Gastos (`gas…`)
+- Mismo formato que IMAX (no cambiarlo): `Gasto-NNNN.json` en la carpeta `gastos` (`tipo:'gasto', numero, fecha_registro,
+  categoria, proveedor, descripcion, monto, fecha_gasto` (AAAA-MM-DD del formulario)`, metodo_pago, referencia, notas, asesor,
+  soporte_foto, soporte_foto2, estado:'pendiente_contabilizar'`), fotos `Gasto-NNNN-Soporte.jpg` / `-Soporte2.jpg` en la misma
+  carpeta y categorías en `CATEGORIAS-GASTOS.json` (`{ categorias: [...] }`; se crea con `GAS_CATS_DEFAULT` si no existe y se lee
+  aunque tenga comas de más o de menos). En pantalla el número se ve `Gas-NNNN`.
+- Pestañas (`gasMostrarTab`): 💸 Nuevo gasto (`gas-tab-content-nuevo`), 📋 Gastos (`gas-tab-content-lista`) y 📦 Bajas
+  (`gas-tab-content-categorias`: es Inventario, el nombre viene de antes). Al entrar al módulo abre Bajas, como antes.
+- **Registrar** pide asesor con permiso `registrar_gastos` (o administrador) + clave (`gasPuedeRegistrar`); la lista de nombres
+  solo trae a quien tiene el permiso. Antes de guardar se relee el consecutivo (todos los `Gasto-NNNN.json`,
+  `gasLeerConsecutivo`) y se verifica que el número esté libre, como en Inventario. Una vez subido el JSON, la foto que falla va
+  a la cola automática (`{tipo: 'foto'}`) y nada lo hace repetir; si no se subió, el aviso dice el motivo (`gasMotivoError`).
+- **📋 Gastos** pide asesor con el mismo permiso + clave; la sesión se cierra al salir del módulo, con "Salir" o tras 5 minutos
+  en segundo plano (`gasCerrarSesion`). Lee todos los gastos (en memoria; al actualizar solo los nuevos o modificados), filtra por
+  mes (`gas-mes`, arranca en el actual; "Todos los meses") y muestra total, **totales por categoría** y cada gasto con sus fotos.
+- **Categorías**: la administración (permiso `administrador`) las edita en la lista (`gas-cats-card`, `gasCatGuardar` con
+  `sinDobleToque`). Si el archivo no se pudo leer (`gasCatsOk` falso) no se reescribe. Quitar una no cambia los gastos viejos.
 
 ### Accesorios
 - `CONFIG_NEGOCIO.accesorios` (= `ACCESORIOS_CATALOGO`): `{ codigo, nombre, categoria }`. El **código**
