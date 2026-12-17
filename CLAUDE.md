@@ -96,9 +96,10 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 - Salen del archivo **`CLAVES-ASESORES-V2`** en Drive (`aseLista(modulo)`): `"activo": false` los oculta y
   `"solo_remisiones": true` los deja solo como Asesor Principal y colaboradores de Remisiones (no en
   Mantenimientos ni Inventario). Agregar un asesor = agregarlo al archivo; no se toca el código.
-- Listas **de transición** en `CONFIG_NEGOCIO.asesores`: `respaldo` (hoy Camilo, Sirley, Josue, Nicolas,
-  Karime: se muestran aunque aún no estén en el archivo; si están, manda el archivo) y `ocultos` (hoy Male y
-  Sandra: no se muestran aunque sigan en el archivo sin `activo: false`). Vaciarlas cuando el archivo esté al día.
+- Listas **de transición** en `CONFIG_NEGOCIO.asesores`: `respaldo` (hoy Camilo, Sirley, Nicolas y Sara: se muestran
+  aunque aún no estén en el archivo; si están, manda el archivo) y `ocultos` (hoy Male, Sandra, Josue y Karime: ya no
+  trabajan; no se muestran aunque sigan en el archivo sin `activo: false`). Vaciarlas cuando el archivo esté al día.
+  Equipo actual (dic. 2026): Camilo y Sirley administradores; Nicolas y Sara asesores (los roles y claves van en el archivo).
 - La última lista leída se guarda en el celular (`skadii-asesores`, solo nombres, nunca claves) y se usa si
   Drive falla, para no dejar la venta sin asesores. El archivo se busca por nombre (el más reciente) si su ID
   falla, y se lee aunque tenga comas de más o de menos (`aseDescargarClaves`, `aseParsearJSON`).
