@@ -92,7 +92,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   `creditoSolicitado` (valor del equipo + adicional); `amount` sigue siendo el valor del equipo. `cuotaInicial: [...]` =
   medios con que se puede dar la cuota inicial de ese crédito (botón "💵 Registrar cuota inicial", `cuo…`): la cuota es un
   pago más marcado `cuotaInicial: <código del crédito>` y el crédito guarda `cuotaInicialMonto`; el `Cobro-…` de E-Credit
-  sigue esperando el valor del equipo y guarda además `credito_solicitado`, `adicional` y `cuota_inicial`. Bancolombia y Datáfono quedan **comentados** en la lista, listos para dejar cobro a 7 días: no
+  espera el crédito solicitado (lo que consigna E-Credit: valor financiado + adicional, sin la cuota inicial, que ya la
+  recibió la tienda) y guarda `valor_equipo`, `credito_solicitado`, `adicional` y `cuota_inicial`. Bancolombia y Datáfono quedan **comentados** en la lista, listos para dejar cobro a 7 días: no
   activarlos sin confirmar.
   `RECARGOS`, `EMPRESAS_FINANCIERAS`, `ING_DIAS_PLAZO` y `REM_NOMBRES_MEDIOS` se derivan de aquí;
   la lista `#payment-method` la llena `negAplicar()`. Un medio que ya no esté muestra su código.
