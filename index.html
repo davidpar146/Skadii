@@ -1151,6 +1151,9 @@
                     <!-- Los medios se llenan desde CONFIG_NEGOCIO.mediosPago (negAplicar) -->
                 </select>
             </div>
+            <!-- Cuota inicial de un crédito en curso (cuo…): aviso mientras se registra con efectivo, transferencia o retoma -->
+            <div id="cuo-aviso" style="display:none; background:#ede9fe; color:#5b21b6; border-radius:8px; padding:0.6rem 0.75rem; font-size:0.85rem; margin-bottom:0.75rem;"></div>
+            <div id="cuo-box" class="rec-section" style="display:none; margin:0 0 0.75rem; background:#f5f3ff; border-color:#c4b5fd;"></div>
             <div class="form-group" id="payment-amount-group">
                 <label>Monto *</label>
                 <input type="text" id="payment-amount" inputmode="numeric" placeholder="0" oninput="formatearInput(this); recActualizarMonto()">
@@ -2849,6 +2852,10 @@
             //   descontable: true → el recargo puede ir "➖ Descontado del cupo (cupo completo)": lo digitado es el
             //                cupo usado, se le resta el recargo y el abono real a la venta es el resto.
             //   soloFoto: true → el medio pide la foto del comprobante (sin referencia). Útil para medios nuevos.
+            //   recargoInterno: true → el recargo siempre va sumado al crédito que se solicita (no se pregunta cómo se
+            //                paga) y es solo para el registro contable interno: NO sale en el comprobante del cliente.
+            //   cuotaInicial: [medios] → botón "💵 Cuota inicial": lo que el cliente dio se registra como un pago más
+            //                con uno de esos medios y el crédito queda por el resto (cuo…).
             mediosPago: [
                 { codigo: 'efectivo',      nombre: 'Efectivo',      icono: '💵' },
                 { codigo: 'transferencia', nombre: 'Transferencia', icono: '🏦' },
@@ -2858,7 +2865,8 @@
                 { codigo: 'addi',          nombre: 'ADDI',          icono: '🔵', recargoPct: 12, cobro: { plazoDias: 30 }, descontable: false },
                 { codigo: 'gora',          nombre: 'Gora',          icono: '🟣', recargoPct: 12, cobro: { plazoDias: 30 } },
                 { codigo: 'coordinadora',  nombre: 'Coordinadora',  icono: '📦', cobro: { plazoDias: 15 } },
-                { codigo: 'ecredit',       nombre: 'E-Credit',      icono: '🟪', recargoPct: 10, cobro: { plazoDias: 30 } },
+                { codigo: 'ecredit',       nombre: 'E-Credit',      icono: '🟪', recargoPct: 12, recargoInterno: true,
+                  cuotaInicial: ['efectivo', 'transferencia', 'retoma'], cobro: { plazoDias: 30 } },
                 // Listos por si se decide que dejen cobro pendiente (en IMAX, a 7 días). NO activar sin confirmar:
                 // { codigo: 'bancolombia', nombre: 'Bancolombia', icono: '🟡', soloFoto: true, cobro: { plazoDias: 7 } },
                 // { codigo: 'datafono',    nombre: 'Datáfono',    icono: '💳', soloFoto: true, cobro: { plazoDias: 7 } },
@@ -3518,8 +3526,9 @@
             const linkDrive = `https://drive.google.com/file/d/${fileId}/view`;
             const colaboradores = documento.colaboradores.map(c => c.nombre).join(', ');
             const pagos = documento.payments.map(p =>
-                `${negNombreMedio(p.method)}: ${formatMoney(p.amount)}` +
-                (p.cupoUsado ? ` (cupo ${formatMoney(p.cupoUsado)} − ${p.recargoPct}%)` : '')).join('; ');
+                `${negNombreMedio(p.method)}${p.cuotaInicial ? ` (cuota inicial ${negNombreMedio(p.cuotaInicial)})` : ''}: ${formatMoney(p.amount)}` +
+                (p.cupoUsado ? ` (cupo ${formatMoney(p.cupoUsado)} − ${p.recargoPct}%)` : '') +
+                (p.recargoInterno && p.recargoMonto > 0 ? ` (adicional ${p.recargoPct}% ${formatMoney(p.recargoMonto)} · crédito solicitado ${formatMoney(p.creditoSolicitado || (p.amount + p.recargoMonto))})` : '')).join('; ');
 
             const filas = documento.items.map(item => [
                 docName,
@@ -4709,6 +4718,13 @@
                         photoSection.style.display = 'block';   // medio configurado: solo la foto del comprobante
                     }
                     recActualizarPorMetodo();
+                    if (cuoEnCurso && this.value !== cuoEnCurso.metodo) {
+                        // Cambió a mano a otro medio: se descarta la cuota; si volvió al crédito, recupera lo que tenía
+                        const c = cuoEnCurso;
+                        cuoCancelar(true);
+                        if (this.value === c.credito) cuoRestaurarDatos(c);
+                    }
+                    cuoRender();
                 });
             }
         });
@@ -4737,6 +4753,8 @@
         function recOpcionesTexto(method) {
             return (recOpcionesDe(method) || []).map(p => p + '%').join(' o ');
         }
+        // Recargo solo para el registro interno (recargoInterno: true): va sumado al crédito y no sale en el comprobante
+        function recInterno(method) { return !!(negMedio(method) && negMedio(method).recargoInterno); }
         // Medio con "descontado del cupo" encendido en CONFIG_NEGOCIO (descontable: true)
         function recDescontable(method) { return !!(negMedio(method) && negMedio(method).descontable); }
         function recEsDescontado(method) { return recFormaActual === 'descontado' && recDescontable(method); }
@@ -4749,7 +4767,8 @@
         // Con "cupo completo" el campo Monto es el cupo usado, no el abono.
         function recActualizarEtiquetaMonto(method) {
             const lbl = document.querySelector('#payment-amount-group label');
-            if (lbl) lbl.textContent = recEsDescontado(method) ? `Cupo ${negNombreMedio(method)} usado (completo) *` : 'Monto *';
+            if (lbl) lbl.textContent = recEsDescontado(method) ? `Cupo ${negNombreMedio(method)} usado (completo) *`
+                : recInterno(method) ? `Valor del equipo que financia ${negNombreMedio(method)} *` : 'Monto *';
         }
         function recSetCreditoPct(p) { recCreditoPct = p; recRender(); }
         function recSetForma(f) { recFormaActual = f; recRender(); }
@@ -4783,7 +4802,17 @@
                         ${opciones.map(p => `<div class="rec-btn ${recCreditoPct === p ? 'on' : ''}" onclick="recSetCreditoPct(${Number(p)})">${Number(p)}%</div>`).join('')}
                     </div>`;
             }
-            if (pct) {
+            if (pct && recInterno(method)) {
+                // Va sumado al crédito que se solicita; es para el registro interno, el cliente no lo ve
+                const recargo = Math.round(base * pct / 100);
+                html = `<div class="rec-title">💠 Adicional ${escHtml(negNombreMedio(method))} (registro interno)</div>
+                    <div class="rec-calc">
+                        <div>Valor del equipo: <strong>${formatMoney(base)}</strong></div>
+                        <div>Adicional <strong>${pct}%</strong>: <strong>${formatMoney(recargo)}</strong></div>
+                        <div style="margin-top:0.25rem;">Crédito a solicitar: <strong>${formatMoney(base + recargo)}</strong></div>
+                    </div>
+                    <div class="rec-sub" style="font-weight:400;">🔒 El adicional no sale en el comprobante del cliente.</div>`;
+            } else if (pct) {
                 const recargo = Math.round(base * pct / 100);
                 const descontado = recEsDescontado(method);
                 html += (descontado
@@ -4806,6 +4835,145 @@
                 html += `<div class="rec-sub" style="color:var(--gray-500); font-weight:400;">Selecciona ${recOpcionesTexto(method)} para calcular el recargo.</div>`;
             }
             box.innerHTML = html;
+        }
+
+        // ===== Cuota inicial de un crédito (cuo…) =====
+        // Medios con `cuotaInicial: [...]` en CONFIG_NEGOCIO (hoy E-Credit). Lo que el cliente dio de cuota inicial se
+        // registra como un pago más (efectivo, transferencia o retoma, con sus validaciones de siempre) marcado
+        // `cuotaInicial: <código del crédito>`; al agregarlo, el formulario vuelve al crédito con el saldo como valor a
+        // financiar y con la referencia y las fotos del crédito que ya se hubieran tomado.
+        let cuoEnCurso = null;   // { credito, metodo, referencia, fotos } mientras se registra la cuota
+
+        function cuoMediosDe(method) {
+            const m = negMedio(method);
+            return m && Array.isArray(m.cuotaInicial) && m.cuotaInicial.length ? m.cuotaInicial : null;
+        }
+        function cuoSaldo() {
+            return currentItems.reduce((s, i) => s + (i.total || 0), 0) - currentPayments.reduce((s, p) => s + (p.amount || 0), 0);
+        }
+        // El crédito guarda cuánto se dio de cuota inicial (registro interno); se recalcula si se borra un pago
+        function cuoSincronizar() {
+            currentPayments.forEach(p => {
+                if (!cuoMediosDe(p.method)) return;
+                const cuota = currentPayments.filter(x => x.cuotaInicial === p.method).reduce((s, x) => s + (x.amount || 0), 0);
+                if (cuota > 0) p.cuotaInicialMonto = cuota; else delete p.cuotaInicialMonto;
+            });
+            cuoRender();
+        }
+        function cuoRender() {
+            const box = document.getElementById('cuo-box');
+            if (!box) return;
+            const method = document.getElementById('payment-method').value;
+            const medios = cuoMediosDe(method);
+            if (!medios || cuoEnCurso) { box.style.display = 'none'; box.innerHTML = ''; return; }
+            const hechas = currentPayments.filter(p => p.cuotaInicial === method);
+            const ICONOS = { efectivo: '💵', transferencia: '🏦', retoma: '🔄' };
+            box.style.display = 'block';
+            box.innerHTML = `
+                <div class="rec-title" style="color:#5b21b6;">💵 Cuota inicial</div>
+                <div class="rec-sub" style="font-weight:400;">${hechas.length
+                    ? `✅ Registrada: ${hechas.map(p => `${escHtml(negNombreMedio(p.method))} ${formatMoney(p.amount)}`).join(' · ')}. El crédito queda por el resto.`
+                    : 'Si el cliente dio cuota inicial, regístrala primero: el crédito queda por el resto.'}</div>
+                <button type="button" class="btn btn-secondary" id="cuo-btn-abrir" style="padding:0.55rem; font-size:0.85rem;" onclick="cuoAbrir()">💵 ${hechas.length ? 'Agregar otra cuota inicial' : 'Registrar cuota inicial'}</button>
+                <div id="cuo-form" style="display:none; margin-top:0.6rem;">
+                    <div class="form-group" style="margin-bottom:0.4rem;">
+                        <label>Valor que dio el cliente *</label>
+                        <input type="text" id="cuo-valor" inputmode="numeric" placeholder="0" oninput="formatearInput(this)">
+                    </div>
+                    <div class="rec-sub">¿Cómo la pagó?</div>
+                    <div class="rec-btns">
+                        ${medios.map(m => `<div class="rec-btn" onclick="cuoCon(${jsArg(m)})">${ICONOS[m] || '💰'} ${escHtml(negNombreMedio(m))}</div>`).join('')}
+                    </div>
+                </div>`;
+        }
+        function cuoAbrir() {
+            const f = document.getElementById('cuo-form');
+            if (!f) return;
+            f.style.display = 'block';
+            document.getElementById('cuo-btn-abrir').style.display = 'none';
+            document.getElementById('cuo-valor').focus();
+        }
+        // Cambia el formulario al medio de la cuota con el valor puesto. La referencia y las fotos del crédito que ya
+        // estuvieran se guardan aparte (si no, quedarían pegadas al pago de la cuota) y vuelven al regresar al crédito.
+        function cuoCon(metodo) {
+            const sel = document.getElementById('payment-method');
+            const credito = sel.value;
+            if (!(cuoMediosDe(credito) || []).includes(metodo)) return;
+            const valor = parsearValor(document.getElementById('cuo-valor').value);
+            if (metodo !== 'retoma' && valor <= 0) { marcarCampoFaltante('cuo-valor', '⚠️ Escribe el valor que dio el cliente'); return; }
+            const ref = document.getElementById('payment-reference');
+            const fotos = {};
+            REM_FOTOS.forEach(t => { if (capturedPhotos[t]) fotos[t] = capturedPhotos[t]; });
+            cuoEnCurso = { credito, metodo, referencia: ref.value, fotos };
+            ref.value = '';
+            remLimpiarFotos();
+            resetPhotoButtons();
+            sel.value = metodo;
+            sel.dispatchEvent(new Event('change'));
+            if (metodo === 'retoma') {
+                document.getElementById('retoma-cantidad').value = '1';
+                const rv = document.getElementById('retoma-valor');
+                rv.value = valor > 0 ? String(valor) : '';
+                formatearInput(rv);
+            } else {
+                const amt = document.getElementById('payment-amount');
+                amt.value = String(valor);
+                formatearInput(amt);
+                recActualizarMonto();
+            }
+            const aviso = document.getElementById('cuo-aviso');
+            aviso.innerHTML = `💵 Registrando la <strong>cuota inicial de ${escHtml(negNombreMedio(credito))}</strong> con ${escHtml(negNombreMedio(metodo))}.
+                Completa los datos y toca "➕ Agregar Pago": después sigues con ${escHtml(negNombreMedio(credito))}.
+                <a href="#" onclick="cuoCancelar(); return false;" style="color:#5b21b6; font-weight:600; margin-left:0.25rem;">Cancelar</a>`;
+            aviso.style.display = 'block';
+        }
+        // Devuelve el formulario al crédito con lo que tenía (referencia y fotos)
+        function cuoRestaurarCredito(c) {
+            const sel = document.getElementById('payment-method');
+            sel.value = c.credito;
+            sel.dispatchEvent(new Event('change'));
+            cuoRestaurarDatos(c);
+        }
+        function cuoRestaurarDatos(c) {
+            document.getElementById('payment-reference').value = c.referencia || '';
+            Object.entries(c.fotos || {}).forEach(([t, foto]) => {
+                capturedPhotos[t] = foto;
+                const btn = document.getElementById(`btn-${t}`);
+                if (btn) { btn.classList.add('captured'); btn.innerHTML = btn.innerHTML.replace('📸', '✅'); }
+            });
+        }
+        function cuoVolverAlCredito(c) {
+            cuoRestaurarCredito(c);
+            const saldo = cuoSaldo();
+            if (saldo > 0) {
+                const amt = document.getElementById('payment-amount');
+                amt.value = String(saldo);
+                formatearInput(amt);
+                recActualizarMonto();
+            }
+            mostrarToast(`✅ Cuota inicial agregada. Sigue con ${negNombreMedio(c.credito)}${saldo > 0 ? ` por ${formatMoney(saldo)}` : ''}`, 5000);
+        }
+        // Cancelar la cuota en curso y volver al crédito. soloDescartar: el asesor cambió a mano de medio (no se
+        // vuelve al crédito; el listener del método recupera los datos si eligió el mismo crédito).
+        function cuoCancelar(soloDescartar) {
+            const c = cuoEnCurso;
+            if (!c) return;
+            cuoEnCurso = null;
+            document.getElementById('cuo-aviso').style.display = 'none';
+            if (!soloDescartar) {
+                document.getElementById('payment-amount').value = '';
+                document.getElementById('retoma-valor').value = '';
+                remLimpiarFotos();
+                resetPhotoButtons();
+                cuoRestaurarCredito(c);
+            }
+        }
+        function cuoReset() {
+            cuoEnCurso = null;
+            const aviso = document.getElementById('cuo-aviso');
+            if (aviso) { aviso.style.display = 'none'; aviso.innerHTML = ''; }
+            const box = document.getElementById('cuo-box');
+            if (box) { box.style.display = 'none'; box.innerHTML = ''; }
         }
 
         function agregarPago() {
@@ -4859,6 +5027,7 @@
             if (recTieneRecargo(method)) {
                 const pctR = recPctDe(method);
                 if (!pctR) { mostrarToast(`⚠️ Elige el porcentaje del crédito (${recOpcionesTexto(method)})`); return; }
+                if (recInterno(method)) recFormaActual = 'sumado';   // siempre sumado al crédito que se solicita
                 if (!recFormaActual) { mostrarToast('⚠️ Indica cómo se paga el recargo'); return; }
                 payment.recargoPct = pctR;
                 payment.recargoMonto = Math.round(amount * pctR / 100);
@@ -4870,18 +5039,27 @@
                     payment.cupoUsado = amount;
                     payment.amount = amount - payment.recargoMonto;
                 }
+                if (recInterno(method)) {
+                    payment.recargoInterno = true;
+                    payment.creditoSolicitado = amount + payment.recargoMonto;   // valor del equipo + adicional
+                }
             } else {
                 payment.recargoPct = 0;
                 payment.recargoMonto = 0;
                 payment.recargoForma = null;
             }
+            // Cuota inicial de un crédito (cuo…): este pago queda marcado y el formulario vuelve al crédito
+            const cuotaDe = cuoEnCurso && cuoEnCurso.metodo === method ? cuoEnCurso : null;
+            if (cuotaDe) payment.cuotaInicial = cuotaDe.credito;
             currentPayments.push(payment);
             actualizarListaPagos();
             limpiarFormularioPago();
-            mostrarToast('✅ Pago agregado');
+            if (cuotaDe) cuoVolverAlCredito(cuotaDe);
+            else mostrarToast('✅ Pago agregado');
         }
 
         function actualizarListaPagos() {
+            cuoSincronizar();
             const lista = document.getElementById('payments-list');
             const summary = document.getElementById('summary-payments');
             if (currentPayments.length === 0) { lista.innerHTML = ''; summary.style.display = 'none'; return; }
@@ -4889,7 +5067,7 @@
                 <div class="payment-card">
                     <div style="display: flex; justify-content: space-between; align-items: start;">
                         <div style="flex: 1;">
-                            <div style="font-weight: 600;">${escHtml(negMedioConIcono(pay.method))}</div>
+                            <div style="font-weight: 600;">${escHtml(negMedioConIcono(pay.method))}${pay.cuotaInicial ? ` · Cuota inicial ${escHtml(negNombreMedio(pay.cuotaInicial))}` : ''}</div>
                             ${pay.reference ? `<div class="item-detail">Ref: ${escHtml(pay.reference)}</div>` : ''}
                             ${pay.photos && Object.keys(pay.photos).length > 0 ? '<div class="item-detail">📷 Con fotos adjuntas</div>' : ''}
                             ${pay.retomaItem ? `
@@ -4901,7 +5079,9 @@
                             <div style="font-size: 1.125rem; font-weight: 700; color: var(--success); margin-top: 0.5rem;">
                                 ${formatMoney(pay.amount)}
                             </div>
-                            ${pay.recargoMonto > 0 ? `<div class="item-detail" style="color:#b45309; margin-top:0.25rem;">💠 Recargo ${pay.recargoPct}%: ${formatMoney(pay.recargoMonto)} · ${recFormaLabel(pay.recargoForma)}</div>` : ''}
+                            ${pay.recargoMonto > 0 ? (pay.recargoInterno
+                                ? `<div class="item-detail" style="color:#b45309; margin-top:0.25rem;">💠 Adicional ${pay.recargoPct}% (interno): ${formatMoney(pay.recargoMonto)} · crédito solicitado ${formatMoney(pay.creditoSolicitado || (pay.amount + pay.recargoMonto))}</div>`
+                                : `<div class="item-detail" style="color:#b45309; margin-top:0.25rem;">💠 Recargo ${pay.recargoPct}%: ${formatMoney(pay.recargoMonto)} · ${recFormaLabel(pay.recargoForma)}</div>`) : ''}
                             ${pay.cupoUsado ? `<div class="item-detail">Cupo ${escHtml(negNombreMedio(pay.method))} usado: ${formatMoney(pay.cupoUsado)} → abono ${formatMoney(pay.amount)}</div>` : ''}
                         </div>
                         <button class="btn-icon delete" onclick="eliminarPago(${pay.id})">×</button>
@@ -4957,6 +5137,7 @@
             document.getElementById('retoma-section').style.display = 'none';
             document.getElementById('payment-amount-group').style.display = '';
             recReset();
+            cuoReset();
             document.getElementById('retoma-descripcion').value = '';
             document.getElementById('retoma-cantidad').value = '1';
             document.getElementById('retoma-valor').value = '';
@@ -5357,7 +5538,8 @@
                     numero: numeroFormateado, fecha: modalFecha, cliente: modalCliente,
                     telefono: modalTelefono, asesores: modalAsesores,
                     items: modalItems.map(i => ({ ...i })),
-                    pagos: modalPayments.map(p => ({ method: p.method, amount: p.amount, recargoMonto: p.recargoMonto || 0 })),
+                    pagos: modalPayments.map(p => ({ method: p.method, amount: p.amount, recargoMonto: p.recargoMonto || 0,
+                        recargoInterno: !!p.recargoInterno, cuotaInicial: p.cuotaInicial || null })),
                     total: modalItems.reduce((s, i) => s + (i.total || 0), 0)
                 };
 
@@ -5407,8 +5589,9 @@
                 const imei = i.imei && String(i.imei).length > 12 ? `\n   IMEI: ${i.imei}` : '';
                 return `• ${i.descripcion}${cant} — ${formatMoney(i.total)}${imei}`;
             });
-            const pagos = c.pagos.map(p => `${REM_NOMBRES_MEDIOS[p.method] || p.method} ${formatMoney(p.amount)}` +
-                (p.recargoMonto > 0 ? ` (+ recargo ${formatMoney(p.recargoMonto)})` : ''));
+            // El recargo interno (E-Credit) no se le muestra al cliente: solo el valor del crédito
+            const pagos = c.pagos.map(p => `${p.cuotaInicial ? 'Cuota inicial (' + (REM_NOMBRES_MEDIOS[p.method] || p.method) + ')' : (REM_NOMBRES_MEDIOS[p.method] || p.method)} ${formatMoney(p.amount)}` +
+                (p.recargoMonto > 0 && !p.recargoInterno && !recInterno(p.method) ? ` (+ recargo ${formatMoney(p.recargoMonto)})` : ''));
             return [
                 `*${CONFIG_NEGOCIO.nombre}* · 📞 ${CONFIG_NEGOCIO.telefono}`,
                 `Remisión #${c.numero} · ${formatearFechaCorta(c.fecha)}`,
@@ -5601,8 +5784,10 @@
                         ${i.imei && i.imei !== '-' ? `<br><small>IMEI: ${escHtml(i.imei)}</small>` : ''}
                         ${i.estado === 'prestado' ? `<br><small>🤝 Prestado por: ${escHtml(i.prestadoPor || '-')}</small>` : ''}</li>`).join('');
                 const pagos = (doc.payments || []).map(p => `
-                    <li>${escHtml(REM_NOMBRES_MEDIOS[p.method] || p.method)}: ${formatMoney(p.amount || 0)}
-                        ${p.reference ? ` · Ref: ${escHtml(p.reference)}` : ''}${p.recargoMonto > 0 ? ` · recargo ${formatMoney(p.recargoMonto)}` : ''}</li>`).join('');
+                    <li>${escHtml(REM_NOMBRES_MEDIOS[p.method] || p.method)}${p.cuotaInicial ? ` (cuota inicial ${escHtml(REM_NOMBRES_MEDIOS[p.cuotaInicial] || p.cuotaInicial)})` : ''}: ${formatMoney(p.amount || 0)}
+                        ${p.reference ? ` · Ref: ${escHtml(p.reference)}` : ''}${p.recargoMonto > 0 ? (p.recargoInterno || recInterno(p.method)
+                            ? ` · 🔒 adicional interno ${formatMoney(p.recargoMonto)}${p.creditoSolicitado ? ` (crédito solicitado ${formatMoney(p.creditoSolicitado)})` : ''}`
+                            : ` · recargo ${formatMoney(p.recargoMonto)}`) : ''}</li>`).join('');
                 cont.innerHTML = `
                     <div style="font-size:0.9rem; line-height:1.6;">
                         <div><strong>Fecha:</strong> ${doc.fecha ? formatearFechaCorta(doc.fecha) : '-'}</div>
@@ -5633,7 +5818,8 @@
                 numero, fecha: doc.fecha, cliente: doc.cliente || '', telefono: doc.telefono || '',
                 asesores: [doc.asesor, ...(doc.colaboradores || []).map(c => c.nombre)].filter(Boolean).join(', '),
                 items: doc.items || [],
-                pagos: (doc.payments || []).map(p => ({ method: p.method, amount: p.amount || 0, recargoMonto: p.recargoMonto || 0 })),
+                pagos: (doc.payments || []).map(p => ({ method: p.method, amount: p.amount || 0, recargoMonto: p.recargoMonto || 0,
+                    recargoInterno: !!p.recargoInterno, cuotaInicial: p.cuotaInicial || null })),
                 total: doc.totalItems || 0
             };
             remEnviarWhatsApp();
@@ -9141,6 +9327,7 @@
                                     ${vencida ? '<span style="color:var(--danger); font-weight:600;"> ⚠️ VENCIDA</span>' : urgente ? '<span style="color:#d97706; font-weight:600;"> ⏰ ' + diasRestantes + 'd</span>' : ''}
                                 </div>
                                 <div style="font-size:0.72rem; color:var(--gray-500);">👤 ${escHtml(rem.doc.cliente || '-')}</div>
+                                ${rem.doc.credito_solicitado ? `<div style="font-size:0.72rem; color:var(--gray-500);">🔒 Crédito solicitado ${formatMoney(rem.doc.credito_solicitado)}${rem.doc.cuota_inicial ? ` · cuota inicial ${formatMoney(rem.doc.cuota_inicial)}` : ''}</div>` : ''}
                             </div>
                             <div style="font-weight:700; color:var(--warning); white-space:nowrap; margin-left:0.5rem; text-align:right;">
                                 ${formatMoney(ingSaldo(rem.doc))}
@@ -12044,7 +12231,9 @@
                     ingreso_registrado: null,
                     metodo: pago.method,
                     plazo_dias: ING_DIAS_PLAZO[pago.method] || 30,
-                    ...(pago.cupoUsado ? { cupo_usado: pago.cupoUsado } : {})
+                    ...(pago.cupoUsado ? { cupo_usado: pago.cupoUsado } : {}),
+                    ...(pago.creditoSolicitado ? { credito_solicitado: pago.creditoSolicitado, adicional: pago.recargoMonto || 0 } : {}),
+                    ...(pago.cuotaInicialMonto ? { cuota_inicial: pago.cuotaInicialMonto } : {})
                 };
                 const contenido = JSON.stringify(registro, null, 2);
                 try {

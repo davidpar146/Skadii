@@ -9,7 +9,7 @@
 
 PWA (Progressive Web App) de un solo archivo para la operación de **SKADIICELL S.A.S.**
 (venta y servicio de equipos iPhone). Toda la aplicación vive en **`index.html`**
-(~12.500 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
+(~12.700 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
 
 - **Sin frameworks**: JavaScript vanilla. No hay React, Vue, ni bundlers.
 - **Sin compilación**: el archivo se sirve tal cual. No hay `npm build`, no hay `dist/`.
@@ -62,6 +62,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Remisiones           | (base) `item-`, `payment-`, `estado-`, `success-` | Venta: consecutivo, dispositivos propios/prestados, pagos, fotos, OCR IMEI, código de barras |
 | Accesorios           | `acc…`           | Catálogo por código dentro de Remisiones, precio u obsequio, populares |
 | Recargos             | `rec…`           | Recargo por medio de pago (tarjeta, Gora, ADDI, crédito BdB, E-Credit); no afecta el cuadre |
+| Cuota inicial        | `cuo…`           | Cuota inicial de un crédito (hoy E-Credit) en efectivo, transferencia o retoma; luego el formulario vuelve al crédito por el saldo |
 | Borrador             | `borrador…`      | Guarda la remisión en curso en el celular (IndexedDB) y ofrece recuperarla |
 | Pendientes de guardado | `rem…`, `success-pendientes` | Muestra, con su motivo, los pasos que fallaron tras guardar una remisión; "Intentar ahora" los fuerza |
 | Cola automática      | `cola…`          | Lo que falló tras guardar una remisión o una garantía queda en el celular (IndexedDB `skadii-cola`) y la app lo sube sola, sin duplicar |
@@ -86,7 +87,12 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   `descontable: true` habilita en el recargo "➖ Descontado del cupo (cupo completo)" (`recEsDescontado`): lo digitado
   es el cupo, el pago guarda `cupoUsado` y `amount` = cupo − recargo (el abono real, que es lo que cobra el `Cobro-…`).
   En ADDI está en `false` hasta que el administrador confirme. `soloFoto: true` = el medio solo pide la foto del
-  comprobante. Bancolombia y Datáfono quedan **comentados** en la lista, listos para dejar cobro a 7 días: no
+  comprobante. `recargoInterno: true` (E-Credit, 12 %): el adicional es un registro contable interno que **no** sale en el
+  comprobante del cliente (`recInterno`); siempre va sumado al crédito y el pago guarda `recargoInterno` y
+  `creditoSolicitado` (valor del equipo + adicional); `amount` sigue siendo el valor del equipo. `cuotaInicial: [...]` =
+  medios con que se puede dar la cuota inicial de ese crédito (botón "💵 Registrar cuota inicial", `cuo…`): la cuota es un
+  pago más marcado `cuotaInicial: <código del crédito>` y el crédito guarda `cuotaInicialMonto`; el `Cobro-…` de E-Credit
+  sigue esperando el valor del equipo y guarda además `credito_solicitado`, `adicional` y `cuota_inicial`. Bancolombia y Datáfono quedan **comentados** en la lista, listos para dejar cobro a 7 días: no
   activarlos sin confirmar.
   `RECARGOS`, `EMPRESAS_FINANCIERAS`, `ING_DIAS_PLAZO` y `REM_NOMBRES_MEDIOS` se derivan de aquí;
   la lista `#payment-method` la llena `negAplicar()`. Un medio que ya no esté muestra su código.
