@@ -333,6 +333,12 @@
         .prest-chips-container {
             display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem;
         }
+        /* Remisiones: lo que falta por pagar, debajo del monto */
+        .rem-falta { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.4rem;
+            font-size: 0.85rem; font-weight: 600; color: var(--danger); }
+        .rem-usar-saldo { border: 1px solid var(--primary); background: white; color: var(--primary); border-radius: 8px;
+            padding: 0.4rem 0.75rem; font-weight: 600; font-size: 0.85rem; cursor: pointer; min-height: 36px; white-space: nowrap; }
+        .rem-telefono-aviso { font-size: 0.8rem; color: var(--gray-600); margin-top: 0.3rem; }
         .prest-chip {
             padding: 0.5rem 0.85rem; border-radius: 18px; font-size: 0.85rem;
             font-weight: 500; cursor: pointer; transition: all 0.15s;
@@ -1045,7 +1051,10 @@
             </div>
             <div class="form-group">
                 <label>Teléfono *</label>
-                <input type="tel" id="telefono" placeholder="Celular (10 dígitos)">
+                <input type="tel" id="telefono" placeholder="Celular (10 dígitos)" onblur="remTelefonoAviso()" oninput="remTelefonoAviso(true)">
+                <div id="rem-telefono-aviso" class="rem-telefono-aviso" style="display: none;">
+                    ⚠️ Este número no sirve para WhatsApp; al enviar el comprobante tendrá que elegir el contacto.
+                </div>
             </div>
             <div class="form-group">
                 <label>Dirección</label>
@@ -1168,6 +1177,10 @@
             <div class="form-group" id="payment-amount-group">
                 <label>Monto *</label>
                 <input type="text" id="payment-amount" inputmode="numeric" placeholder="0" oninput="formatearInput(this); recActualizarMonto()">
+                <div id="payment-falta" class="rem-falta" style="display: none;">
+                    <span id="payment-falta-texto"></span>
+                    <button type="button" id="payment-usar-saldo" class="rem-usar-saldo" onclick="remUsarSaldo()">Usar el saldo</button>
+                </div>
             </div>
             <div id="recargo-section" class="rec-section" style="display: none;"></div>
             <div class="form-group" id="payment-reference-group" style="display: none;">
@@ -4349,7 +4362,7 @@
             const cont = document.getElementById('acc-tabs');
             if (!cont) return;
             cont.innerHTML = ACC_CATEGORIAS.map(c =>
-                `<div class="acc-tab ${c === accFiltroCategoria ? 'active' : ''}" onclick="accSetCategoria('${c}')">${c}</div>`
+                `<div class="acc-tab ${c === accFiltroCategoria ? 'active' : ''}" onclick="accSetCategoria(${jsArg(c)})">${escHtml(c)}</div>`
             ).join('');
         }
 
@@ -4394,7 +4407,7 @@
                 html = '<div style="font-size:0.72rem; color:var(--gray-500); width:100%; margin-bottom:0.15rem;">⭐ Más usados</div>';
             }
             html += lista.map(a =>
-                `<div class="prest-chip ${accSeleccionado && accSeleccionado.codigo === a.codigo ? 'selected' : ''}" onclick="accSeleccionar('${a.codigo}')">${a.codigo} · ${a.nombre}</div>`
+                `<div class="prest-chip ${accSeleccionado && accSeleccionado.codigo === a.codigo ? 'selected' : ''}" onclick="accSeleccionar(${jsArg(a.codigo)})">${escHtml(a.codigo)} · ${escHtml(a.nombre)}</div>`
             ).join('');
             cont.innerHTML = html;
         }
@@ -4404,6 +4417,11 @@
             accModo = 'precio';
             accRenderizarChips();
             accRenderizarSelbox();
+            // Llevar la caja de precio a la vista (en el celular quedaba debajo de la lista de chips).
+            const box = document.getElementById('acc-selbox');
+            if (accSeleccionado && box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const precio = document.getElementById('acc-precio');
+            if (accSeleccionado && precio) precio.focus({ preventScroll: true });
         }
 
         function accSetModo(modo) {
@@ -4436,7 +4454,7 @@
                        🎁 Se registrará como obsequio (valor $0) y quedará marcado.
                    </div>`;
             box.innerHTML = `<div class="acc-selbox">
-                <div class="acc-sel-title">Seleccionado: ${s.codigo} · ${s.nombre}</div>
+                <div class="acc-sel-title">Seleccionado: ${escHtml(s.codigo)} · ${escHtml(s.nombre)}</div>
                 <div class="acc-modo-btns">
                     <div class="acc-modo-btn ${accModo === 'precio' ? 'precio-on' : ''}" onclick="accSetModo('precio')">💵 Precio de venta</div>
                     <div class="acc-modo-btn ${accModo === 'obsequio' ? 'obsequio-on' : ''}" onclick="accSetModo('obsequio')">🎁 Obsequio</div>
@@ -4496,7 +4514,7 @@
                         <div class="acc-item-detail">${a.obsequio ? a.cantidad + ' × Obsequio' : a.cantidad + ' × ' + formatMoney(a.valor) + ' = ' + formatMoney(a.total)}</div>
                         <span class="acc-cat-badge">${escHtml(a.categoria)}</span>${a.obsequio ? '<span class="acc-gift-badge">🎁 Obsequio</span>' : ''}
                     </div>
-                    <button class="acc-del" onclick="accEliminar('${a.id}')" title="Quitar accesorio">×</button>
+                    <button class="acc-del" onclick="accEliminar(${jsArg(a.id)})" title="Quitar accesorio">×</button>
                 </div>`).join('') +
                 `<div class="acc-subtotal"><span>Subtotal accesorios</span><span>${formatMoney(sub)}</span></div>`;
         }
@@ -4913,6 +4931,7 @@
                         if (this.value === c.credito) cuoRestaurarDatos(c);
                     }
                     cuoRender();
+                    remActualizarFalta();
                 });
             }
         });
@@ -4959,7 +4978,7 @@
                 : recInterno(method) ? `Valor del equipo que financia ${negNombreMedio(method)} *` : 'Monto *';
         }
         function recSetCreditoPct(p) { recCreditoPct = p; recRender(); }
-        function recSetForma(f) { recFormaActual = f; recRender(); }
+        function recSetForma(f) { recFormaActual = f; recRender(); remActualizarFalta(); }
         function recActualizarMonto() { recRender(); }
         function recActualizarPorMetodo() {
             recCreditoPct = null;
@@ -5271,7 +5290,7 @@
             cuoSincronizar();
             const lista = document.getElementById('payments-list');
             const summary = document.getElementById('summary-payments');
-            if (currentPayments.length === 0) { lista.innerHTML = ''; summary.style.display = 'none'; return; }
+            if (currentPayments.length === 0) { lista.innerHTML = ''; summary.style.display = 'none'; remActualizarFalta(); return; }
             lista.innerHTML = currentPayments.map(pay => `
                 <div class="payment-card">
                     <div style="display: flex; justify-content: space-between; align-items: start;">
@@ -5300,7 +5319,31 @@
             actualizarResumenPagos();
         }
 
+        // "Falta por pagar: $Z" debajo del monto (aunque aún no haya pagos) y "Usar el saldo" para no escribirlo.
+        function remActualizarFalta() {
+            const caja = document.getElementById('payment-falta');
+            if (!caja) return;
+            const saldo = cuoSaldo();
+            if (!currentItems.length || saldo <= 0) { caja.style.display = 'none'; return; }
+            caja.style.display = 'flex';
+            document.getElementById('payment-falta-texto').textContent = `Falta por pagar: ${formatMoney(saldo)}`;
+            const metodo = document.getElementById('payment-method').value;
+            // Sin medio, retoma (tiene su valor), cuota inicial en curso o cupo completo (el campo es el cupo): sin botón.
+            const conBoton = metodo && metodo !== 'retoma' && !cuoEnCurso && !recEsDescontado(metodo);
+            document.getElementById('payment-usar-saldo').style.display = conBoton ? '' : 'none';
+        }
+        function remUsarSaldo() {
+            const saldo = cuoSaldo();
+            const metodo = document.getElementById('payment-method').value;
+            if (saldo <= 0 || !metodo || metodo === 'retoma' || cuoEnCurso || recEsDescontado(metodo)) return;
+            const amt = document.getElementById('payment-amount');
+            amt.value = String(saldo);
+            formatearInput(amt);
+            recActualizarMonto();
+        }
+
         function actualizarResumenPagos() {
+            remActualizarFalta();
             const totalItems = currentItems.reduce((sum, item) => sum + item.total, 0);
             const totalPaid = currentPayments.reduce((sum, pay) => sum + pay.amount, 0);
             const balance = totalItems - totalPaid;
@@ -5354,6 +5397,7 @@
             document.getElementById('retoma-estado').value = 'excelente';
             remLimpiarFotos();
             resetPhotoButtons();
+            remActualizarFalta();
         }
 
         // Fotos que pertenecen a Remisiones. capturedPhotos es compartido con otros módulos
@@ -5964,6 +6008,15 @@
             let d = String(tel || '').replace(/\D/g, '');
             if (d.length === 10 && d.startsWith('3')) d = '57' + d;
             return /^573\d{9}$/.test(d) ? d : '';
+        }
+        // Aviso suave (no bloquea ni cambia el valor). soloOcultar: mientras escribe solo se quita, no aparece.
+        function remTelefonoAviso(soloOcultar) {
+            const aviso = document.getElementById('rem-telefono-aviso');
+            if (!aviso) return;
+            const tel = document.getElementById('telefono').value.trim();
+            const mostrar = !!tel && !remTelefonoWhatsApp(tel);
+            if (soloOcultar && mostrar) return;
+            aviso.style.display = mostrar ? 'block' : 'none';
         }
         function remEnviarWhatsApp() {
             const c = remUltimoComprobante;
@@ -6606,6 +6659,7 @@
             document.getElementById('cliente').value = '';
             document.getElementById('nit').value = '';
             document.getElementById('telefono').value = '';
+            remTelefonoAviso();
             document.getElementById('direccion').value = '';
             document.getElementById('email').value = '';
             document.getElementById('observaciones').value = '';

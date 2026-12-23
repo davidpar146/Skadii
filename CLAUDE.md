@@ -237,6 +237,11 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 - El modal de éxito de Remisiones lleva el encabezado `success-encabezado`: logo SKADIICELL
   (PNG incrustado en base64), nombre y teléfono **317 146 5168**. Sin círculo verde ni título;
   la confirmación es la línea `success-drive-ok` (o la caja `success-pendientes`).
+- Debajo del monto del pago, `payment-falta` dice "Falta por pagar: $Z" siempre que haya ítems (`remActualizarFalta`, se llama
+  desde `actualizarResumenPagos`, el cambio de medio, `recSetForma` y `limpiarFormularioPago`) y el botón "Usar el saldo"
+  (`remUsarSaldo`) lo copia al monto; sin botón si no hay medio, con retoma, con cuota inicial en curso o con cupo completo.
+- `rem-telefono-aviso` (`remTelefonoAviso`, al salir del campo): avisa si el teléfono no sirve para WhatsApp. No bloquea.
+- Al tocar un accesorio, `acc-selbox` se lleva a la vista y el cursor queda en `acc-precio`.
 - `acc-cantidad` aparece dos veces a propósito (dos plantillas alternativas: precio u obsequio).
 
 ---
