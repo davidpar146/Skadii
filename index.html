@@ -17,7 +17,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" integrity="sha384-c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+" crossorigin="anonymous"></script>
     <script defer src="https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js" integrity="sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F" crossorigin="anonymous"></script>
-    <script src="https://apis.google.com/js/api.js"></script>
+    <!-- defer: ya no frena el primer dibujo de la página (corre antes de DOMContentLoaded, después del script principal) -->
+    <script src="https://apis.google.com/js/api.js" defer></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -3483,11 +3484,16 @@
             document.getElementById('login-screen').classList.add('hidden');
             document.getElementById('main-content').style.display = 'block';
             updateDriveStatus(true);
-            await obtenerConsecutivos();
-            await verificarOCrearSpreadsheet();
-            await cargarClavesAsesores();
-            await prestadoresCargarLista();  // CAMBIO #2: cargar lista de prestadores
-            await accCargarPopularidad();     // Popularidad de accesorios (para el modo contraído)
+            // A la vez (antes, una tras otra: ~3 s con buena señal). Ninguna depende de otra y cada una maneja sus
+            // errores; allSettled cubre lo que no.
+            const tareas = await Promise.allSettled([
+                obtenerConsecutivos(),
+                verificarOCrearSpreadsheet(),
+                cargarClavesAsesores(),
+                prestadoresCargarLista(),    // CAMBIO #2: cargar lista de prestadores
+                accCargarPopularidad()       // Popularidad de accesorios (para el modo contraído)
+            ]);
+            tareas.filter(t => t.status === 'rejected').forEach(t => console.error('Error al entrar:', t.reason));
             // Si la lista de asesores falló, su aviso (con la causa) queda a la vista en vez de "Conectado".
             if (aseArchivoCargado) mostrarToast('✅ Conectado a Google Drive + Sheets');
             colaAlEntrar();   // sube lo que haya quedado pendiente en este celular
@@ -13298,9 +13304,11 @@
             maybeEnableButtons();
             let retries = 0;
             const maxRetries = 10;
-            const checkAndInit = setInterval(() => {
+            const googleListo = () => typeof gapi !== 'undefined' && typeof google !== 'undefined' && google.accounts;
+            // Si Google ya cargó, se inicia de una vez (antes siempre se esperaba medio segundo); si no, como siempre.
+            const checkAndInit = googleListo() ? null : setInterval(() => {
                 retries++;
-                if (typeof gapi !== 'undefined' && typeof google !== 'undefined' && google.accounts) {
+                if (googleListo()) {
                     clearInterval(checkAndInit);
                     gapiLoaded();
                     gisLoaded();
@@ -13316,6 +13324,7 @@
                         </div>`;
                 }
             }, 500);
+            if (!checkAndInit) { gapiLoaded(); gisLoaded(); }
             actualizarFecha();
             setInterval(actualizarFecha, 15000);
         });
