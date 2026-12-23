@@ -2322,8 +2322,6 @@
                         <select id="ing-pago-cuenta" style="padding:0.5rem; border:2px solid var(--gray-200); border-radius:8px; width:100%;">
                             <option value="Banco de Bogotá">Banco de Bogotá</option>
                             <option value="Bancolombia">Bancolombia</option>
-                            <option value="Daviplata">Daviplata</option>
-                            <option value="Nequi">Nequi</option>
                             <option value="Otro">Otro</option>
                         </select>
                     </div>
@@ -3016,10 +3014,10 @@
                 ocultos: ['Male', 'Sandra', 'Josue', 'Karime']
             },
 
-            // Cuentas a las que llegan las transferencias (decisión del usuario, dic. 2026; Davivienda no se usa).
+            // Cuentas a las que llegan las transferencias (decisión del usuario, dic. 2026: solo estas dos).
             // Remisiones: botones de un toque en "Banco al que ingresó" (Transferencia y Coordinadora), que escriben
             // este mismo texto. Ingresos: la lista "Cuenta receptora" (más "Otro"). Lo guardado sigue siendo el nombre.
-            bancos: ['Banco de Bogotá', 'Bancolombia', 'Daviplata', 'Nequi'],
+            bancos: ['Banco de Bogotá', 'Bancolombia'],
 
             // Solo para crear PRESTADORES-LISTA.json la primera vez; después la lista sale de Drive.
             prestadoresIniciales: [
