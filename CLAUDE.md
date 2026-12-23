@@ -110,7 +110,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   activarlos sin confirmar.
   `RECARGOS`, `EMPRESAS_FINANCIERAS`, `ING_DIAS_PLAZO` y `REM_NOMBRES_MEDIOS` se derivan de aquí;
   la lista `#payment-method` la llena `negAplicar()`. Un medio que ya no esté muestra su código.
-- `bancos` (decisión del usuario, dic. 2026: Banco de Bogotá, Bancolombia, Daviplata y Nequi; **Davivienda no se usa**):
+- `bancos` (decisión del usuario, dic. 2026: **solo Banco de Bogotá y Bancolombia**):
   botones de un toque (`rem-bancos`, `remBancosRender` / `remBancoElegir`) bajo "Banco al que ingresó" en Transferencia y
   Coordinadora, que escriben en `payment-reference` el mismo texto que antes se tecleaba (el campo sigue para otro banco);
   `negAplicar` llena con ellos (más "Otro") la "Cuenta receptora" de Ingresos (`ing-pago-cuenta`). Lo guardado no cambia.
