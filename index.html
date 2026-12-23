@@ -968,6 +968,11 @@
 
     <div class="container" id="main-content" style="display: none;">
         <!-- Borrador de remisión sin terminar (guardado en este celular) -->
+        <!-- Remisión ya guardada en Drive aunque el guardado no terminó en pantalla (borradorMostrarGuardada) -->
+        <div id="borrador-guardada" class="card" style="display: none; background: #eff6ff; border: 1px solid #93c5fd;">
+            <div id="borrador-guardada-texto" style="font-size: 0.9rem; color: #1e3a8a; margin-bottom: 0.75rem; line-height: 1.4;"></div>
+            <button class="btn btn-primary" id="borrador-guardada-btn" onclick="borradorMarcaCerrar()">Entendido</button>
+        </div>
         <div id="borrador-banner" class="card" style="display: none; background: #eff6ff; border: 1px solid #93c5fd;">
             <div id="borrador-texto" style="font-size: 0.9rem; color: #1e3a8a; margin-bottom: 0.75rem; line-height: 1.4;"></div>
             <div style="display: flex; gap: 0.5rem;">
@@ -1105,9 +1110,9 @@
                 <input type="hidden" id="item-prestado-por">
             </div>
             <div class="form-group">
-                <label>Costo del Equipo <span style="font-size:0.75rem; color:var(--gray-500);">(Opcional - Solo contabilidad)</span></label>
+                <label id="item-costo-label">Costo del Equipo <span style="font-size:0.75rem; color:var(--gray-500);">(Opcional - Solo contabilidad)</span></label>
                 <input type="text" id="item-costo" placeholder="0" oninput="formatearInput(this)" onblur="formatearInput(this)" inputmode="numeric">
-                <div style="font-size: 0.75rem; color: var(--gray-600); margin-top: 0.25rem;">
+                <div id="item-costo-ayuda" style="font-size: 0.75rem; color: var(--gray-600); margin-top: 0.25rem;">
                     💡 Campo interno. No visible para el cliente.
                 </div>
             </div>
@@ -3710,6 +3715,11 @@
         let prestadoresFileId = null;       // ID en Drive (si existe)
         let prestadoresMostrados = 5;       // Cuántos chips mostrar inicialmente
         let prestadorSeleccionado = null;   // Nombre seleccionado actual
+        // Frecuencias tal como estaban en Drive la última vez que se leyó o escribió (nombre normalizado → n).
+        // Al guardar se relee el archivo y se suma solo lo de este celular (local − base): así no se pisan
+        // los prestadores ni los conteos que agregó otro celular mientras tanto.
+        let prestadoresFrecBase = {};
+        let prestadoresGuardando = Promise.resolve();   // una escritura a la vez (la base debe ser la de la anterior)
 
         // Normaliza un nombre: mayúsculas, sin tildes, sin espacios extra
         function normalizarPrestador(nombre) {
@@ -3737,6 +3747,7 @@
                     const data = await resp.json();
                     prestadoresLista = Array.isArray(data.prestadores) ? data.prestadores : [];
                     prestadoresCargaOk = true;
+                    prestadoresFrecBase = prestadoresFrecDe(prestadoresLista);
                     prestadoresGuardarCache();
                     console.log('✅ Prestadores cargados:', prestadoresLista.length);
                 } else {
@@ -3764,15 +3775,71 @@
             try { localStorage.setItem(PRESTADORES_CACHE, JSON.stringify(prestadoresLista)); } catch (e) {}
         }
 
-        // Guarda la lista en Drive
-        async function prestadoresGuardarLista() {
+        function prestadoresFrecDe(lista) {
+            const m = {};
+            (lista || []).forEach(p => { if (p && p.nombre) m[normalizarPrestador(p.nombre)] = Number(p.frecuencia) || 0; });
+            return m;
+        }
+        // Une la lista de Drive (fresca) con la de este celular. Los nombres de Drive se conservan tal cual; los
+        // nuevos de este celular se agregan; frecuencia = la de Drive + lo sumado aquí desde la última lectura.
+        // Uno que estaba en la base y ya no está en Drive (se quitó a mano) no se revive, salvo que se haya usado aquí.
+        function prestadoresUnir(enDrive, local, base) {
+            const resultado = [];
+            const vistos = new Set();
+            const localPor = {};
+            local.forEach(p => { if (p && p.nombre) localPor[normalizarPrestador(p.nombre)] = p; });
+            enDrive.forEach(p => {
+                if (!p || !p.nombre) return;
+                const k = normalizarPrestador(p.nombre);
+                if (vistos.has(k)) return;
+                vistos.add(k);
+                const l = localPor[k];
+                const delta = l ? (Number(l.frecuencia) || 0) - (base[k] || 0) : 0;
+                resultado.push({ ...p, frecuencia: Math.max(0, (Number(p.frecuencia) || 0) + Math.max(0, delta)) });
+            });
+            local.forEach(p => {
+                if (!p || !p.nombre) return;
+                const k = normalizarPrestador(p.nombre);
+                if (vistos.has(k)) return;
+                const usadoAqui = (Number(p.frecuencia) || 0) > (base[k] || 0);
+                if (k in base && !usadoAqui) return;   // estaba en Drive y lo quitaron: no revivirlo
+                vistos.add(k);
+                resultado.push({ ...p });
+            });
+            return resultado;
+        }
+        // Lee PRESTADORES-LISTA.json fresco. Devuelve la lista o null si no se pudo leer bien.
+        async function prestadoresLeerDrive() {
+            try {
+                const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${prestadoresFileId}?alt=media`,
+                    { headers: { 'Authorization': 'Bearer ' + accessToken } });
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                return data && Array.isArray(data.prestadores) ? data.prestadores : null;
+            } catch (e) {
+                console.warn('No se pudo releer la lista de prestadores antes de guardar:', e);
+                return null;
+            }
+        }
+
+        // Guarda la lista en Drive (una escritura a la vez)
+        function prestadoresGuardarLista() {
+            const turno = prestadoresGuardando.then(() => prestadoresGuardarListaAhora());
+            prestadoresGuardando = turno.catch(() => {});
+            return turno;
+        }
+        async function prestadoresGuardarListaAhora() {
             if (!prestadoresCargaOk) {
                 console.warn('Lista de prestadores no leída de Drive: no se guarda para no reemplazarla.');
                 return;
             }
-            prestadoresGuardarCache();
+            const enDrive = prestadoresFileId ? await prestadoresLeerDrive() : null;
+            const antes = prestadoresFrecDe(prestadoresLista);   // lo de este celular en el momento de unir
+            // Si no se pudo releer se escribe la de este celular, como antes.
+            const lista = enDrive ? prestadoresUnir(enDrive, prestadoresLista, prestadoresFrecBase)
+                                  : prestadoresLista.map(p => ({ ...p }));
             const contenido = JSON.stringify({
-                prestadores: prestadoresLista,
+                prestadores: lista,
                 ultima_actualizacion: fechaLocalISO()
             }, null, 2);
             try {
@@ -3794,9 +3861,16 @@
                     );
                     prestadoresFileId = result.id;
                 }
+                // Quedó escrita: la lista unida pasa a ser la de este celular (más lo que se haya agregado o
+                // usado aquí mientras se escribía) y la nueva base.
+                prestadoresLista = prestadoresUnir(lista, prestadoresLista, antes);
+                prestadoresFrecBase = prestadoresFrecDe(lista);
+                prestadoresRenderizar();
+                if (document.getElementById('gar-sale-prest-chips-list')) garSalePrestadoresRenderizar();
             } catch (e) {
                 console.error('Error guardando lista de prestadores:', e);
             }
+            prestadoresGuardarCache();
         }
 
         // Renderiza los chips ordenados por frecuencia
@@ -3856,6 +3930,7 @@
             document.getElementById('prest-otro-input').value = '';
             document.getElementById('prest-duplicado-warning').innerHTML = '';
             prestadoresRenderizar();
+            remCostoEtiqueta();
         }
 
         function prestadoresSeleccionarOtro() {
@@ -3865,6 +3940,7 @@
             document.getElementById('prest-otro-input').value = '';
             document.getElementById('prest-duplicado-warning').innerHTML = '';
             prestadoresRenderizar();
+            remCostoEtiqueta();
             // Foco en el input
             setTimeout(() => document.getElementById('prest-otro-input').focus(), 100);
         }
@@ -3917,6 +3993,7 @@
             document.getElementById('prest-otro-input').value = '';
             document.getElementById('prest-duplicado-warning').innerHTML = '';
             prestadoresRenderizar();
+            remCostoEtiqueta();
         }
 
         // Sube +1 a la frecuencia de un prestador (al guardar remisión)
@@ -4219,6 +4296,8 @@
         const ACC_POP_ARCHIVO = 'ACCESORIOS-POPULARIDAD.json';
         let accPopFileId = null;
         let accPopularidad = {};         // { codigo: frecuencia }, se carga desde Drive
+        let accPopBase = {};             // lo que había en Drive la última vez (para sumar solo lo de este celular)
+        let accPopCargaOk = false;       // false: la lectura falló; no se crea ni se reescribe el archivo
 
         function accRenderizarTabs() {
             const cont = document.getElementById('acc-tabs');
@@ -4403,22 +4482,53 @@
                     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                     const data = await resp.json();
                     accPopularidad = (data && data.popularidad && typeof data.popularidad === 'object') ? data.popularidad : {};
+                    accPopBase = { ...accPopularidad };
+                    accPopCargaOk = true;
                     console.log('✅ Popularidad accesorios cargada:', Object.keys(accPopularidad).length);
                 } else {
                     accPopularidad = {};
+                    accPopBase = {};
+                    accPopCargaOk = true;   // no existe: se crea
                     await accGuardarPopularidad();
                 }
             } catch (e) {
                 console.error('Error cargando popularidad de accesorios:', e);
                 accPopularidad = {};
+                accPopCargaOk = false;   // no crear otro archivo ni pisar el que hay
             }
             accRenderizarChips();
         }
 
-        async function accGuardarPopularidad() {
+        let accPopGuardando = Promise.resolve();   // una escritura a la vez
+        function accGuardarPopularidad() {
+            const turno = accPopGuardando.then(() => accGuardarPopularidadAhora());
+            accPopGuardando = turno.catch(() => {});
+            return turno;
+        }
+        async function accGuardarPopularidadAhora() {
+            if (!accPopCargaOk) { console.warn('Popularidad de accesorios no leída de Drive: no se guarda.'); return; }
+            let pop = { ...accPopularidad };
+            let antes = { ...accPopularidad };
+            if (accPopFileId) {
+                // Releer y sumar solo lo de este celular (local − base), para no pisar lo de los otros.
+                try {
+                    const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${accPopFileId}?alt=media`,
+                        { headers: { 'Authorization': 'Bearer ' + accessToken } });
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const data = await resp.json();
+                    if (data && data.popularidad && typeof data.popularidad === 'object') {
+                        pop = { ...data.popularidad };
+                        antes = { ...accPopularidad };
+                        Object.keys(accPopularidad).forEach(c => {
+                            const delta = (Number(accPopularidad[c]) || 0) - (Number(accPopBase[c]) || 0);
+                            if (delta > 0) pop[c] = (Number(pop[c]) || 0) + delta;
+                        });
+                    }
+                } catch (e) { console.warn('No se pudo releer la popularidad antes de guardar:', e); }
+            }
             const contenido = JSON.stringify({
-                popularidad: accPopularidad,
-                ultima_actualizacion: new Date().toISOString()
+                popularidad: pop,
+                ultima_actualizacion: fechaLocalISO()
             }, null, 2);
             try {
                 if (accPopFileId) {
@@ -4439,6 +4549,14 @@
                     );
                     accPopFileId = result.id;
                 }
+                // Lo sumado aquí mientras se escribía se conserva para la próxima vez.
+                const ahora = accPopularidad;
+                accPopularidad = { ...pop };
+                Object.keys(ahora).forEach(c => {
+                    const d = (Number(ahora[c]) || 0) - (Number(antes[c]) || 0);
+                    if (d > 0) accPopularidad[c] = (Number(accPopularidad[c]) || 0) + d;
+                });
+                accPopBase = { ...pop };
             } catch (e) {
                 console.error('Error guardando popularidad de accesorios:', e);
             }
@@ -4455,6 +4573,21 @@
         accRenderizarChips();
         // ============= FIN ACCESORIOS =============
 
+        // Con "Prestado" el costo es lo que se le paga al prestador (lo lee 💰 Pagar Prestadores): se dice así.
+        function remCostoEtiqueta() {
+            const label = document.getElementById('item-costo-label');
+            const ayuda = document.getElementById('item-costo-ayuda');
+            if (!label || !ayuda) return;
+            if (currentEstado === 'prestado') {
+                const quien = (document.getElementById('item-prestado-por').value || '').trim();
+                label.textContent = quien ? `Valor a pagar a ${quien}` : 'Valor a pagar al prestador';
+                ayuda.textContent = '💡 Es lo que verá 💰 Pagar Prestadores (si queda vacío, sale en $0). No lo ve el cliente.';
+            } else {
+                label.innerHTML = 'Costo del Equipo <span style="font-size:0.75rem; color:var(--gray-500);">(Opcional - Solo contabilidad)</span>';
+                ayuda.textContent = '💡 Campo interno. No visible para el cliente.';
+            }
+        }
+
         function setEstado(estado) {
             currentEstado = estado;
             document.getElementById('estado-propio').classList.toggle('active', estado === 'propio');
@@ -4469,6 +4602,7 @@
                 grupo.style.display = 'none';
                 prestadoresReset();
             }
+            remCostoEtiqueta();
         }
 
         function setColaborativa(value) {
@@ -4552,6 +4686,12 @@
             if (!confirmarImeiDudoso(imei, 'item-imei')) return;
 
             const costo = parsearValor(document.getElementById('item-costo').value);
+            // Prestado sin valor a pagar: en Pagar Prestadores saldría en $0. Se pregunta (no bloquea).
+            if (currentEstado === 'prestado' && costo <= 0 &&
+                !confirm(`⚠️ El equipo prestado por ${prestadoPor} no tiene el valor a pagar.\nEn 💰 Pagar Prestadores saldrá en $0.\n\n¿Agregarlo así?`)) {
+                marcarCampoFaltante('item-costo', `⚠️ Escriba el valor a pagar a ${prestadoPor}`);
+                return;
+            }
 
             if (itemEditandoId !== null) {
                 const idx = currentItems.findIndex(i => i.id === itemEditandoId);
@@ -4603,6 +4743,7 @@
                 prestadorSeleccionado = item.prestadoPor || null;
                 document.getElementById('item-prestado-por').value = item.prestadoPor || '';
                 prestadoresRenderizar();
+                remCostoEtiqueta();
             }
             itemEditandoId = id;
             document.querySelector('button[onclick="agregarItem()"]').innerHTML = '✅ Actualizar Dispositivo';
@@ -4667,6 +4808,7 @@
             document.getElementById('estado-warning').style.display = 'none';
             const btnAgregar = document.querySelector('button[onclick="agregarItem()"]');
             if (btnAgregar) btnAgregar.innerHTML = '➕ Agregar Dispositivo';
+            remCostoEtiqueta();
         }
 
         // === Listeners para método de pago (cambia formularios visibles) ===
@@ -4869,6 +5011,18 @@
             const hechas = currentPayments.filter(p => p.cuotaInicial === method);
             const ICONOS = { efectivo: '💵', transferencia: '🏦', retoma: '🔄' };
             box.style.display = 'block';
+            // La cuota va ANTES del crédito: el crédito guarda el valor a financiar y el crédito solicitado (lo que
+            // consigna la financiera). Si ya se agregó, una cuota después lo dejaría inflado en el Cobro-.
+            const yaCredito = cuoCreditoAgregado(method);
+            if (yaCredito) {
+                box.innerHTML = `
+                    <div class="rec-title" style="color:#5b21b6;">💵 Cuota inicial</div>
+                    <div class="rec-sub" style="font-weight:400;">Ya agregó ${escHtml(negNombreMedio(method))} por ${formatMoney(yaCredito.amount)}${hechas.length
+                        ? ` (con cuota inicial de ${formatMoney(hechas.reduce((t, p) => t + (p.amount || 0), 0))})` : ''}.
+                        Si el cliente dio ${hechas.length ? 'otra ' : ''}cuota inicial: quite ese pago (×), registre la cuota y vuelva a agregar
+                        ${escHtml(negNombreMedio(method))} por el saldo.</div>`;
+                return;
+            }
             box.innerHTML = `
                 <div class="rec-title" style="color:#5b21b6;">💵 Cuota inicial</div>
                 <div class="rec-sub" style="font-weight:400;">${hechas.length
@@ -4886,6 +5040,10 @@
                     </div>
                 </div>`;
         }
+        // Pago del crédito (no de su cuota) ya agregado, o null.
+        function cuoCreditoAgregado(method) {
+            return currentPayments.find(p => p.method === method && !p.cuotaInicial) || null;
+        }
         function cuoAbrir() {
             const f = document.getElementById('cuo-form');
             if (!f) return;
@@ -4899,6 +5057,11 @@
             const sel = document.getElementById('payment-method');
             const credito = sel.value;
             if (!(cuoMediosDe(credito) || []).includes(metodo)) return;
+            if (cuoCreditoAgregado(credito)) {
+                mostrarToast(`⚠️ Ya agregó ${negNombreMedio(credito)}: quite ese pago (×) y registre primero la cuota inicial`, 6000);
+                cuoRender();
+                return;
+            }
             const valor = parsearValor(document.getElementById('cuo-valor').value);
             if (metodo !== 'retoma' && valor <= 0) { marcarCampoFaltante('cuo-valor', '⚠️ Escribe el valor que dio el cliente'); return; }
             const ref = document.getElementById('payment-reference');
@@ -5335,6 +5498,12 @@
         // ============= GUARDAR DOCUMENTO (CAMBIO #3: fecha en modal éxito) =============
 
         async function guardarDocumento() {
+            // Esta remisión ya quedó en Drive (falló algo después del JSON): no guardarla otra vez con otro número.
+            if (remGuardadoComo) {
+                mostrarToast(`⚠️ Esta remisión ya quedó guardada como ${remGuardadoComo}. Toque "🧹 Empezar otra remisión" arriba.`, 6000);
+                borradorMostrarGuardada({ guardadoComo: remGuardadoComo, cliente: document.getElementById('cliente').value.trim() }, true);
+                return;
+            }
             const asesor = document.getElementById('asesor-principal').value.trim();
             const cliente = document.getElementById('cliente').value.trim();
             const nit = document.getElementById('nit').value.trim();
@@ -5346,6 +5515,14 @@
                 [nit, 'nit', 'NIT/CC'],
                 [telefono, 'telefono', 'Teléfono']
             ])) return;
+            // Lo escrito sin tocar "Agregar" no entra a la remisión: preguntar antes (no bloquea).
+            const sinAgregar = remPendienteSinAgregar();
+            if (sinAgregar.length && !confirm('⚠️ Hay datos escritos que NO se agregaron a la remisión:\n' +
+                sinAgregar.map(x => '• ' + x.texto).join('\n') +
+                '\n\n¿Guardar la remisión SIN esos datos?\n(Cancelar = volver para tocar "Agregar")')) {
+                marcarCampoFaltante(sinAgregar[0].id, sinAgregar[0].aviso);
+                return;
+            }
             if (currentItems.length === 0) {
                 marcarCampoFaltante('item-descripcion', '⚠️ Agregue al menos un dispositivo o accesorio'); return;
             }
@@ -5367,6 +5544,9 @@
             mostrarToast('☁️ Verificando consecutivo...');
             let lockFileId = null;
             let jsonGuardado = false;
+            let remDocGuardado = null;   // nombre con que quedó en Drive (para el catch)
+            const fallas = [];
+            let fotosEnCola = [];        // fotos ya guardadas en la cola y reservadas por este guardado
 
             try {
                 // Releer el último número justo antes de guardar: otro celular pudo haber guardado
@@ -5438,6 +5618,9 @@
                 const docName = `Remision-${numeroFormateado}`;
                 const fechaISO = fechaLocalISO();
 
+                // Copias: si el formulario se toca mientras guarda, lo que se registra (Prestado-, fila, cobros,
+                // fotos y comprobante) sigue siendo exactamente lo que quedó en el JSON.
+                const pagosGuardados = currentPayments.map(p => ({ ...p }));
                 const documento = {
                     tipo: 'remision', numero,
                     fecha: fechaISO,
@@ -5446,8 +5629,8 @@
                     cliente, nit, telefono,
                     direccion: document.getElementById('direccion').value.trim(),
                     email: document.getElementById('email').value.trim(),
-                    items: currentItems,
-                    payments: currentPayments.map(p => ({ ...p, photos: undefined })),
+                    items: currentItems.map(i => ({ ...i })),
+                    payments: pagosGuardados.map(p => ({ ...p, photos: undefined })),
                     totalItems: currentItems.reduce((s, i) => s + i.total, 0),
                     totalPaid: currentPayments.reduce((s, p) => s + p.amount, 0),
                     totalRecargos: currentPayments.reduce((s, p) => s + (p.recargoMonto || 0), 0),
@@ -5461,68 +5644,41 @@
                 // Cada paso siguiente se intenta por separado: si alguno falla se avisa y se
                 // reintenta solo ese paso (reintentar todo crearía una remisión duplicada).
                 jsonGuardado = true;
+                remDocGuardado = docName;
                 consecutivo = numero + 1;
-                const fallas = [];
+                // El borrador pasa a ser la marca "ya guardada": si la app se cierra ahora, al volver no se
+                // ofrece "Recuperar" (crearía la misma venta con otro número) y lo que falte lo sube la cola.
+                await borradorMarcarGuardado(docName, cliente);
+                // Fotos: cada una queda en la cola ANTES de subirla (reservada para que la cola no la suba a la vez);
+                // al subirla se quita. Si la app se cierra o algo falla a mitad, la cola las sube después, sin duplicar.
+                fotosEnCola = await remEncolarFotos(pagosGuardados, docName);
 
-                // Subir fotos
-                for (const payment of currentPayments) {
-                    if (payment.photos) {
-                        for (const [type, dataUrl] of Object.entries(payment.photos)) {
-                            let folder, fileName;
-                            if (type === 'cedulaFrontal') { folder = FOLDER_IDS.cedulas; fileName = `${docName}-Cedula-Frontal.jpg`; }
-                            else if (type === 'cedulaPosterior') { folder = FOLDER_IDS.cedulas; fileName = `${docName}-Cedula-Posterior.jpg`; }
-                            else if (type === 'contrato') { folder = FOLDER_IDS.contratos; fileName = `${docName}-Contrato.jpg`; }
-                            else if (type === 'soporte') { folder = FOLDER_IDS.soportes; fileName = `${docName}-Soporte-Pago.jpg`; }
-                            else if (type === 'ecreditCedulaFrontal') { folder = FOLDER_IDS.cedulas; fileName = `${docName}-ECredit-Cedula-Frontal.jpg`; }
-                            else if (type === 'ecreditCedulaPosterior') { folder = FOLDER_IDS.cedulas; fileName = `${docName}-ECredit-Cedula-Posterior.jpg`; }
-                            else if (type === 'ecreditContrato') { folder = FOLDER_IDS.contratos; fileName = `${docName}-ECredit-Contrato.jpg`; }
-                            else if (type === 'retomaCedulaFrontal') { folder = FOLDER_IDS.cedulas; fileName = `${docName}-Retoma-Cedula-Frontal.jpg`; }
-                            else if (type === 'retomaCedulaPosterior') { folder = FOLDER_IDS.cedulas; fileName = `${docName}-Retoma-Cedula-Posterior.jpg`; }
-                            else if (type === 'retomaContrato') { folder = FOLDER_IDS.contratos; fileName = `${docName}-Retoma-Contrato.jpg`; }
-                            if (folder && fileName) {
-                                try {
-                                    await subirImagenDrive(dataUrl, fileName, folder);
-                                } catch (e) {
-                                    console.error(`Error subiendo foto ${fileName}:`, e);
-                                    fallas.push({ nombre: `Foto ${fileName}`, detalle: colaMotivo(e, { tipo: 'foto' }).texto,
-                                        dato: { tipo: 'foto', nombre: fileName, carpeta: folder, dataUrl } });
-                                }
-                            }
-                        }
-                    }
-                }
-
+                // Primero los pasos pequeños (no usan las fotos); las fotos al final.
                 await agregarFilaExcel(documento, docName, jsonResult.id, fallas);
                 await registrarPrestadosEnDrive(documento, docName, fallas);
                 await registrarCobrosPendientes(documento, docName, fallas);
                 await eqRegistrarDesdeRemision(documento, docName, fallas);   // inventario de equipos (si falla, a la cola)
 
-                // CAMBIO #2: Sumar +1 a frecuencia de cada prestador usado
+                const fotosFallidas = await remSubirFotos(fotosEnCola, fallas);
+
                 const prestadoresUsados = [...new Set(
-                    currentItems
+                    documento.items
                         .filter(i => i.estado === 'prestado' && i.prestadoPor)
                         .map(i => i.prestadoPor)
                 )];
-                for (const nombrePrestador of prestadoresUsados) {
-                    try { await prestadoresIncrementarFrecuencia(nombrePrestador); }
-                    catch (e) { console.error('Error actualizando frecuencia de prestador:', e); }
-                }
-
-                // Popularidad de accesorios: +1 por cada accesorio usado en esta remisión
-                const accCodigosUsados = currentItems
+                const accCodigosUsados = documento.items
                     .filter(i => i.tipo === 'accesorio' && i.codigo)
                     .map(i => i.codigo);
-                try { await accIncrementarPopularidad(accCodigosUsados); }
-                catch (e) { console.error('Error actualizando popularidad de accesorios:', e); }
 
                 if (lockFileId) {
                     try { await gapi.client.drive.files.delete({ fileId: lockFileId }); }
                     catch (deleteLockError) { console.error('Error eliminando lock:', deleteLockError); }
+                    lockFileId = null;
                 }
 
                 // Guardar datos para el modal antes de limpiar
-                const modalItems = [...currentItems];
-                const modalPayments = [...currentPayments];
+                const modalItems = documento.items;
+                const modalPayments = pagosGuardados;
                 const modalCliente = cliente;
                 const modalNit = nit;
                 const modalTelefono = telefono;
@@ -5561,9 +5717,14 @@
 
                 const totalPagado = modalPayments.reduce((sum, p) => sum + p.amount, 0);
                 document.getElementById('success-total').textContent = formatMoney(totalPagado);
-                remMostrarPendientes(docName, await colaAgregar(docName, fallas));
+                const pasosPendientes = [...fotosFallidas, ...(await colaAgregar(docName, fallas))];
+                fallas.length = 0;   // ya quedaron en la cola (el catch no las vuelve a agregar)
+                remMostrarPendientes(docName, pasosPendientes);
                 document.getElementById('success-modal').classList.add('show');
-                if (fallas.length) colaProgramar(3000);
+                if (pasosPendientes.length) colaProgramar(3000);
+
+                // Informativo (CLAUDE.md): no se espera; si falla no tumba la remisión.
+                remTrasGuardar(prestadoresUsados, accCodigosUsados);
 
             } catch (error) {
                 console.error('Error guardando documento:', error);
@@ -5572,11 +5733,121 @@
                     catch (cleanupError) { console.error('Error limpiando lock:', cleanupError); }
                 }
                 if (jsonGuardado) {
-                    mostrarToast('⚠️ La remisión SÍ quedó guardada en Drive, pero hubo un error al terminar. No la guarde otra vez; revise en Drive.', 10000);
+                    // Lo que ya falló no se pierde: va a la cola automática. El formulario queda bloqueado para
+                    // no guardarla otra vez (remGuardadoComo) y el aviso de arriba ofrece empezar otra.
+                    try { if (fallas.length) await colaAgregar(remDocGuardado, fallas); }
+                    catch (e) { console.error('No se pudo guardar lo pendiente en la cola:', e); }
+                    colaProgramar(3000);
+                    if (remGuardadoComo) borradorMostrarGuardada({ guardadoComo: remGuardadoComo, cliente }, true);
+                    mostrarToast(`⚠️ La remisión ${remDocGuardado} SÍ quedó guardada en Drive. Lo que faltó se sube solo. No la guarde otra vez; para el comprobante búsquela en 🔎 Buscar.`, 10000);
                 } else {
                     mostrarToast('❌ Error al subir. Intente de nuevo.');
                 }
+            } finally {
+                fotosEnCola.forEach(r => colaReservados.delete(r.id));   // la cola ya puede subir lo que quedó
             }
+        }
+
+        // Lo que quedó escrito en los formularios de dispositivo, accesorio o pago sin tocar "Agregar".
+        // Devuelve [{ id, texto, aviso }] (id = campo al que se lleva la pantalla si el asesor cancela).
+        function remPendienteSinAgregar() {
+            const v = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+            const lista = [];
+            if (itemEditandoId !== null) {
+                lista.push({ id: 'item-descripcion', texto: 'Un dispositivo en edición sin actualizar',
+                    aviso: '⚠️ Toque "✅ Actualizar Dispositivo" para guardar los cambios' });
+            } else {
+                const campo = ['item-descripcion', 'item-imei', 'item-valor'].find(id => v(id));
+                if (campo) lista.push({ id: campo, texto: `Un dispositivo escrito sin agregar${v('item-descripcion') ? ' (' + v('item-descripcion') + ')' : ''}`,
+                    aviso: '⚠️ Toque "➕ Agregar Dispositivo" para incluirlo' });
+            }
+            if (accSeleccionado) {
+                lista.push({ id: 'acc-selbox', texto: `Un accesorio elegido sin agregar (${accSeleccionado.nombre})`,
+                    aviso: '⚠️ Toque "➕ Agregar" en el accesorio para incluirlo' });
+            }
+            const medio = v('payment-method');
+            const fotosPago = REM_FOTOS.some(t => capturedPhotos[t]);
+            if (cuoEnCurso) {
+                lista.push({ id: 'payment-amount', texto: `Una cuota inicial de ${negNombreMedio(cuoEnCurso.credito)} sin agregar`,
+                    aviso: '⚠️ Toque "➕ Agregar Pago" para incluir la cuota inicial' });
+            } else if (medio === 'retoma') {
+                const campo = ['retoma-descripcion', 'retoma-imei', 'retoma-valor'].find(id => v(id));
+                if (campo || fotosPago) lista.push({ id: campo || 'retoma-descripcion', texto: 'Una retoma escrita sin agregar',
+                    aviso: '⚠️ Toque "➕ Agregar Pago" para incluir la retoma' });
+            } else if (medio && (parsearValor(v('payment-amount')) > 0 || fotosPago)) {
+                const monto = parsearValor(v('payment-amount'));
+                lista.push({ id: 'payment-amount', texto: `Un pago de ${negNombreMedio(medio)}${monto > 0 ? ' por ' + formatMoney(monto) : ' con fotos'} sin agregar`,
+                    aviso: '⚠️ Toque "➕ Agregar Pago" para incluirlo' });
+            }
+            return lista;
+        }
+
+        // Fotos de los pagos de una remisión ya guardada: nombre y carpeta de siempre (no cambiarlos: la cola y
+        // Buscar los usan). Cada foto se guarda en la cola reservada (colaReservados) antes de subirla y se quita
+        // al subirla; si falla queda en la cola con su motivo. Devuelve los pasos que quedaron pendientes.
+        function remFotosDe(pagos, docName) {
+            const MAPA = {
+                cedulaFrontal: [FOLDER_IDS.cedulas, 'Cedula-Frontal'], cedulaPosterior: [FOLDER_IDS.cedulas, 'Cedula-Posterior'],
+                contrato: [FOLDER_IDS.contratos, 'Contrato'], soporte: [FOLDER_IDS.soportes, 'Soporte-Pago'],
+                ecreditCedulaFrontal: [FOLDER_IDS.cedulas, 'ECredit-Cedula-Frontal'], ecreditCedulaPosterior: [FOLDER_IDS.cedulas, 'ECredit-Cedula-Posterior'],
+                ecreditContrato: [FOLDER_IDS.contratos, 'ECredit-Contrato'],
+                retomaCedulaFrontal: [FOLDER_IDS.cedulas, 'Retoma-Cedula-Frontal'], retomaCedulaPosterior: [FOLDER_IDS.cedulas, 'Retoma-Cedula-Posterior'],
+                retomaContrato: [FOLDER_IDS.contratos, 'Retoma-Contrato']
+            };
+            const fotos = [];
+            for (const payment of pagos) {
+                for (const [type, dataUrl] of Object.entries(payment.photos || {})) {
+                    if (!MAPA[type] || !MAPA[type][0] || !dataUrl) continue;
+                    fotos.push({ nombre: `${docName}-${MAPA[type][1]}.jpg`, carpeta: MAPA[type][0], dataUrl });
+                }
+            }
+            return fotos;
+        }
+        async function remEncolarFotos(pagos, docName) {
+            const regs = [];
+            for (const f of remFotosDe(pagos, docName)) {
+                const reg = { docName, nombre: `Foto ${f.nombre}`, detalle: '', dato: { tipo: 'foto', nombre: f.nombre, carpeta: f.carpeta, dataUrl: f.dataUrl },
+                              creado: Date.now(), intentos: 0, proximo: Date.now() + 3000 };
+                try { reg.id = await colaOperar('agregar', reg); } catch (e) { reg.id = null; }
+                if (reg.id != null) colaReservados.add(reg.id);
+                regs.push(reg);
+            }
+            return regs;
+        }
+        async function remSubirFotos(regs, fallas) {
+            const pendientes = [];
+            try {
+                for (const reg of regs) {
+                    try {
+                        await subirImagenDrive(reg.dato.dataUrl, reg.dato.nombre, reg.dato.carpeta);
+                        if (reg.id != null) await colaOperar('borrar', reg.id);
+                    } catch (e) {
+                        console.error(`Error subiendo foto ${reg.dato.nombre}:`, e);
+                        const detalle = colaMotivo(e, { tipo: 'foto' }).texto;
+                        if (reg.id != null) {
+                            reg.detalle = detalle;
+                            try { await colaOperar('guardar', reg); } catch (err) {}
+                            pendientes.push(reg);
+                        } else {
+                            fallas.push({ nombre: reg.nombre, detalle, dato: reg.dato });   // sin cola: se agrega como siempre
+                        }
+                    }
+                }
+            } finally {
+                regs.forEach(r => colaReservados.delete(r.id));
+            }
+            return pendientes;
+        }
+        // Frecuencia de prestadores y popularidad de accesorios: informativas, en segundo plano.
+        function remTrasGuardar(prestadoresUsados, accCodigosUsados) {
+            (async () => {
+                for (const nombrePrestador of prestadoresUsados) {
+                    try { await prestadoresIncrementarFrecuencia(nombrePrestador); }
+                    catch (e) { console.error('Error actualizando frecuencia de prestador:', e); }
+                }
+                try { await accIncrementarPopularidad(accCodigosUsados); }
+                catch (e) { console.error('Error actualizando popularidad de accesorios:', e); }
+            })();
         }
 
         // ===== Comprobante por WhatsApp (mensaje de finalización de Remisiones) =====
@@ -6046,6 +6317,7 @@
         let colaEnCurso = null;
         let colaTimer = null;
         let colaAvisoViejos = false;
+        const colaReservados = new Set();   // ids que está subiendo el guardado en curso (la cola no los toca)
 
         function colaAbrirDB() {
             if (!colaDBPromesa) {
@@ -6158,6 +6430,7 @@
                     const pasos = (await colaOperar('todos')) || [];
                     if (!pasos.length || !colaSesionLista() || navigator.onLine === false) return;
                     for (const p of pasos) {
+                        if (colaReservados.has(p.id)) continue;   // lo está subiendo el guardado de la remisión
                         if (!forzar && p.proximo > Date.now()) continue;
                         if (!colaSesionLista()) break;   // la sesión venció: se sigue al renovarla
                         try {
@@ -6240,6 +6513,8 @@
             actualizarListaColaboradores();
             actualizarSelectColaboradores();
             actualizarNumeroDocumento();
+            remGuardadoComo = null;          // empieza otra remisión
+            borradorMostrarGuardada(null);
             borradorBorrar();
             window.scrollTo(0, 0);
         }
@@ -6255,6 +6530,39 @@
         let borradorTimer = null;
         let borradorFirma = '';         // evita reescribir si nada cambió
         let borradorPendiente = null;   // borrador encontrado al abrir, aún sin recuperar/descartar
+        let remGuardadoComo = null;     // la remisión del formulario ya existe en Drive con este nombre (no volver a guardarla)
+
+        // Tras subir el JSON el borrador se reemplaza por una marca { guardadoComo, cliente, guardadoEn }: si la app se
+        // cierra a mitad del guardado, al volver se avisa que ya quedó guardada en vez de ofrecer "Recuperar".
+        // La versión anterior de la app no la reconoce como borrador (borradorHayDatos da falso).
+        async function borradorMarcarGuardado(docName, cliente) {
+            remGuardadoComo = docName;
+            clearTimeout(borradorTimer);
+            borradorTimer = null;
+            borradorFirma = '';
+            await borradorOperar('guardar', { guardadoComo: docName, cliente: cliente || '', guardadoEn: fechaLocalISO() });
+        }
+        // m = la marca (o null para ocultar). enSesion = la remisión sigue en pantalla (falló algo después del JSON).
+        function borradorMostrarGuardada(m, enSesion) {
+            const box = document.getElementById('borrador-guardada');
+            if (!box) return;
+            if (!m) { box.style.display = 'none'; return; }
+            const num = String(m.guardadoComo || '').replace(/^Remision-/, '');
+            document.getElementById('borrador-guardada-texto').textContent = enSesion
+                ? `✅ La remisión #${num}${m.cliente ? ' de ' + m.cliente : ''} ya quedó guardada en Drive. Lo que faltó se sube solo. ` +
+                  'No la guarde otra vez: para reenviar el comprobante, búsquela en 🔎 Buscar.'
+                : `✅ La remisión #${num}${m.cliente ? ' de ' + m.cliente : ''} ya quedó guardada en Drive (la app se cerró antes de terminar). ` +
+                  'Lo que faltaba se sube solo. Para reenviar el comprobante, búsquela en 🔎 Buscar.';
+            const btn = document.getElementById('borrador-guardada-btn');
+            btn.textContent = enSesion ? '🧹 Empezar otra remisión' : 'Entendido';
+            box.style.display = 'block';
+            if (enSesion) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        function borradorMarcaCerrar() {
+            if (remGuardadoComo) { limpiarTodo(); return; }   // la remisión guardada sigue en pantalla: se limpia
+            borradorMostrarGuardada(null);
+            borradorBorrar();
+        }
 
         function borradorAbrirDB() {
             if (!borradorDBPromesa) {
@@ -6318,6 +6626,7 @@
         async function borradorGuardarAhora() {
             clearTimeout(borradorTimer);
             borradorTimer = null;
+            if (remGuardadoComo) return;   // ya está en Drive: no escribir el formulario encima de la marca
             const e = borradorEstado();
             if (!borradorHayDatos(e)) {
                 // Se vació a mano una remisión que ya tenía borrador: no ofrecerla después.
@@ -6362,6 +6671,11 @@
 
         async function borradorRevisarAlAbrir() {
             const b = await borradorOperar('leer');
+            if (b && b.guardadoComo) {
+                // Se cerró la app con la remisión ya en Drive: avisar (no ofrecer "Recuperar") y dejar que la cola termine.
+                if (!remGuardadoComo && !borradorHayDatos(borradorEstado())) borradorMostrarGuardada(b, false);
+                return;
+            }
             if (!b || !borradorHayDatos(b)) return;
             // Si mientras tanto ya se empezó otra remisión, no ofrecer el borrador viejo.
             if (borradorHayDatos(borradorEstado())) return;
@@ -8235,6 +8549,12 @@
             const salePrestadoPor = document.getElementById('gar-sale-item-prestado-por').value.trim();
             if (garSaleEstado === 'prestado' && !salePrestadoPor) {
                 mostrarToast('⚠️ Selecciona quién presta el equipo que sale');
+                return;
+            }
+            // Prestado sin valor a pagar: en Pagar Prestadores saldría en $0. Se pregunta (no bloquea).
+            if (garSaleEstado === 'prestado' && parsearValor(document.getElementById('gar-sale-costo').value) <= 0 &&
+                !confirm(`⚠️ El equipo que sale (prestado por ${salePrestadoPor}) no tiene el valor a pagar.\nEn 💰 Pagar Prestadores saldrá en $0.\n\n¿Continuar así?`)) {
+                marcarCampoFaltante('gar-sale-costo', `⚠️ Escriba el valor a pagar a ${salePrestadoPor}`);
                 return;
             }
             const numRaw = garRemisionOriginal.numero ?? garRemisionOriginal.remision ?? '';

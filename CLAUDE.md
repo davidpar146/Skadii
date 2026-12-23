@@ -9,7 +9,7 @@
 
 PWA (Progressive Web App) de un solo archivo para la operación de **SKADIICELL S.A.S.**
 (venta y servicio de equipos iPhone). Toda la aplicación vive en **`index.html`**
-(~12.700 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
+(~13.000 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
 
 - **Sin frameworks**: JavaScript vanilla. No hay React, Vue, ni bundlers.
 - **Sin compilación**: el archivo se sirve tal cual. No hay `npm build`, no hay `dist/`.
@@ -62,8 +62,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Remisiones           | (base) `item-`, `payment-`, `estado-`, `success-` | Venta: consecutivo, dispositivos propios/prestados, pagos, fotos, OCR IMEI, código de barras |
 | Accesorios           | `acc…`           | Catálogo por código dentro de Remisiones, precio u obsequio, populares |
 | Recargos             | `rec…`           | Recargo por medio de pago (tarjeta, Gora, ADDI, crédito BdB, E-Credit); no afecta el cuadre |
-| Cuota inicial        | `cuo…`           | Cuota inicial de un crédito (hoy E-Credit) en efectivo, transferencia o retoma; luego el formulario vuelve al crédito por el saldo |
-| Borrador             | `borrador…`      | Guarda la remisión en curso en el celular (IndexedDB) y ofrece recuperarla |
+| Cuota inicial        | `cuo…`           | Cuota inicial de un crédito (hoy E-Credit) en efectivo, transferencia o retoma; luego el formulario vuelve al crédito por el saldo. Solo **antes** del crédito: con el crédito ya agregado no se ofrece (`cuoCreditoAgregado`) |
+| Borrador             | `borrador…`      | Guarda la remisión en curso en el celular (IndexedDB) y ofrece recuperarla; tras subir el JSON pasa a ser la marca "ya guardada" (`borrador-guardada`) |
 | Pendientes de guardado | `rem…`, `success-pendientes` | Muestra, con su motivo, los pasos que fallaron tras guardar una remisión; "Intentar ahora" los fuerza |
 | Cola automática      | `cola…`          | Lo que falló tras guardar una remisión o una garantía queda en el celular (IndexedDB `skadii-cola`) y la app lo sube sola, sin duplicar |
 | Mantenimientos       | `mant…`          | Origen (tienda o cliente), diagrama de daños sobre SVG del iPhone, firma, estados; lista agrupada con detalle |
@@ -93,7 +93,9 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   medios con que se puede dar la cuota inicial de ese crédito (botón "💵 Registrar cuota inicial", `cuo…`): la cuota es un
   pago más marcado `cuotaInicial: <código del crédito>` y el crédito guarda `cuotaInicialMonto`; el `Cobro-…` de E-Credit
   espera el crédito solicitado (lo que consigna E-Credit: valor financiado + adicional, sin la cuota inicial, que ya la
-  recibió la tienda) y guarda `valor_equipo`, `credito_solicitado`, `adicional` y `cuota_inicial`. Bancolombia y Datáfono quedan **comentados** en la lista, listos para dejar cobro a 7 días: no
+  recibió la tienda) y guarda `valor_equipo`, `credito_solicitado`, `adicional` y `cuota_inicial`. Por eso la cuota se
+  registra **antes** del crédito: si el crédito ya está agregado, `cuoRender` no ofrece el botón y pide quitarlo, registrar
+  la cuota y volver a agregarlo por el saldo (`cuoCreditoAgregado`; también lo revisa `cuoCon`). Bancolombia y Datáfono quedan **comentados** en la lista, listos para dejar cobro a 7 días: no
   activarlos sin confirmar.
   `RECARGOS`, `EMPRESAS_FINANCIERAS`, `ING_DIAS_PLAZO` y `REM_NOMBRES_MEDIOS` se derivan de aquí;
   la lista `#payment-method` la llena `negAplicar()`. Un medio que ya no esté muestra su código.
@@ -210,7 +212,9 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   (ACxx / V-x) es el identificador oficial y no se repite. Categorías en `CONFIG_NEGOCIO.categoriasAccesorios`.
 - Agregar o quitar un accesorio = editar el catálogo. Quitarlo no afecta remisiones viejas
   (cada una guarda su código y nombre). Los populares salen de `ACCESORIOS-POPULARIDAD.json`
-  en Drive, filtrados por el catálogo.
+  en Drive, filtrados por el catálogo. Al guardar, `accGuardarPopularidad` relee el archivo y suma solo lo de este celular
+  (`accPopularidad` − `accPopBase`), una escritura a la vez; si la lectura al entrar falló (`accPopCargaOk` falso) no crea
+  otro archivo ni pisa el que hay.
 
 ### Convenciones de naming ya en uso
 - Selector de prestadores en Remisiones: `prest-chips-list`, `item-prestado-por`, `prestadoresLista` (lista compartida).
@@ -218,6 +222,12 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 - La lista de prestadores sale de `PRESTADORES-LISTA.json` en Drive (`CONFIG_NEGOCIO.prestadoresIniciales` solo
   la crea la primera vez). Si no se pudo leer, se usa la última guardada en el celular (`skadii-prestadores`) y
   **no** se guarda en Drive (`prestadoresCargaOk`), para no crear otra lista sin los nombres nuevos.
+  Antes de escribir, `prestadoresGuardarLista` relee el archivo y une (`prestadoresUnir`): los nombres que agregó otro
+  celular se conservan (y aparecen aquí), y la frecuencia = la de Drive + lo sumado en este celular desde la última lectura
+  (`prestadoresFrecBase`). Una escritura a la vez (`prestadoresGuardando`). Si la relectura falla se escribe como antes.
+- Con "Prestado", el costo del ítem se llama "Valor a pagar a {prestador}" (`remCostoEtiqueta`) y, si queda en $0, se pide
+  confirmar antes de agregarlo (también para el equipo que sale en Garantías). Es confirmación, no bloqueo: hacerlo
+  obligatorio es decisión del usuario.
 - Modales de éxito: `success-modal` (remisiones), `gar-success-modal` (garantías).
 - El modal de éxito de Remisiones lleva el encabezado `success-encabezado`: logo SKADIICELL
   (PNG incrustado en base64), nombre y teléfono **317 146 5168**. Sin círculo verde ni título;
@@ -261,13 +271,29 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 
 ## Guardado de una remisión (`guardarDocumento`)
 
-1. Valida campos y, si los pagos no cuadran con el total, pide confirmar (no bloquea).
-2. Reserva el consecutivo con un archivo `Remision-NNNN.lock` y sube `Remision-NNNN.json`.
+1. Valida campos; si quedó algo escrito sin tocar "Agregar" (dispositivo, ítem en edición, accesorio elegido, pago,
+   cuota o retoma, fotos de un pago: `remPendienteSinAgregar`) pide confirmar; si los pagos no cuadran con el total,
+   también pide confirmar (no bloquea).
+2. Reserva el consecutivo con un archivo `Remision-NNNN.lock` y sube `Remision-NNNN.json`. El documento lleva **copias**
+   de los ítems y pagos: si el formulario se toca mientras guarda, lo que se registra sigue siendo lo del JSON.
 3. **Desde que existe el JSON, nunca se repite el guardado completo** (crearía una remisión
    duplicada con otro número). Cada paso siguiente se intenta por separado y, si falla, se
    agrega a `fallas`: fotos, fila en Sheets, equipos prestados, cobros pendientes, inventario de equipos.
    `agregarFilaExcel`, `registrarPrestadosEnDrive` y `registrarCobrosPendientes` reciben el
    parámetro opcional `fallas` y agregan ahí el reintento del archivo exacto que falló.
+   - **Justo después del JSON** el borrador pasa a ser la marca `{guardadoComo, cliente, guardadoEn}`
+     (`borradorMarcarGuardado`) y no se vuelve a escribir el formulario encima (`remGuardadoComo`). Si la app se cierra
+     a mitad, al volver se muestra `borrador-guardada` ("ya quedó guardada… búsquela en 🔎 Buscar") en vez de ofrecer
+     "Recuperar" (que crearía la misma venta con otro número).
+   - Las fotos entran a la cola **antes** de subirlas (`remEncolarFotos`, mismo nombre y carpeta de siempre,
+     `remFotosDe`) reservadas en `colaReservados` (la cola no las toca mientras este guardado las sube); al subir cada una
+     se quita de la cola (`remSubirFotos`); si falla, queda con su motivo. Orden: fila de Sheets, `Prestado-…`,
+     `Cobro-…` e inventario primero; las fotos al final.
+   - Frecuencia de prestadores y popularidad de accesorios van **sin esperar**, después de abrir el comprobante
+     (`remTrasGuardar`).
+   - Si algo lanza un error después del JSON, lo que falló va a la cola, el formulario queda en pantalla pero
+     `guardarDocumento` se niega a guardarlo otra vez y `borrador-guardada` ofrece "🧹 Empezar otra remisión"
+     (`borradorMarcaCerrar` → `limpiarTodo`).
 4. Cada falla lleva `dato` (`{tipo: 'foto'|'archivo'|'sheets'|'inventario', ...}`: todo lo necesario para repetir
    ese paso) y `colaAgregar` la guarda en la **cola automática** (`cola…`, IndexedDB `skadii-cola`).
    La app la sube sola, sin que el asesor haga nada: 3 s después de guardar, al volver el internet,
@@ -281,7 +307,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
    (salvo que la cola solo viva en memoria, `colaSoloMemoria`). Si algo lleva más de un día sin
    subir, al entrar se avisa que hay que decirle al administrador. La frecuencia de prestadores y la
    popularidad de accesorios son informativas: si fallan no tumban la remisión.
-5. `limpiarTodo()` limpia el formulario (también el de dispositivo y el de pago) y borra el borrador.
+5. `limpiarTodo()` limpia el formulario (también el de dispositivo y el de pago), quita `remGuardadoComo` y borra el
+   borrador (o la marca).
 6. El consecutivo se relee justo antes de guardar y la doble verificación también mira `.lock`
    rivales (gana el más antiguo); si la verificación falla se reintenta el mismo número.
 
