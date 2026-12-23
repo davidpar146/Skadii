@@ -73,6 +73,7 @@
             font-size: 0.875rem;
         }
         .drive-status.connected { background: rgba(34, 197, 94, 0.3); }
+        .drive-status.offline { background: rgba(220, 38, 38, 0.45); }
 
         .menu-gestion { position: absolute; bottom: 1rem; right: 1rem; }
         .btn-menu {
@@ -280,6 +281,11 @@
             padding: 0.25rem 0.4rem; cursor: pointer;
         }
         .toast.long { font-size: 0.85rem; }
+        .toast { max-width: 560px; margin: 0 auto; }
+        /* Con el comprobante abierto los avisos salen arriba: no tapan "Aceptar" ni "WhatsApp" */
+        body:has(.success-modal.show) .toast { top: calc(1rem + env(safe-area-inset-top, 0px)); bottom: auto; transform: translateY(calc(-100% - 3rem)); }
+        body:has(.success-modal.show) .toast:not(.show) { visibility: hidden; }
+        body:has(.success-modal.show) .toast.show { transform: translateY(0); }
 
         .success-modal {
             position: fixed; top: 0; left: 0; right: 0; bottom: 0;
@@ -1015,9 +1021,9 @@
             <div class="card-title">📄 Documento: Remisión</div>
             <div class="doc-number-display">
                 <div class="doc-number-label">Consecutivo Automático</div>
-                <div class="doc-number-value" id="doc-number-display">#0001</div>
-                <div style="font-size: 0.75rem; color: var(--gray-600); margin-top: 0.5rem;">
-                    ☁️ Sincronizado con Google Drive
+                <div class="doc-number-value" id="doc-number-display">#…</div>
+                <div id="rem-sync-estado" style="font-size: 0.75rem; color: var(--gray-600); margin-top: 0.5rem;">
+                    ⏳ Leyendo el número en Drive…
                 </div>
             </div>
             <div class="form-group">
@@ -2067,7 +2073,7 @@
                 <div style="font-size:2.5rem; margin-bottom:0.75rem;">✅</div>
                 <p style="font-weight:600; color:var(--gray-700);">No hay equipos prestados pendientes</p>
                 <p style="font-size:0.85rem; color:var(--gray-500); margin-top:0.5rem;">
-                    El archivo PRESTADOS-PENDIENTES.json está vacío o no tiene registros
+                    Cuando se venda un equipo prestado, aparecerá aquí para pagarlo
                 </p>
             </div>
         </div>
@@ -2076,7 +2082,7 @@
                 <p style="color:var(--danger); font-weight:600;">❌ Error al cargar el archivo</p>
                 <p id="prest-error-msg" style="font-size:0.85rem; color:var(--gray-600); margin-top:0.5rem;"></p>
                 <p style="font-size:0.8rem; color:var(--gray-500); margin-top:0.75rem;">
-                    Verifica que el archivo <strong>PRESTADOS-PENDIENTES.json</strong> esté compartido y tenga el formato correcto.
+                    Revise el internet e intente de nuevo. Si sigue, avise al administrador.
                 </p>
             </div>
         </div>
@@ -2447,11 +2453,11 @@
                 <div class="card" id="inv-auth-card">
                     <div class="card-title">🔐 Acceso Restringido</div>
                     <p style="font-size:0.85rem; color:var(--gray-600); margin-bottom:0.75rem;">
-                        Solo la administradora puede ver y aprobar solicitudes de baja.
+                        Solo la administración puede ver y aprobar solicitudes de baja.
                     </p>
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Administradora</label>
+                            <label>Administrador(a)</label>
                             <select id="inv-auth-asesor">
                                 <option value="">Seleccione...</option>
                             </select>
@@ -2768,7 +2774,7 @@
                     <button onclick="recargarAsesores()" style="padding: 0.75rem; border: none; background: var(--primary); color: white; border-radius: 8px; cursor: pointer;">🔄</button>
                 </div>
                 <div style="font-size: 0.75rem; color: var(--gray-600); margin-top: 0.25rem;">
-                    Si no ves tu nombre, edita CLAVES-ASESORES.json en Drive y presiona 🔄
+                    Si su nombre no aparece, avise al administrador y toque 🔄
                 </div>
             </div>
             <div class="form-group">
@@ -2791,7 +2797,7 @@
         </div>
     </div>
 
-    <div id="toast" class="toast"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <!-- Sesión de Google por vencer o vencida: renovar con un toque sin perder el formulario -->
     <div id="ses-franja" class="ses-franja" role="status" aria-live="polite">
         <span id="ses-franja-texto" class="ses-franja-texto"></span>
@@ -3285,15 +3291,24 @@
             return `${dia}/${mes}/${anio}`;
         }
 
+        // Un solo temporizador: un aviso nuevo reemplaza al anterior y dura lo suyo (antes el temporizador del
+        // aviso anterior lo cortaba: uno de 10 s se veía 3 s).
+        let toastTimer = null;
         function mostrarToast(mensaje, duracionMs = 3000) {
             const toast = document.getElementById('toast');
+            clearTimeout(toastTimer);
             toast.textContent = mensaje;
+            toast.classList.toggle('long', String(mensaje).length > 60);
             toast.classList.add('show');
-            if (mensaje.length > 60) toast.classList.add('long');
-            setTimeout(() => {
+            toastTimer = setTimeout(() => {
                 toast.classList.remove('show');
                 toast.classList.remove('long');
             }, duracionMs);
+        }
+        function toastOcultar() {
+            clearTimeout(toastTimer);
+            const toast = document.getElementById('toast');
+            if (toast) toast.classList.remove('show', 'long');
         }
 
         // ============= GOOGLE API INIT =============
@@ -3420,7 +3435,8 @@
             await cargarClavesAsesores();
             await prestadoresCargarLista();  // CAMBIO #2: cargar lista de prestadores
             await accCargarPopularidad();     // Popularidad de accesorios (para el modo contraído)
-            mostrarToast('✅ Conectado a Google Drive + Sheets');
+            // Si la lista de asesores falló, su aviso (con la causa) queda a la vista en vez de "Conectado".
+            if (aseArchivoCargado) mostrarToast('✅ Conectado a Google Drive + Sheets');
             colaAlEntrar();   // sube lo que haya quedado pendiente en este celular
             sesFranjaRevisar();
         }
@@ -3465,6 +3481,7 @@
             const statusIcon = document.getElementById('status-icon');
             const statusText = document.getElementById('status-text');
             const driveStatus = document.getElementById('drive-status');
+            driveStatus.classList.remove('offline');
             if (connected) {
                 statusIcon.textContent = '🟢'; statusText.textContent = 'Conectado';
                 driveStatus.classList.add('connected');
@@ -3472,7 +3489,20 @@
                 statusIcon.textContent = '⚪'; statusText.textContent = 'Desconectado';
                 driveStatus.classList.remove('connected');
             }
+            if (navigator.onLine === false) sesEstadoRed();
         }
+        // El chip dice la verdad sin internet ("📴 Sin internet"); al volver la red, el estado de la sesión.
+        function sesEstadoRed() {
+            if (navigator.onLine !== false) { updateDriveStatus(!!accessToken); return; }
+            const driveStatus = document.getElementById('drive-status');
+            if (!driveStatus) return;
+            document.getElementById('status-icon').textContent = '📴';
+            document.getElementById('status-text').textContent = 'Sin internet';
+            driveStatus.classList.remove('connected');
+            driveStatus.classList.add('offline');
+        }
+        window.addEventListener('offline', sesEstadoRed);
+        window.addEventListener('online', sesEstadoRed);
 
         // ============= DRIVE + SHEETS HELPERS =============
 
@@ -3644,10 +3674,16 @@
                     if (maxNum > 0) consecutivo = maxNum + 1;
                 }
                 actualizarNumeroDocumento();
+                remSyncEstado('☁️ Número leído de Drive (se confirma al guardar)');
             } catch (error) {
                 console.error('Error obteniendo consecutivos:', error);
-                mostrarToast('⚠️ Error al obtener consecutivos');
+                remSyncEstado('⚠️ No se pudo leer el número en Drive: se confirma al guardar');
+                mostrarToast('⚠️ No se pudo leer el último número de remisión; se confirma al guardar');
             }
+        }
+        function remSyncEstado(texto) {
+            const el = document.getElementById('rem-sync-estado');
+            if (el) el.textContent = texto;
         }
 
         async function subirArchivoDrive(content, fileName, folderId, mimeType = 'application/json') {
@@ -5609,7 +5645,7 @@
                 }
 
                 if (intentos >= 10 || !consecutivoReservado) {
-                    mostrarToast('❌ Error: No se pudo reservar consecutivo');
+                    mostrarToast('❌ No se pudo reservar el número de la remisión. Los datos siguen en el formulario; intente de nuevo en un momento.', 8000);
                     return;
                 }
 
@@ -5720,6 +5756,7 @@
                 const pasosPendientes = [...fotosFallidas, ...(await colaAgregar(docName, fallas))];
                 fallas.length = 0;   // ya quedaron en la cola (el catch no las vuelve a agregar)
                 remMostrarPendientes(docName, pasosPendientes);
+                toastOcultar();
                 document.getElementById('success-modal').classList.add('show');
                 if (pasosPendientes.length) colaProgramar(3000);
 
@@ -5740,12 +5777,21 @@
                     colaProgramar(3000);
                     if (remGuardadoComo) borradorMostrarGuardada({ guardadoComo: remGuardadoComo, cliente }, true);
                     mostrarToast(`⚠️ La remisión ${remDocGuardado} SÍ quedó guardada en Drive. Lo que faltó se sube solo. No la guarde otra vez; para el comprobante búsquela en 🔎 Buscar.`, 10000);
+                } else if (navigator.onLine === false) {
+                    mostrarToast('📴 Sin internet: la remisión NO se guardó. Los datos siguen en el formulario; intente cuando vuelva la señal.', 8000);
                 } else {
-                    mostrarToast('❌ Error al subir. Intente de nuevo.');
+                    mostrarToast(`❌ No se guardó la remisión: ${remMotivoError(error)}. Los datos siguen en el formulario; intente de nuevo.`, 8000);
                 }
             } finally {
                 fotosEnCola.forEach(r => colaReservados.delete(r.id));   // la cola ya puede subir lo que quedó
             }
+        }
+
+        // Motivo en palabras de un error al guardar la remisión (mismo criterio que mantMotivoError).
+        function remMotivoError(e) {
+            return mantMotivoError(e)
+                .replace('la carpeta de mantenimientos', 'la carpeta de remisiones')
+                .replace('el archivo del mantenimiento', 'el archivo de la remisión');
         }
 
         // Lo que quedó escrito en los formularios de dispositivo, accesorio o pago sin tocar "Agregar".
@@ -5988,16 +6034,28 @@
             const estado = document.getElementById('bus-estado');
             const cont = document.getElementById('bus-resultados');
             if (!texto) { marcarCampoFaltante('bus-texto', '⚠️ Escriba un número, cliente, NIT, teléfono o IMEI'); return; }
-            if (!(await asegurarSesionGoogle())) return;
-            estado.textContent = '⏳ Revisando remisiones nuevas...';
+            // Sin internet no se abre la ventana de Google ni se lista Drive: se busca en el índice de este celular.
+            const sinRed = navigator.onLine === false;
+            if (!sinRed && !(await asegurarSesionGoogle())) return;
+            estado.textContent = sinRed ? '📴 Sin internet: buscando en este celular...' : '⏳ Revisando remisiones nuevas...';
             cont.innerHTML = '';
-            let datos;
-            try {
-                datos = await idxActualizar((n, total) => { estado.textContent = `⏳ Leyendo remisiones ${n}/${total}...`; });
-            } catch (e) {
-                console.error('Error actualizando el índice:', e);
-                estado.textContent = '❌ No se pudo consultar Drive. Revise la conexión e intente de nuevo.';
-                return;
+            let datos = null, aviso = sinRed ? '📴 Sin internet' : '';
+            if (!sinRed) {
+                try {
+                    datos = await idxActualizar((n, total) => { estado.textContent = `⏳ Leyendo remisiones ${n}/${total}...`; });
+                    busGuardarAnuladas(datos.anuladas);
+                } catch (e) {
+                    console.error('Error actualizando el índice:', e);
+                    aviso = navigator.onLine === false ? '📴 Sin internet' : '⚠️ No se pudo consultar Drive';
+                }
+            }
+            if (!datos) {
+                datos = await busDatosLocales();
+                if (!datos.lista.length) {
+                    estado.textContent = `${aviso}: este celular aún no tiene remisiones guardadas para buscar. Revise la conexión e intente de nuevo.`;
+                    return;
+                }
+                aviso += ': resultados guardados en este celular (pueden faltar las últimas remisiones y anulaciones)';
             }
             const q = busNormalizar(texto);
             const digitos = texto.replace(/\D/g, '');
@@ -6013,7 +6071,7 @@
                 return false;
             }).sort((a, b) => b.r.numero.localeCompare(a.r.numero));
             const MAX = 50;
-            estado.textContent = `${resultados.length} resultado(s)` + (resultados.length > MAX ? ` · se muestran los ${MAX} más recientes` : '') +
+            estado.textContent = (aviso ? aviso + ' · ' : '') + `${resultados.length} resultado(s)` + (resultados.length > MAX ? ` · se muestran los ${MAX} más recientes` : '') +
                 (datos.fallidos ? ` · ⚠️ ${datos.fallidos} remisión(es) no se pudieron leer` : '');
             if (!resultados.length) {
                 cont.innerHTML = '<p style="text-align:center; color:var(--gray-500); padding:1rem;">Sin resultados</p>';
@@ -6037,10 +6095,27 @@
                     </div>`;
             }).join('');
         }
+        // Última lista de anuladas conocida (solo números), para buscar sin internet.
+        const BUS_ANULADAS = 'skadii-bus-anuladas';
+        function busGuardarAnuladas(anuladas) {
+            try { localStorage.setItem(BUS_ANULADAS, JSON.stringify([...(anuladas || [])])); } catch (e) {}
+        }
+        async function busDatosLocales() {
+            const indice = await idxLeerTodo();
+            let anuladas = [];
+            try { anuladas = JSON.parse(localStorage.getItem(BUS_ANULADAS) || '[]'); } catch (e) {}
+            return { lista: [...indice.entries()].map(([fileId, v]) => ({ fileId, r: v.r })),
+                     anuladas: new Set(Array.isArray(anuladas) ? anuladas.map(String) : []), fallidos: 0 };
+        }
         async function busVerDetalle(fileId) {
             const cont = document.getElementById('bus-detalle-contenido');
             cont.innerHTML = '<p style="color:var(--gray-500);">⏳ Cargando...</p>';
             document.getElementById('bus-detalle-modal').classList.add('active');
+            if (navigator.onLine === false) {
+                busDetalleActual = null;
+                cont.innerHTML = '<p style="color:var(--gray-600);">📴 El detalle y el reenvío por WhatsApp necesitan internet. Intente cuando vuelva la señal.</p>';
+                return;
+            }
             try {
                 const r = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
                     { headers: { 'Authorization': 'Bearer ' + accessToken } });
@@ -6074,7 +6149,7 @@
             } catch (e) {
                 console.error('Error cargando la remisión:', e);
                 busDetalleActual = null;
-                cont.innerHTML = '<p style="color:var(--danger);">❌ No se pudo cargar la remisión. Intente de nuevo.</p>';
+                cont.innerHTML = `<p style="color:var(--danger);">❌ No se pudo cargar la remisión: ${escHtml(remMotivoError(e))}. Intente de nuevo.</p>`;
             }
         }
         function busCerrarDetalle() {
@@ -6791,9 +6866,9 @@
 
         // ============= CLAVES Y ANULACIÓN =============
 
-        async function cargarClavesAsesores() {
+        // avisar: true solo cuando el asesor tocó 🔄 (al entrar no se avisa lo rutinario; los errores sí).
+        async function cargarClavesAsesores({ avisar = false } = {}) {
             try {
-                mostrarToast('🔄 Cargando asesores...');
                 const contenido = await aseDescargarClaves();
                 const data = aseParsearJSON(contenido);
                 aseEnArchivo = new Set();
@@ -6841,13 +6916,15 @@
                 actualizarDropdownAsesores();
                 invRepoblarAsesor();
                 mantRenderizarChipsAsesor();
-                mostrarToast('✅ Asesores cargados: ' + Object.keys(clavesAsesores).length);
+                if (avisar) mostrarToast('✅ Asesores cargados: ' + Object.keys(clavesAsesores).length);
             } catch (error) {
                 console.error('Error cargando claves de asesores:', error);
-                const msg = error.message.includes('403') ? '❌ Acceso denegado al archivo de claves.'
-                    : error.message.includes('404') ? '❌ Archivo CLAVES-ASESORES-V2 no encontrado.'
-                    : '❌ Error cargando asesores. Ver consola.';
-                mostrarToast(msg);
+                const m = String((error && error.message) || '');
+                const causa = m.includes('403') ? 'sin permiso para leer CLAVES-ASESORES-V2'
+                    : m.includes('404') ? 'no se encontró CLAVES-ASESORES-V2 en Drive'
+                    : (error instanceof TypeError || !navigator.onLine) ? 'sin conexión con Google'
+                    : 'no se pudo leer CLAVES-ASESORES-V2';
+                mostrarToast(`❌ No se pudo leer la lista de asesores (${causa}). Se usa la última guardada en este celular; si sigue, avise al administrador.`, 8000);
                 clavesAsesores = {};
                 asesoresPermisos = {};
                 aseArchivoCargado = false;   // Remisiones sigue con la última lista guardada en el celular
@@ -6945,7 +7022,7 @@
 
         async function recargarAsesores() {
             mostrarToast('🔄 Recargando asesores...');
-            await cargarClavesAsesores();
+            await cargarClavesAsesores({ avisar: true });
         }
 
         function cerrarAnulacion() {
@@ -8226,7 +8303,7 @@
                 mostrarToast('✅ Remisión encontrada');
             } catch (e) {
                 console.error('Error buscando remisión:', e);
-                resultado.innerHTML = '<p style="color:var(--danger); font-size:0.85rem;">❌ Error al buscar.</p>';
+                resultado.innerHTML = `<p style="color:var(--danger); font-size:0.85rem;">❌ No se pudo buscar la remisión: ${escHtml(remMotivoError(e))}.</p>`;
             }
         }
 
@@ -8531,9 +8608,13 @@
             const saleDesc  = document.getElementById('gar-sale-descripcion').value.trim();
             const saleImei  = document.getElementById('gar-sale-imei').value.trim();
             const motivo    = document.getElementById('gar-motivo-descripcion').value.trim();
-            if (!entraDesc || !entraImei || !saleDesc || !saleImei || !motivo) {
-                mostrarToast('⚠️ Complete todos los campos obligatorios (*)'); return;
-            }
+            if (faltaCampo([
+                [motivo, 'gar-motivo-descripcion', 'Motivo de la garantía'],
+                [entraDesc, 'gar-entra-descripcion', 'Descripción del equipo que entra'],
+                [entraImei, 'gar-entra-imei', 'IMEI del equipo que entra'],
+                [saleDesc, 'gar-sale-descripcion', 'Descripción del equipo que sale'],
+                [saleImei, 'gar-sale-imei', 'IMEI del equipo que sale']
+            ])) return;
             // Sin el precio del equipo que sale, la diferencia salía como devolución del precio completo.
             if (faltaCampo([
                 [parsearValor(document.getElementById('gar-entra-precio').value) > 0, 'gar-entra-precio', 'Precio original de venta'],
@@ -10525,7 +10606,7 @@
                 document.getElementById('inv-auth-clave').value = ''; return;
             }
             if (!tienePermiso(asesor, 'administrador') && !tienePermiso(asesor, 'admin')) {
-                mostrarToast('❌ Solo la administradora puede acceder'); return;
+                mostrarToast('❌ Solo la administración puede acceder'); return;
             }
             invAutenticado = true; invAsesorAdmin = asesor;
             document.getElementById('inv-auth-clave').value = '';
@@ -12690,6 +12771,7 @@
                 firmaImg.style.display = 'none';
             }
 
+            toastOcultar();
             document.getElementById('gar-success-modal').classList.add('show');
         }
 

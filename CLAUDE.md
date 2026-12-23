@@ -71,10 +71,10 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Pagar Prestadores    | `prest…`, `prestadores…` | Agrupa equipos prestados pendientes y registra pagos |
 | Ingresos Pendientes  | `ing…`           | Cobros a empresas financieras |
 | Inventario / Gastos  | `inv…`, `gas…`   | Menú "📦 Inventario y Gastos": pestañas 💸 Nuevo gasto, 📋 Gastos (con clave, totales por categoría) y 📦 Bajas (solicitudes y aprobación) |
-| Buscar Remisión      | `bus…`           | Busca por número, cliente, NIT, teléfono o IMEI; detalle y reenvío por WhatsApp |
+| Buscar Remisión      | `bus…`           | Busca por número, cliente, NIT, teléfono o IMEI; detalle y reenvío por WhatsApp. Sin internet (o si Drive falla) busca en el índice del celular (`busDatosLocales`, anuladas en `skadii-bus-anuladas`) y lo dice; el detalle pide internet |
 | Índice de remisiones | `idx…`           | Resumen de cada remisión en IndexedDB del celular; solo lee de Drive lo nuevo o modificado |
 | Resumen del día      | `res…`           | Ventas de una fecha (sin anuladas): totales, por medio de pago y por asesor; compartir por WhatsApp. **Con clave** (ver Asesores) |
-| Sesión de Google     | `ses…`, `menu-cerrar-sesion` | Recuerda la cuenta y el permiso vigente en este celular para no pedir la cuenta en cada ingreso; "Cerrar sesión de Google" en el menú |
+| Sesión de Google     | `ses…`, `menu-cerrar-sesion` | Recuerda la cuenta y el permiso vigente en este celular para no pedir la cuenta en cada ingreso; "Cerrar sesión de Google" en el menú. El chip del encabezado dice "📴 Sin internet" sin red (`sesEstadoRed`, eventos `online`/`offline`) |
 | Configuración del negocio | `CONFIG_NEGOCIO`, `neg…` | Lo que cambia entre negocios (Skadii, IMAX): nombre, teléfono, logo del comprobante, títulos de hojas, carpetas, medios de pago con recargos y cobros, asesores de transición, prestadores iniciales, accesorios |
 | Asesores             | `ase…`           | Lista de asesores desde `CLAVES-ASESORES-V2` (activos, `solo_remisiones`), respaldo en el celular y lectura tolerante del archivo |
 | Equipos              | `eq…`            | Inventario de iPhones por IMEI en la hoja `INVENTARIO-EQUIPOS-SKADII` (Equipos / Movimientos / Precios); se mueve solo con Remisiones, Anulación y Garantías |
@@ -258,6 +258,14 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   `innerHTML` va con `escHtml(...)`; si va como argumento de un `onclick`, con `jsArg(...)`
   (`onclick="fn(${jsArg(nombre)})"`). Nunca `'${nombre}'` dentro de un onclick: un apóstrofo lo rompe
   y un `<img onerror>` se ejecuta con el token de Drive. Los avisos (`mostrarToast`) usan textContent.
+- **Avisos — `mostrarToast(msg, ms)`**: un solo temporizador (`toastTimer`): un aviso nuevo reemplaza al anterior
+  y dura lo suyo. `toastOcultar()` lo quita (se llama al abrir los modales de éxito); con un `.success-modal.show`
+  el aviso sale arriba para no tapar "Aceptar" ni "WhatsApp". `#toast` lleva `role="status"`. Lo rutinario no se avisa
+  (al entrar, `cargarClavesAsesores()` no dice "Cargando/Asesores cargados"; con 🔄, `{ avisar: true }`, sí); los errores
+  dicen la causa y qué hacer, nunca "Ver consola".
+- **Errores al guardar — `remMotivoError(e)`** (Remisiones y Buscar) y `garMotivoError` (Garantías) reutilizan
+  `mantMotivoError`: sin conexión, sesión vencida, sin permiso, Drive lleno, límite de Google, error N. Sin internet el
+  guardado de la remisión lo dice y recuerda que los datos siguen en el formulario.
 - **`conReintentos(fn, intentos)`**: reintenta subidas que fallan por un momento (1 s, 2 s…).
 - **`driveListarTodo(params)`** (pagina con `nextPageToken`) y **`driveLeerJSONs(archivos)`** (lee de a 10,
   reintenta 429/5xx, `doc = null` si falló): usarlos para listar carpetas completas; contar los `null`
@@ -309,7 +317,9 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
    popularidad de accesorios son informativas: si fallan no tumban la remisión.
 5. `limpiarTodo()` limpia el formulario (también el de dispositivo y el de pago), quita `remGuardadoComo` y borra el
    borrador (o la marca).
-6. El consecutivo se relee justo antes de guardar y la doble verificación también mira `.lock`
+6. Debajo del número, `rem-sync-estado` dice lo que pasó al leerlo de Drive (`remSyncEstado`): leído o no se pudo
+   leer; en ambos casos se confirma al guardar.
+7. El consecutivo se relee justo antes de guardar y la doble verificación también mira `.lock`
    rivales (gana el más antiguo); si la verificación falla se reintenta el mismo número.
 
 Mismo principio en los demás módulos: **una vez subido el JSON, nada lo hace repetir**.
