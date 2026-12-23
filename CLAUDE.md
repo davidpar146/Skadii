@@ -110,6 +110,10 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   activarlos sin confirmar.
   `RECARGOS`, `EMPRESAS_FINANCIERAS`, `ING_DIAS_PLAZO` y `REM_NOMBRES_MEDIOS` se derivan de aquí;
   la lista `#payment-method` la llena `negAplicar()`. Un medio que ya no esté muestra su código.
+- `bancos` (decisión del usuario, dic. 2026: Banco de Bogotá, Bancolombia, Daviplata y Nequi; **Davivienda no se usa**):
+  botones de un toque (`rem-bancos`, `remBancosRender` / `remBancoElegir`) bajo "Banco al que ingresó" en Transferencia y
+  Coordinadora, que escriben en `payment-reference` el mismo texto que antes se tecleaba (el campo sigue para otro banco);
+  `negAplicar` llena con ellos (más "Otro") la "Cuenta receptora" de Ingresos (`ing-pago-cuenta`). Lo guardado no cambia.
 - `carpetas` = `FOLDER_IDS` y `archivos` = `CONFIG_FILES` (mismos IDs de producción).
 
 ### Asesores
@@ -246,6 +250,11 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 ### Convenciones de naming ya en uso
 - Selector de prestadores en Remisiones: `prest-chips-list`, `item-prestado-por`, `prestadoresLista` (lista compartida).
 - Selector de prestadores en Garantías (equipo que sale): `gar-sale-…` (reutiliza `prestadoresLista`).
+- **Buscador de prestadores** (`prest-buscar` y `gar-sale-prest-buscar`, decisión del usuario, dic. 2026): sin texto se ve la
+  lista de siempre (5 más usados, "Ver más" y "+ OTRO" solo al final, a propósito). Con texto (`prestadoresFiltrar`: sin
+  tildes, mayúsculas ni espacios, "i mod" = IMOD) salen todos los que coinciden y, si ninguno se llama así,
+  "+ Agregar «texto»" (`prestadoresChipsFiltro`), que abre el cuadro de nuevo prestador ya escrito, con su aviso de duplicado
+  (`prestadoresAgregarBuscado` / `garSalePrestadoresAgregarBuscado`). `prestadoresReset` y `garSalePrestadoresReset` lo vacían.
 - La lista de prestadores sale de `PRESTADORES-LISTA.json` en Drive (`CONFIG_NEGOCIO.prestadoresIniciales` solo
   la crea la primera vez). Si no se pudo leer, se usa la última guardada en el celular (`skadii-prestadores`) y
   **no** se guarda en Drive (`prestadoresCargaOk`), para no crear otra lista sin los nombres nuevos.
@@ -255,6 +264,10 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 - Con "Prestado", el costo del ítem se llama "Valor a pagar a {prestador} *" (`remCostoEtiqueta`) y es **obligatorio**
   (decisión del usuario, dic. 2026): en $0 no se agrega y se marca el campo (también para el equipo que sale en Garantías),
   para que 💰 Pagar Prestadores nunca muestre un préstamo en $0. Para un equipo propio el costo sigue siendo opcional.
+- **🔒 Datos internos** (`<details class="rem-interno">`, cerrado; decisión del usuario, dic. 2026: el cliente suele ver la
+  pantalla): en la tarjeta del ítem van Propio/Prestado, el prestador y el costo; en E-Credit (`recRender`, recargo interno)
+  el valor, el adicional y el crédito a solicitar (si el asesor lo abrió, sigue abierto mientras escribe el monto); en la
+  lista de pagos, el adicional interno. El aviso al agregar dice solo "✅ Dispositivo agregado". Solo cambia lo que se ve.
 - Modales de éxito: `success-modal` (remisiones), `gar-success-modal` (garantías).
 - El modal de éxito de Remisiones lleva el encabezado `success-encabezado`: logo SKADIICELL
   (PNG incrustado en base64), nombre y teléfono **317 146 5168**. Sin círculo verde ni título;
@@ -429,6 +442,9 @@ fresco y se verifica que sea del tipo y estado esperados (nunca reescribir con u
   Se leen también los de antes (`'pendiente'` con `abonos[]`, `'parcial'` con `ingreso_registrado.monto_real`, que
   `ingAbonosDe` convierte en el primer abono). Saldo: `ingSaldo(doc)`; abiertos: `ingEsPendiente(doc)`. Los cobros nuevos
   guardan además `metodo` (agrupa en Ingresos, `ingClave`), `plazo_dias` y `cupo_usado` si hubo cupo completo.
+  Dos pagos del mismo medio en una venta (p. ej. dos ADDI) no comparten nombre (decisión del usuario, dic. 2026): el primero
+  es `Cobro-Remision-NNNN-Addi.json` como siempre, el segundo `…-Addi-1.json`, el tercero `…-Addi-2.json`
+  (`registrarCobrosPendientes`). Con el mismo nombre, si el segundo fallaba, la cola lo daba por subido al ver el primero.
 - **Anulación**: verifica que la remisión exista y no esté ya anulada, y confirma con cliente y total.
   Luego `anulMarcarRelacionados` pone `estado: 'anulado'` (con `anulacion: {archivo, asesor, motivo,
   fecha}`) a los `Prestado-Remision-NNNN-…` y `Cobro-Remision-NNNN-…` que sigan pendientes y **sin

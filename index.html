@@ -371,6 +371,24 @@
         .rem-usar-saldo { border: 1px solid var(--primary); background: white; color: var(--primary); border-radius: 8px;
             padding: 0.4rem 0.75rem; font-weight: 600; font-size: 0.85rem; cursor: pointer; min-height: 36px; white-space: nowrap; }
         .rem-telefono-aviso { font-size: 0.8rem; color: var(--gray-600); margin-top: 0.3rem; }
+        /* Bancos de un toque (Transferencia / Coordinadora) */
+        .rem-bancos { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.55rem; }
+        .rem-banco { min-height: 44px; padding: 0.5rem 0.95rem; border-radius: 22px; border: 2px solid var(--gray-200);
+            background: white; color: var(--gray-700); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+        .rem-banco.on { background: var(--primary); border-color: var(--primary); color: white; }
+        .rem-banco.on::before { content: '✓ '; }
+        /* 🔒 Datos internos (costo, prestador, adicional): cerrados, el cliente suele ver la pantalla */
+        .rem-interno { margin-top: 0.35rem; font-size: 0.85rem; color: var(--gray-700); }
+        .rem-interno > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer;
+            list-style: none; font-weight: 600; color: var(--gray-500); user-select: none; }
+        .rem-interno > summary::-webkit-details-marker { display: none; }
+        .rem-interno > summary::after { content: '▸'; margin-left: 0.4rem; font-size: 0.8rem; }
+        .rem-interno[open] > summary::after { content: '▾'; }
+        .rem-interno-cuerpo { padding: 0.15rem 0 0.35rem; }
+        /* Buscador de prestadores (Remisiones y Garantías) */
+        .prest-buscar { width: 100%; padding: 0.6rem 0.75rem; margin-bottom: 0.55rem; border: 2px solid var(--gray-200);
+            border-radius: 8px; background: white; font-size: 1rem; }
+        .prest-buscar-vacio { font-size: 0.82rem; color: var(--gray-500); margin: 0.2rem 0 0.4rem; }
         .prest-chip {
             padding: 0.5rem 0.85rem; border-radius: 18px; font-size: 0.85rem;
             font-weight: 500; cursor: pointer; transition: all 0.15s;
@@ -1129,8 +1147,10 @@
             <div class="form-group" id="prestado-por-group" style="display: none;">
                 <label>Prestado por *</label>
                 <p style="font-size:0.78rem; color:var(--gray-500); margin-bottom:0.4rem;">
-                    Toca el nombre del prestador
+                    Búscalo o toca su nombre
                 </p>
+                <input type="search" id="prest-buscar" class="prest-buscar" placeholder="🔎 Buscar prestador…"
+                       autocomplete="off" enterkeyhint="search" aria-label="Buscar prestador" oninput="prestadoresRenderizar()">
                 <div id="prest-chips-list" class="prest-chips-container"></div>
                 <button id="prest-ver-mas-btn" type="button" class="prest-ver-mas-btn"
                         onclick="prestadoresVerMas()" style="display:none;">▼ Ver más (5)</button>
@@ -1211,7 +1231,8 @@
             <div id="recargo-section" class="rec-section" style="display: none;"></div>
             <div class="form-group" id="payment-reference-group" style="display: none;">
                 <label id="payment-reference-label">Referencia/Comprobante</label>
-                <input type="text" id="payment-reference" placeholder="Número de referencia">
+                <input type="text" id="payment-reference" placeholder="Número de referencia" oninput="remBancosRender()">
+                <div id="rem-bancos" class="rem-bancos" style="display: none;"></div>
             </div>
             <div id="payment-photo-section" style="display: none;">
                 <button class="btn btn-photo" id="btn-soporte" onclick="tomarFoto('soporte')">
@@ -1962,8 +1983,10 @@
             <div class="form-group" id="gar-sale-prestado-por-group" style="display:none;">
                 <label>Prestado por *</label>
                 <p style="font-size:0.78rem; color:var(--gray-500); margin-bottom:0.4rem;">
-                    Toca el nombre del prestador
+                    Búscalo o toca su nombre
                 </p>
+                <input type="search" id="gar-sale-prest-buscar" class="prest-buscar" placeholder="🔎 Buscar prestador…"
+                       autocomplete="off" enterkeyhint="search" aria-label="Buscar prestador" oninput="garSalePrestadoresRenderizar()">
                 <div id="gar-sale-prest-chips-list" class="prest-chips-container"></div>
                 <button id="gar-sale-prest-ver-mas-btn" type="button" class="prest-ver-mas-btn"
                         onclick="garSalePrestadoresVerMas()" style="display:none;">▼ Ver más (5)</button>
@@ -2299,9 +2322,8 @@
                         <select id="ing-pago-cuenta" style="padding:0.5rem; border:2px solid var(--gray-200); border-radius:8px; width:100%;">
                             <option value="Banco de Bogotá">Banco de Bogotá</option>
                             <option value="Bancolombia">Bancolombia</option>
-                            <option value="Davivienda">Davivienda</option>
-                            <option value="Nequi">Nequi</option>
                             <option value="Daviplata">Daviplata</option>
+                            <option value="Nequi">Nequi</option>
                             <option value="Otro">Otro</option>
                         </select>
                     </div>
@@ -2994,6 +3016,11 @@
                 ocultos: ['Male', 'Sandra', 'Josue', 'Karime']
             },
 
+            // Cuentas a las que llegan las transferencias (decisión del usuario, dic. 2026; Davivienda no se usa).
+            // Remisiones: botones de un toque en "Banco al que ingresó" (Transferencia y Coordinadora), que escriben
+            // este mismo texto. Ingresos: la lista "Cuenta receptora" (más "Otro"). Lo guardado sigue siendo el nombre.
+            bancos: ['Banco de Bogotá', 'Bancolombia', 'Daviplata', 'Nequi'],
+
             // Solo para crear PRESTADORES-LISTA.json la primera vez; después la lista sale de Drive.
             prestadoresIniciales: [
                 'ALAN', 'ITAC LOCAL', 'JHONATAN', 'FELIPE P10A', 'IMOD',
@@ -3063,6 +3090,11 @@
             if (sel) {
                 sel.innerHTML = '<option value="">Seleccione...</option>' + CONFIG_NEGOCIO.mediosPago
                     .map(m => `<option value="${escHtml(m.codigo)}">${escHtml(m.etiqueta || m.nombre)}</option>`).join('');
+            }
+            const cuenta = document.getElementById('ing-pago-cuenta');   // Ingresos: cuenta receptora del abono
+            if (cuenta && (CONFIG_NEGOCIO.bancos || []).length) {
+                cuenta.innerHTML = [...CONFIG_NEGOCIO.bancos, 'Otro']
+                    .map(b => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join('');
             }
         }
 
@@ -4076,6 +4108,15 @@
             const verMasBtn = document.getElementById('prest-ver-mas-btn');
             if (!container) return;
 
+            // Con texto en el buscador: todos los que coinciden y, si no hay uno igual, "+ Agregar «texto»"
+            const filtro = prestadoresFiltrar(document.getElementById('prest-buscar')?.value);
+            if (filtro) {
+                container.innerHTML = prestadoresChipsFiltro(filtro, prestadorSeleccionado,
+                    'prestadoresSeleccionar', 'prestadoresAgregarBuscado');
+                verMasBtn.style.display = 'none';
+                return;
+            }
+
             // Ordenar por frecuencia descendente
             const ordenados = [...prestadoresLista].sort((a, b) => b.frecuencia - a.frecuencia);
 
@@ -4112,6 +4153,37 @@
             } else {
                 verMasBtn.style.display = 'none';
             }
+        }
+
+        // Buscador de prestadores (Remisiones y Garantías, misma lista prestadoresLista). Compara sin tildes, mayúsculas
+        // ni espacios ("i mod" encuentra IMOD). Devuelve null sin texto (se ve la lista de siempre).
+        function prestadoresFiltrar(texto) {
+            const q = normalizarPrestador(texto);
+            if (!q) return null;
+            const compacto = t => normalizarPrestador(t).replace(/ /g, '');
+            const qc = q.replace(/ /g, '');
+            return {
+                q,
+                coinciden: [...prestadoresLista].sort((a, b) => b.frecuencia - a.frecuencia)
+                    .filter(p => compacto(p.nombre).includes(qc)),
+                exacto: prestadoresLista.some(p => compacto(p.nombre) === qc)
+            };
+        }
+        // Chips del filtro. "+ Agregar «texto»" solo si ninguno se llama así: abre el cuadro de nuevo prestador ya
+        // escrito (con su aviso de duplicado), para no crear el mismo con otra ortografía.
+        function prestadoresChipsFiltro(filtro, seleccionado, fnSeleccionar, fnAgregar) {
+            const chips = filtro.coinciden.map(p => `<button type="button" class="prest-chip${seleccionado === p.nombre ? ' selected' : ''}"
+                    onclick="${fnSeleccionar}(${jsArg(p.nombre)})">${escHtml(p.nombre)}</button>`).join('');
+            const vacio = filtro.coinciden.length ? '' : `<div class="prest-buscar-vacio">Ningún prestador coincide con «${escHtml(filtro.q)}».</div>`;
+            const agregar = filtro.exacto ? '' : `<button type="button" class="prest-chip prest-chip-otro${seleccionado === '__OTRO__' ? ' selected' : ''}"
+                    onclick="${fnAgregar}()">+ Agregar «${escHtml(filtro.q)}»</button>`;
+            return vacio + chips + agregar;
+        }
+        function prestadoresAgregarBuscado() {
+            const texto = document.getElementById('prest-buscar').value;
+            prestadoresSeleccionarOtro();
+            document.getElementById('prest-otro-input').value = normalizarPrestador(texto);
+            prestadoresValidarNuevo();
         }
 
         function prestadoresVerMas() {
@@ -4219,6 +4291,8 @@
             if (otroInput) otroInput.value = '';
             const warning = document.getElementById('prest-duplicado-warning');
             if (warning) warning.innerHTML = '';
+            const buscar = document.getElementById('prest-buscar');
+            if (buscar) buscar.value = '';
             prestadoresRenderizar();
         }
 
@@ -5013,7 +5087,7 @@
                     prestadoPor: currentEstado === 'prestado' ? prestadoPor : '',
                     notas, total: cantidad * valor
                 });
-                mostrarToast('✅ Dispositivo agregado' + (costo > 0 ? ' | Costo: ' + formatMoney(costo) : ''));
+                mostrarToast('✅ Dispositivo agregado');   // sin el costo: el cliente suele ver la pantalla
             }
             actualizarListaItems();
             limpiarFormularioItem();
@@ -5060,10 +5134,12 @@
                             <div class="item-detail">
                                 Cantidad: ${item.cantidad} × ${formatMoney(item.valor)} = ${formatMoney(item.total)}
                             </div>
-                            ${item.costo > 0 ? `<div class="item-detail" style="color: var(--gray-500);">💰 Costo: ${formatMoney(item.costo)}</div>` : ''}
-                            ${item.prestadoPor ? `<div class="item-detail" style="color: #d97706;">🤝 Prestado por: ${escHtml(item.prestadoPor)}</div>` : ''}
                             ${item.notas ? `<div class="item-detail">📝 ${escHtml(item.notas)}</div>` : ''}
-                            <span class="badge badge-${item.estado}">${item.estado === 'propio' ? '🏢 Propio' : '🤝 Prestado'}</span>
+                            <details class="rem-interno"><summary>🔒 Datos internos</summary><div class="rem-interno-cuerpo">
+                                <span class="badge badge-${item.estado}">${item.estado === 'propio' ? '🏢 Propio' : '🤝 Prestado'}</span>
+                                ${item.prestadoPor ? `<div class="item-detail" style="color: #b45309;">🤝 Prestado por: ${escHtml(item.prestadoPor)}</div>` : ''}
+                                ${item.costo > 0 ? `<div class="item-detail" style="color: var(--gray-600);">💰 Costo: ${formatMoney(item.costo)}</div>` : ''}
+                            </div></details>
                         </div>
                         <div class="item-actions">
                             <button class="btn-icon edit" onclick="editarItem(${item.id})" title="Editar ítem">✏️</button>
@@ -5129,7 +5205,7 @@
                         photoSection.style.display = 'block';
                         refGroup.style.display = 'block';
                         refLabel.textContent = 'Banco al que ingresó *';
-                        refInput.placeholder = 'Nombre del banco';
+                        refInput.placeholder = (CONFIG_NEGOCIO.bancos || []).length ? 'Toque un banco o escriba otro' : 'Nombre del banco';
                     } else if (this.value === 'tarjeta') {
                         photoSection.style.display = 'block';
                         refGroup.style.display = 'block';
@@ -5150,6 +5226,7 @@
                     } else if (negMedio(this.value)?.soloFoto) {
                         photoSection.style.display = 'block';   // medio configurado: solo la foto del comprobante
                     }
+                    remBancosRender();
                     recActualizarPorMetodo();
                     if (cuoEnCurso && this.value !== cuoEnCurso.metodo) {
                         // Cambió a mano a otro medio: se descarta la cuota; si volvió al crédito, recupera lo que tenía
@@ -5239,13 +5316,18 @@
             if (pct && recInterno(method)) {
                 // Va sumado al crédito que se solicita; es para el registro interno, el cliente no lo ve
                 const recargo = Math.round(base * pct / 100);
-                html = `<div class="rec-title">💠 Adicional ${escHtml(negNombreMedio(method))} (registro interno)</div>
+                // Plegado en "🔒 Datos internos" (el cliente suele ver la pantalla); si el asesor lo abrió, sigue
+                // abierto mientras escribe el monto (cada tecla vuelve a pintar el cuadro).
+                const abierto = !!box.querySelector('details.rem-interno[open]');
+                html = `<details class="rem-interno"${abierto ? ' open' : ''}>
+                    <summary>🔒 Datos internos de ${escHtml(negNombreMedio(method))}</summary>
                     <div class="rec-calc">
                         <div>Valor del equipo: <strong>${formatMoney(base)}</strong></div>
                         <div>Adicional <strong>${pct}%</strong>: <strong>${formatMoney(recargo)}</strong></div>
                         <div style="margin-top:0.25rem;">Crédito a solicitar: <strong>${formatMoney(base + recargo)}</strong></div>
                     </div>
-                    <div class="rec-sub" style="font-weight:400;">🔒 El adicional no sale en el comprobante del cliente.</div>`;
+                    <div class="rec-sub" style="font-weight:400;">El adicional no sale en el comprobante del cliente.</div>
+                    </details>`;
             } else if (pct) {
                 const recargo = Math.round(base * pct / 100);
                 const descontado = recEsDescontado(method);
@@ -5391,6 +5473,7 @@
         }
         function cuoRestaurarDatos(c) {
             document.getElementById('payment-reference').value = c.referencia || '';
+            remBancosRender();
             Object.entries(c.fotos || {}).forEach(([t, foto]) => {
                 capturedPhotos[t] = foto;
                 const btn = document.getElementById(`btn-${t}`);
@@ -5535,7 +5618,7 @@
                                 ${formatMoney(pay.amount)}
                             </div>
                             ${pay.recargoMonto > 0 ? (pay.recargoInterno
-                                ? `<div class="item-detail" style="color:#b45309; margin-top:0.25rem;">💠 Adicional ${pay.recargoPct}% (interno): ${formatMoney(pay.recargoMonto)} · crédito solicitado ${formatMoney(pay.creditoSolicitado || (pay.amount + pay.recargoMonto))}</div>`
+                                ? `<details class="rem-interno"><summary>🔒 Datos internos</summary><div class="item-detail rem-interno-cuerpo" style="color:#b45309;">💠 Adicional ${pay.recargoPct}% (interno): ${formatMoney(pay.recargoMonto)} · crédito solicitado ${formatMoney(pay.creditoSolicitado || (pay.amount + pay.recargoMonto))}</div></details>`
                                 : `<div class="item-detail" style="color:#b45309; margin-top:0.25rem;">💠 Recargo ${pay.recargoPct}%: ${formatMoney(pay.recargoMonto)} · ${recFormaLabel(pay.recargoForma)}</div>`) : ''}
                             ${pay.cupoUsado ? `<div class="item-detail">Cupo ${escHtml(negNombreMedio(pay.method))} usado: ${formatMoney(pay.cupoUsado)} → abono ${formatMoney(pay.amount)}</div>` : ''}
                         </div>
@@ -5567,6 +5650,33 @@
             amt.value = String(saldo);
             formatearInput(amt);
             recActualizarMonto();
+        }
+
+        // Bancos de un toque (CONFIG_NEGOCIO.bancos) en Transferencia y Coordinadora: escriben en "Banco al que ingresó"
+        // el mismo texto que antes se tecleaba; el campo sigue abierto para otro banco. Lo guardado no cambia.
+        function remBancoNorm(t) {
+            return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+        function remBancosRender() {
+            const cont = document.getElementById('rem-bancos');
+            if (!cont) return;
+            const metodo = document.getElementById('payment-method').value;
+            const bancos = CONFIG_NEGOCIO.bancos || [];
+            if (!bancos.length || !['transferencia', 'coordinadora'].includes(metodo)) {
+                cont.style.display = 'none'; cont.innerHTML = ''; return;
+            }
+            const actual = remBancoNorm(document.getElementById('payment-reference').value);
+            cont.innerHTML = bancos.map(b => {
+                const on = remBancoNorm(b) === actual;
+                return `<button type="button" class="rem-banco${on ? ' on' : ''}" aria-pressed="${on}"
+                    onclick="remBancoElegir(${jsArg(b)})">${escHtml(b)}</button>`;
+            }).join('');
+            cont.style.display = '';
+        }
+        function remBancoElegir(banco) {
+            const ref = document.getElementById('payment-reference');
+            ref.value = banco;
+            ref.dispatchEvent(new Event('input'));   // quita la marca de campo faltante y repinta los botones
         }
 
         function actualizarResumenPagos() {
@@ -5609,6 +5719,7 @@
             document.getElementById('payment-method').value = '';
             document.getElementById('payment-amount').value = '';
             document.getElementById('payment-reference').value = '';
+            remBancosRender();
             document.getElementById('payment-photo-section').style.display = 'none';
             document.getElementById('payment-reference-group').style.display = 'none';
             document.getElementById('credit-photos-section').style.display = 'none';
@@ -8831,6 +8942,13 @@
             const container = document.getElementById('gar-sale-prest-chips-list');
             const verMasBtn = document.getElementById('gar-sale-prest-ver-mas-btn');
             if (!container) return;
+            const filtro = prestadoresFiltrar(document.getElementById('gar-sale-prest-buscar')?.value);
+            if (filtro) {   // buscador (mismo de Remisiones)
+                container.innerHTML = prestadoresChipsFiltro(filtro, garSalePrestadorSeleccionado,
+                    'garSalePrestadoresSeleccionar', 'garSalePrestadoresAgregarBuscado');
+                verMasBtn.style.display = 'none';
+                return;
+            }
             const ordenados = [...prestadoresLista].sort((a, b) => b.frecuencia - a.frecuencia);
             const aMostrar = ordenados.slice(0, garSalePrestadoresMostrados);
             const restantes = ordenados.length - aMostrar.length;
@@ -8856,6 +8974,13 @@
             } else {
                 verMasBtn.style.display = 'none';
             }
+        }
+
+        function garSalePrestadoresAgregarBuscado() {
+            const texto = document.getElementById('gar-sale-prest-buscar').value;
+            garSalePrestadoresSeleccionarOtro();
+            document.getElementById('gar-sale-prest-otro-input').value = normalizarPrestador(texto);
+            garSalePrestadoresValidarNuevo();
         }
 
         function garSalePrestadoresVerMas() {
@@ -8935,6 +9060,8 @@
             if (otroInput) otroInput.value = '';
             const warning = document.getElementById('gar-sale-prest-duplicado-warning');
             if (warning) warning.innerHTML = '';
+            const buscar = document.getElementById('gar-sale-prest-buscar');
+            if (buscar) buscar.value = '';
             garSalePrestadoresRenderizar();
         }
 
@@ -12983,9 +13110,14 @@
             const pagosFinancieros = (documento.payments || [])
                 .filter(p => EMPRESAS_FINANCIERAS.includes(p.method));
             if (pagosFinancieros.length === 0) return;
+            // Dos pagos del mismo medio en una venta (p. ej. dos ADDI) no comparten nombre: el segundo lleva "-1",
+            // el tercero "-2"… (decisión del usuario, dic. 2026). Con el mismo nombre, si el segundo fallaba, la cola
+            // lo daba por subido al encontrar el primero. El primero conserva el nombre de siempre.
+            const repetidos = {};
             for (const pago of pagosFinancieros) {
                 const empresa = pago.method.charAt(0).toUpperCase() + pago.method.slice(1);
-                const nombreArch = `Cobro-${docName}-${empresa}.json`;
+                const n = repetidos[pago.method] = (repetidos[pago.method] || 0) + 1;
+                const nombreArch = `Cobro-${docName}-${empresa}${n > 1 ? '-' + (n - 1) : ''}.json`;
                 const registro = {
                     tipo: 'cobro_pendiente', estado: 'pendiente',
                     empresa, remision: docName,
@@ -13007,7 +13139,7 @@
                     await subirArchivoDrive(contenido, nombreArch, FOLDER_IDS.ingresos);
                 } catch(e) {
                     console.error(`Error registrando cobro ${nombreArch}:`, e);
-                    if (fallas) fallas.push({ nombre: `Cobro pendiente ${empresa} (Ingresos)`,
+                    if (fallas) fallas.push({ nombre: `Cobro pendiente ${empresa}${n > 1 ? ' ' + n + '.º' : ''} (Ingresos)`,
                         detalle: colaMotivo(e, { tipo: 'archivo' }).texto,
                         dato: { tipo: 'archivo', nombre: nombreArch, carpeta: FOLDER_IDS.ingresos, contenido } });
                 }
