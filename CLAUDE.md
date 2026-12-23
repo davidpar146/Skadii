@@ -9,7 +9,7 @@
 
 PWA (Progressive Web App) de un solo archivo para la operación de **SKADIICELL S.A.S.**
 (venta y servicio de equipos iPhone). Toda la aplicación vive en **`index.html`**
-(~13.000 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
+(~13.300 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
 
 - **Sin frameworks**: JavaScript vanilla. No hay React, Vue, ni bundlers.
 - **Sin compilación**: el archivo se sirve tal cual. No hay `npm build`, no hay `dist/`.
@@ -365,6 +365,10 @@ fresco y se verifica que sea del tipo y estado esperados (nunca reescribir con u
 - **OAuth**: `gapi` (Google API) + `google.accounts` (GIS). La inicialización está al final
   del script, en `window.addEventListener('load', …)`. No tocar el flujo de auth salvo necesidad.
   `handleAuthClick` registra cuándo vence el permiso (`tokenVenceEn`).
+  `api.js` se carga con `defer` (no frena el primer dibujo; corre después del script principal, que no usa `gapi` al
+  cargar): en `load` se inicia de una vez si Google ya está y, si no, con el intervalo de 500 ms y 10 intentos de siempre.
+  `sesEntrar` hace las cinco cargas de la entrada a la vez (`Promise.allSettled`: consecutivo, hoja, asesores,
+  prestadores, popularidad; ninguna depende de otra) y después avisa "Conectado", sube la cola y revisa la franja.
 - **Ingreso sin pedir la cuenta cada vez (`ses…`)**: nunca usar `prompt: 'consent'` (obligaba a elegir
   cuenta y aceptar permisos en cada ingreso). `sesOpcionesPermiso()` pide `prompt: ''` con
   `login_hint` = la cuenta recordada (`skadii-cuenta-google` en `localStorage`, se toma de
