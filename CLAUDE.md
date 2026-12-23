@@ -77,7 +77,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Borrador             | `borrador…`      | Guarda la remisión en curso en el celular (IndexedDB) y ofrece recuperarla; tras subir el JSON pasa a ser la marca "ya guardada" (`borrador-guardada`) |
 | Pendientes de guardado | `rem…`, `success-pendientes` | Muestra, con su motivo, los pasos que fallaron tras guardar una remisión; "Intentar ahora" los fuerza |
 | Cola automática      | `cola…`          | Lo que falló tras guardar una remisión o una garantía queda en el celular (IndexedDB `skadii-cola`) y la app lo sube sola, sin duplicar |
-| Mantenimientos       | `mant…`          | Origen (tienda o cliente), diagrama de daños sobre SVG del iPhone, firma, estados; lista agrupada con detalle |
+| Mantenimientos       | `mant…`          | **Oculto** (`modulosOcultos`, ver abajo). Origen (tienda o cliente), diagrama de daños sobre SVG del iPhone, firma, estados; lista agrupada con detalle |
 | Garantías / Cambios  | `gar…`           | Cambio de equipo, diferencia de precios, autorización por clave; pestaña 📋 Lista con 🔎 Detalle |
 | Pagar Prestadores    | `prest…`, `prestadores…` | Agrupa equipos prestados pendientes y registra pagos. **Con clave** (ver Asesores) |
 | Ingresos Pendientes  | `ing…`           | Cobros a empresas financieras. **Con clave** (ver Asesores) |
@@ -172,6 +172,11 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   Vendido u otro estado; solo avisa, no bloquea. El escáner y el OCR disparan el evento `input` del campo.
 
 ### Mantenimientos (`mant…`)
+- **Quitado del menú** (decisión del usuario, dic. 2026: se maneja desde 📱 Equipos, que tiene el estado "En
+  mantenimiento" y el costo de mantenimiento). `CONFIG_NEGOCIO.modulosOcultos: ['mantenimientos']`: `negAplicar` oculta el
+  botón del menú y `mostrarModulo` lleva a Remisiones si se pide un módulo oculto (`negModuloOculto`). El código, los
+  `Mantenimiento-NNNN.json` de Drive y lo que haya en la cola (`accion: 'mantenimiento'`) no se tocan: quitarlo de la lista
+  lo vuelve a mostrar tal como estaba. Lo de abajo describe el módulo tal como queda guardado.
 - **Origen primero** (`mantSetOrigen`): el formulario (`mant-form-cuerpo`) aparece al elegir "🏢 SKADIICELL" (equipo de la
   tienda) o "👤 Cliente". El de la tienda no pide datos ni firma del cliente (`mant-card-cliente` y `mant-card-firma` ocultas):
   se guarda `origen: CONFIG_NEGOCIO.origenPropio` (`'skadii'`; no cambiarlo, queda en cada archivo), `cliente.nombre` = nombre

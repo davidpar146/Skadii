@@ -2924,6 +2924,11 @@
             // Se guarda en cada archivo: no cambiarlo después de usarlo.
             origenPropio: 'skadii',
 
+            // Módulos que no se muestran en el menú ni se pueden abrir. Decisión del usuario (dic. 2026): 🔧 Mantenimientos
+            // ya se maneja desde 📱 Equipos. El código, los archivos de Drive y lo pendiente en la cola no se tocan;
+            // quitarlo de esta lista lo vuelve a mostrar tal como estaba.
+            modulosOcultos: ['mantenimientos'],
+
             // Carpetas de Drive en producción. No cambiar sin confirmar con el administrador.
             carpetas: {
                 principal:    '1fnl_8z0737DmVPcMupFwyjalOxATwZmw',
@@ -3040,6 +3045,7 @@
         function negNombreMedio(codigo) { const m = negMedio(codigo); return m ? m.nombre : (codigo || ''); }
         function negMedioConIcono(codigo) { const m = negMedio(codigo); return m ? `${m.icono || ''} ${m.nombre}`.trim() : (codigo || ''); }
         // Pinta en pantalla lo que depende del negocio (se llama al final del script).
+        function negModuloOculto(modulo) { return (CONFIG_NEGOCIO.modulosOcultos || []).includes(modulo); }
         function negAplicar() {
             const logo = document.getElementById('success-negocio-logo');
             if (logo) { logo.src = CONFIG_NEGOCIO.logoComprobante; logo.alt = 'Logo ' + CONFIG_NEGOCIO.nombre; }
@@ -3049,6 +3055,10 @@
             if (tel) tel.textContent = '📞 ' + CONFIG_NEGOCIO.telefono;
             const mantProp = document.getElementById('mant-origen-propio-nombre');
             if (mantProp) mantProp.textContent = CONFIG_NEGOCIO.nombre;
+            MODULOS.forEach(m => {   // módulos quitados del menú (CONFIG_NEGOCIO.modulosOcultos)
+                const item = document.getElementById(`menu-${m}`);
+                if (item) item.style.display = negModuloOculto(m) ? 'none' : '';
+            });
             const sel = document.getElementById('payment-method');
             if (sel) {
                 sel.innerHTML = '<option value="">Seleccione...</option>' + CONFIG_NEGOCIO.mediosPago
@@ -7307,6 +7317,7 @@
         const MODULOS = ['remisiones', 'mantenimientos', 'garantias', 'prestadores', 'ingresos', 'gastos', 'buscar', 'resumen', 'equipos'];
 
         function mostrarModulo(modulo) {
+            if (negModuloOculto(modulo)) modulo = 'remisiones';   // módulo quitado del menú (CONFIG_NEGOCIO.modulosOcultos)
             // Al salir de Inventario se cierra la sesión de aprobación (celular compartido).
             if (modulo !== 'gastos' && typeof invCerrarSesionAprobacion === 'function') invCerrarSesionAprobacion();
             if (modulo !== 'gastos' && typeof gasCerrarSesion === 'function') gasCerrarSesion();
