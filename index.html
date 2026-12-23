@@ -2091,10 +2091,29 @@
 
     <!-- ===== MÓDULO PAGAR PRESTADORES ===== -->
     <div class="container" id="modulo-prestadores" style="display: none;">
+        <!-- Acceso con clave (decisión del usuario): administración o quien tenga el permiso en CLAVES-ASESORES-V2 -->
+        <div class="card" id="prest-auth-card">
+            <div class="card-title">🔒 Pagar prestadores</div>
+            <p style="font-size:0.85rem; color:var(--gray-600); margin-bottom:0.75rem;">
+                Solo para la administración. Seleccione su nombre e ingrese su clave.
+            </p>
+            <div class="form-group">
+                <label for="prest-auth-asesor">Asesor</label>
+                <select id="prest-auth-asesor"></select>
+            </div>
+            <div class="form-group">
+                <label for="prest-auth-clave">Clave</label>
+                <input type="password" id="prest-auth-clave" placeholder="Clave de 4 dígitos" maxlength="4" inputmode="numeric" autocomplete="off"
+                       onkeydown="if (event.key === 'Enter') aseAccesoEntrar('prestadores')">
+            </div>
+            <button class="btn btn-primary" onclick="aseAccesoEntrar('prestadores')">🔓 Entrar</button>
+        </div>
+        <div id="prest-panel" style="display:none;">
         <div style="display:flex; gap:0.5rem; margin-bottom:1rem;">
             <button class="btn btn-primary" onclick="prestCargar()" style="flex:1; padding:0.85rem;">
                 🔄 Cargar Prestados Pendientes
             </button>
+            <button class="btn btn-secondary" onclick="aseAccesoSalir('prestadores')" style="width:auto; padding:0.85rem 0.9rem;">🔒 Salir</button>
         </div>
         <div id="prest-estado" style="display:none;">
             <div id="prest-resumen-global"></div>
@@ -2137,6 +2156,7 @@
                 </p>
             </div>
         </div>
+        </div><!-- /prest-panel -->
     </div>
 
     <!-- Modal de Pago a Prestador -->
@@ -2217,12 +2237,33 @@
 
     <!-- ===== MÓDULO INGRESOS PENDIENTES ===== -->
     <div class="container" id="modulo-ingresos" style="display:none;">
+        <!-- Acceso con clave (decisión del usuario): administración o quien tenga el permiso en CLAVES-ASESORES-V2 -->
+        <div class="card" id="ing-auth-card">
+            <div class="card-title">🔒 Ingresos pendientes</div>
+            <p style="font-size:0.85rem; color:var(--gray-600); margin-bottom:0.75rem;">
+                Solo para la administración. Seleccione su nombre e ingrese su clave.
+            </p>
+            <div class="form-group">
+                <label for="ing-auth-asesor">Asesor</label>
+                <select id="ing-auth-asesor"></select>
+            </div>
+            <div class="form-group">
+                <label for="ing-auth-clave">Clave</label>
+                <input type="password" id="ing-auth-clave" placeholder="Clave de 4 dígitos" maxlength="4" inputmode="numeric" autocomplete="off"
+                       onkeydown="if (event.key === 'Enter') aseAccesoEntrar('ingresos')">
+            </div>
+            <button class="btn btn-primary" onclick="aseAccesoEntrar('ingresos')">🔓 Entrar</button>
+        </div>
+        <div id="ing-panel" style="display:none;">
         <div class="card" style="padding:0.75rem 1rem; margin-bottom:0.75rem;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
                 <div class="card-title" style="margin-bottom:0;">📥 Ingresos Pendientes</div>
-                <button class="btn btn-secondary" onclick="ingCargarResumen()" style="padding:0.5rem 0.85rem; font-size:0.82rem; width:auto;">
-                    🔄 Actualizar
-                </button>
+                <div style="display:flex; gap:0.4rem;">
+                    <button class="btn btn-secondary" onclick="ingCargarResumen()" style="padding:0.5rem 0.85rem; font-size:0.82rem; width:auto;">
+                        🔄 Actualizar
+                    </button>
+                    <button class="btn btn-secondary" onclick="aseAccesoSalir('ingresos')" style="padding:0.5rem 0.7rem; font-size:0.82rem; width:auto;">🔒 Salir</button>
+                </div>
             </div>
         </div>
         <div id="ing-resumen-empresas">
@@ -2230,6 +2271,7 @@
                 Presiona "Actualizar" para cargar los ingresos pendientes
             </p>
         </div>
+        </div><!-- /ing-panel -->
     </div>
 
     <div id="ing-detalle-modal" class="modal">
@@ -2959,8 +3001,8 @@
             // Quitar uno no afecta remisiones viejas (cada una guarda su código y nombre).
             categoriasAccesorios: ['Estuches', 'Audio', 'Cargadores y cables', 'Vidrios', 'Relojes'],
             // true = el comprobante del cliente (modal y WhatsApp) muestra el código del accesorio ("AC01 · …").
-            // false = solo el nombre. Lo guardado (JSON, Sheets, Buscar) no cambia en ningún caso.
-            comprobanteCodigosAccesorios: true,
+            // false = solo el nombre (decisión del usuario, dic. 2026). Lo guardado (JSON, Sheets, Buscar) no cambia.
+            comprobanteCodigosAccesorios: false,
             accesorios: [
                 { codigo: 'AC01', nombre: 'Estuche silicona', categoria: 'Estuches' },
                 { codigo: 'AC02', nombre: 'Estuche space', categoria: 'Estuches' },
@@ -4372,6 +4414,95 @@
                 .filter(n => modulo === 'remisiones' || !soloRem.has(n))
                 .sort();
         }
+        // ===== Acceso con clave a los módulos de dinero (Pagar Prestadores, Ingresos) =====
+        // Decisión del usuario (dic. 2026): asesor con el permiso + su clave de CLAVES-ASESORES-V2, como Resumen del día.
+        // Los administradores siempre pueden (tienePermiso). La sesión es por módulo y se cierra al salir de él, con
+        // "Salir" o tras más de 5 minutos con la app en segundo plano (celular compartido). Nunca se guarda una clave.
+        const ASE_ACCESO = {
+            prestadores: { permiso: 'pagar_prestadores', pref: 'prest', usuario: null,
+                alEntrar: () => prestCargar(),
+                alSalir: () => {
+                    ['prest-estado', 'prest-vacio', 'prest-error'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+                    ['prest-lista', 'prest-resumen-global'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+                    // No cerrar el pago si se está registrando (prestConfirmarPago termina solo y muestra el resultado)
+                    const enCurso = document.getElementById('prest-confirmar-btn')?.disabled;
+                    if (!enCurso && document.getElementById('prest-pago-modal')?.classList.contains('active')) prestCerrarPago();
+                } },
+            ingresos: { permiso: 'registrar_ingresos', pref: 'ing', usuario: null,
+                alEntrar: () => ingCargarResumen(),
+                alSalir: () => {
+                    const cont = document.getElementById('ing-resumen-empresas');
+                    if (cont) cont.innerHTML = '<p style="color:var(--gray-500); text-align:center; padding:1.5rem; font-size:0.85rem;">Presiona "Actualizar" para cargar los ingresos pendientes</p>';
+                    const modal = document.getElementById('ing-detalle-modal');
+                    const enCurso = modal?.querySelector('.btn-success')?.disabled;   // sinDobleToque mientras aplica el pago
+                    if (modal && !enCurso) modal.classList.remove('active');
+                } }
+        };
+        let aseAccesoOcultoDesde = null;
+        function aseAccesoPuede(mod, nombre) {
+            return !!nombre && !!clavesAsesores[nombre] && tienePermiso(nombre, ASE_ACCESO[mod].permiso);
+        }
+        function aseAccesoPoblar(mod) {
+            const a = ASE_ACCESO[mod];
+            const sel = document.getElementById(`${a.pref}-auth-asesor`);
+            if (!sel) return;
+            const previo = sel.value;
+            const candidatos = aseLista(mod).filter(n => aseAccesoPuede(mod, n));
+            sel.innerHTML = candidatos.length
+                ? '<option value="">Seleccione...</option>' + candidatos.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('')
+                : `<option value="">${Object.keys(clavesAsesores).length ? 'Nadie tiene este permiso en el archivo de claves' : 'Cargando asesores…'}</option>`;
+            if (previo && candidatos.includes(previo)) sel.value = previo;
+        }
+        // Al entrar al módulo: muestra la tarjeta de acceso o el contenido. Devuelve true si ya hay sesión.
+        function aseAccesoMostrar(mod) {
+            const a = ASE_ACCESO[mod];
+            if (Object.keys(clavesAsesores).length === 0 && accessToken) cargarClavesAsesores().then(() => aseAccesoPoblar(mod));
+            aseAccesoPoblar(mod);
+            const card = document.getElementById(`${a.pref}-auth-card`);
+            const panel = document.getElementById(`${a.pref}-panel`);
+            if (card) card.style.display = a.usuario ? 'none' : 'block';
+            if (panel) panel.style.display = a.usuario ? 'block' : 'none';
+            return !!a.usuario;
+        }
+        function aseAccesoEntrar(mod) {
+            const a = ASE_ACCESO[mod];
+            const asesor = document.getElementById(`${a.pref}-auth-asesor`).value;
+            const campoClave = document.getElementById(`${a.pref}-auth-clave`);
+            const clave = campoClave.value;
+            if (faltaCampo([[asesor, `${a.pref}-auth-asesor`, 'Asesor'], [clave, `${a.pref}-auth-clave`, 'Clave']])) return;
+            if (!aseAccesoPuede(mod, asesor)) { mostrarToast('❌ Este asesor no tiene acceso a este módulo'); return; }
+            if (clavesAsesores[asesor] !== clave) {
+                campoClave.value = '';
+                marcarCampoFaltante(`${a.pref}-auth-clave`, '❌ Clave incorrecta');
+                return;
+            }
+            a.usuario = asesor;
+            campoClave.value = '';
+            aseAccesoMostrar(mod);
+            mostrarToast(`✅ Bienvenido(a), ${asesor}`);
+            a.alEntrar();
+        }
+        function aseAccesoSalir(mod) {
+            const a = ASE_ACCESO[mod];
+            if (!a) return;
+            const campoClave = document.getElementById(`${a.pref}-auth-clave`);
+            if (campoClave) campoClave.value = '';
+            if (!a.usuario) return;
+            a.usuario = null;
+            try { a.alSalir(); } catch (e) { console.error('Error cerrando el acceso:', e); }
+            const card = document.getElementById(`${a.pref}-auth-card`);
+            const panel = document.getElementById(`${a.pref}-panel`);
+            if (card) card.style.display = 'block';
+            if (panel) panel.style.display = 'none';
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') { aseAccesoOcultoDesde = Date.now(); return; }
+            if (aseAccesoOcultoDesde && Date.now() - aseAccesoOcultoDesde > 5 * 60 * 1000) {
+                Object.keys(ASE_ACCESO).forEach(aseAccesoSalir);
+            }
+            aseAccesoOcultoDesde = null;
+        });
+
         function aseGuardarCache() {
             try {
                 localStorage.setItem(ASE_CACHE, JSON.stringify({
@@ -4730,8 +4861,8 @@
             if (!label || !ayuda) return;
             if (currentEstado === 'prestado') {
                 const quien = (document.getElementById('item-prestado-por').value || '').trim();
-                label.textContent = quien ? `Valor a pagar a ${quien}` : 'Valor a pagar al prestador';
-                ayuda.textContent = '💡 Es lo que verá 💰 Pagar Prestadores (si queda vacío, sale en $0). No lo ve el cliente.';
+                label.textContent = quien ? `Valor a pagar a ${quien} *` : 'Valor a pagar al prestador *';
+                ayuda.textContent = '💡 Obligatorio: es lo que verá 💰 Pagar Prestadores. No lo ve el cliente.';
             } else {
                 label.innerHTML = 'Costo del Equipo <span style="font-size:0.75rem; color:var(--gray-500);">(Opcional - Solo contabilidad)</span>';
                 ayuda.textContent = '💡 Campo interno. No visible para el cliente.';
@@ -4836,9 +4967,9 @@
             if (!confirmarImeiDudoso(imei, 'item-imei')) return;
 
             const costo = parsearValor(document.getElementById('item-costo').value);
-            // Prestado sin valor a pagar: en Pagar Prestadores saldría en $0. Se pregunta (no bloquea).
-            if (currentEstado === 'prestado' && costo <= 0 &&
-                !confirm(`⚠️ El equipo prestado por ${prestadoPor} no tiene el valor a pagar.\nEn 💰 Pagar Prestadores saldrá en $0.\n\n¿Agregarlo así?`)) {
+            // Prestado: el valor a pagar al prestador es obligatorio (decisión del usuario); sin él, Pagar Prestadores
+            // lo mostraría en $0.
+            if (currentEstado === 'prestado' && costo <= 0) {
                 marcarCampoFaltante('item-costo', `⚠️ Escriba el valor a pagar a ${prestadoPor}`);
                 return;
             }
@@ -7181,6 +7312,10 @@
             if (modulo !== 'gastos' && typeof gasCerrarSesion === 'function') gasCerrarSesion();
             if (modulo !== 'resumen' && typeof resCerrarSesion === 'function') resCerrarSesion();
             if (modulo !== 'equipos' && typeof eqSalirAdmin === 'function') eqSalirAdmin();
+            if (typeof aseAccesoSalir === 'function') {
+                if (modulo !== 'prestadores') aseAccesoSalir('prestadores');
+                if (modulo !== 'ingresos') aseAccesoSalir('ingresos');
+            }
             document.getElementById('main-content').style.display = 'none';
             MODULOS.forEach(m => {
                 const el = document.getElementById(`modulo-${m}`);
@@ -7200,6 +7335,7 @@
                 }, 100);
             }
             if (modulo === 'garantias') setTimeout(() => garIniciarFirma(), 100);
+            if (modulo === 'prestadores') aseAccesoMostrar('prestadores');
             if (modulo === 'ingresos') ingInicializar();
             if (modulo === 'buscar') setTimeout(() => document.getElementById('bus-texto').focus(), 100);
             if (modulo === 'resumen') resInicializar();
@@ -8849,9 +8985,8 @@
                 mostrarToast('⚠️ Selecciona quién presta el equipo que sale');
                 return;
             }
-            // Prestado sin valor a pagar: en Pagar Prestadores saldría en $0. Se pregunta (no bloquea).
-            if (garSaleEstado === 'prestado' && parsearValor(document.getElementById('gar-sale-costo').value) <= 0 &&
-                !confirm(`⚠️ El equipo que sale (prestado por ${salePrestadoPor}) no tiene el valor a pagar.\nEn 💰 Pagar Prestadores saldrá en $0.\n\n¿Continuar así?`)) {
+            // Prestado: el valor a pagar al prestador es obligatorio (decisión del usuario), como en Remisiones.
+            if (garSaleEstado === 'prestado' && parsearValor(document.getElementById('gar-sale-costo').value) <= 0) {
                 marcarCampoFaltante('gar-sale-costo', `⚠️ Escriba el valor a pagar a ${salePrestadoPor}`);
                 return;
             }
@@ -9791,7 +9926,8 @@
         const ING_DIAS_PLAZO = Object.fromEntries(CONFIG_NEGOCIO.mediosPago
             .filter(m => m.cobro).map(m => [m.codigo, m.cobro.plazoDias || 30]));
 
-        function ingInicializar() { ingCargarResumen(); }
+        // Con clave (aseAcceso…): sin sesión solo se muestra la tarjeta de acceso; al entrar se carga el resumen.
+        function ingInicializar() { if (aseAccesoMostrar('ingresos')) ingCargarResumen(); }
 
         // ===== Ingresos: lo abonado y el saldo de un cobro =====
         // Un cobro puede pagarse por partes: queda 'parcial' con monto_recibido, diferencia (recibido − esperado)
