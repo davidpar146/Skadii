@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sistema Skadii v25</title>
+    <title>Skadii · SKADIICELL</title>
+    <!-- Solo claro: el "modo oscuro forzado" de Chrome/Samsung invertía colores y la marca de agua -->
+    <meta name="color-scheme" content="only light">
     <!-- App instalable: ícono SKADIICELL en la pantalla del celular, abre sin barra del navegador -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#000000">
@@ -23,8 +25,8 @@
         :root {
             --primary: #2563eb;
             --primary-dark: #1d4ed8;
-            --success: #16a34a;
-            --warning: #ea580c;
+            --success: #15803d;   /* 5:1 con texto blanco (antes #16a34a, 3,3:1) */
+            --warning: #c2410c;   /* 5,2:1 (antes #ea580c, 3,6:1) */
             --danger: #dc2626;
             --gray-50: #f9fafb;
             --gray-100: #f3f4f6;
@@ -35,6 +37,7 @@
             --gray-600: #4b5563;
             --gray-700: #374151;
             --gray-800: #1f2937;
+            color-scheme: only light;
         }
 
         body {
@@ -97,12 +100,22 @@
             .drive-status { position: static; grid-column: 2; grid-row: 1; }
             .menu-gestion { position: relative; bottom: auto; right: auto; grid-column: 3; grid-row: 1; }
         }
-        /* Celular: estado de conexión y menú en una fila debajo del título (antes se montaban encima) */
+        /* Celular: una sola fila (logo, módulo, estado y menú): la barra fija ocupa la mitad que antes */
         @media (max-width: 640px) {
-            .header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-            .header h1 { flex-basis: 100%; }
-            .drive-status { position: static; padding: 0.35rem 0.85rem; }
-            .menu-gestion { position: relative; bottom: auto; right: auto; margin-left: auto; }
+            .header { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; padding: 0.55rem 0.75rem; }
+            .header h1 { flex: 1 1 auto; min-width: 0; font-size: 1.05rem; }
+            .header-logo { height: 28px; }
+            #nav-titulo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .drive-status { position: static; padding: 0.3rem 0.6rem; font-size: 0.8rem; flex-shrink: 0; gap: 0.35rem; }
+            .menu-gestion { position: relative; bottom: auto; right: auto; flex-shrink: 0; }
+            .btn-menu { padding: 0.45rem 0.7rem; min-height: 40px; }
+        }
+        /* Pantallas angostas: queda solo el punto (🟢 / ⚪; el texto sigue para lectores de pantalla y la franja de
+           sesión avisa si venció); "📴 Sin internet" se sigue leyendo completo. */
+        @media (max-width: 400px) {
+            .drive-status:not(.offline) #status-text {
+                position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+            }
         }
         .menu-item {
             display: block; width: 100%; padding: 0.75rem 1rem;
@@ -131,7 +144,10 @@
         .form-group input, .form-group select, .form-group textarea {
             width: 100%; padding: 0.75rem; border: 2px solid var(--gray-200);
             border-radius: 8px; font-size: 1rem; transition: all 0.2s;
+            font-family: inherit; color: var(--gray-800);   /* misma letra que el resto (el textarea salía en monospace) */
         }
+        .form-group select { background-color: #fff; }
+        button { font-family: inherit; }
         .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
             outline: none; border-color: var(--primary);
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
@@ -158,6 +174,8 @@
         .btn-primary:active { background: var(--primary-dark); transform: scale(0.98); }
         .btn-success { background: var(--success); color: white; }
         .btn-secondary { background: var(--gray-200); color: var(--gray-700); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-whatsapp { background: #25D366; color: #111827; }   /* verde de WhatsApp con texto oscuro (8,9:1) */
         .btn-photo { padding: 0.75rem; border: 2px solid var(--gray-300); background: white; color: var(--gray-700); }
         .btn-photo.captured { background: #dcfce7; border-color: var(--success); color: var(--success); }
         .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; }
@@ -200,8 +218,12 @@
         .item-actions { display: flex; gap: 0.5rem; }
         .btn-icon {
             background: var(--gray-200); color: var(--gray-700); border: none;
-            width: 32px; height: 32px; border-radius: 6px; cursor: pointer; font-size: 1rem;
+            width: 36px; height: 36px; border-radius: 8px; cursor: pointer; font-size: 1rem;
         }
+        /* Área de toque de 44 px sin agrandar el dibujo (entre editar y borrar quedan 8 px: no se pisan) */
+        .btn-icon, .modal-close, .acc-del { position: relative; }
+        .btn-icon::after, .modal-close::after { content: ''; position: absolute; inset: -4px; }
+        .acc-del::after { content: ''; position: absolute; inset: -6px; }
         .btn-icon.delete { background: var(--danger); color: white; }
         .btn-icon.edit { background: #f59e0b; color: white; }
 
@@ -226,6 +248,14 @@
             padding: 1rem; border-radius: 8px; text-align: center; margin-bottom: 1rem;
         }
         .doc-number-label { font-size: 0.875rem; color: var(--gray-600); margin-bottom: 0.25rem; }
+        .rem-tot-fila { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-top: 0.2rem; }
+        .rem-tot-fila > * { white-space: nowrap; }
+        .rem-doc-franja { padding: 0.75rem 1rem; background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
+        .rem-doc-fila { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; }
+        .rem-doc-num { font-weight: 600; color: var(--gray-800); }
+        .rem-doc-num strong { font-size: 1.25rem; color: var(--primary); }
+        .rem-doc-fecha { font-size: 0.85rem; color: var(--gray-600); }
+        .rem-doc-estado { font-size: 0.75rem; color: var(--gray-600); margin-top: 0.2rem; }
         .doc-number-value { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
 
         .modal {
@@ -244,8 +274,8 @@
         }
         .modal-close {
             background: var(--gray-200); border: none;
-            width: 32px; height: 32px; border-radius: 50%;
-            cursor: pointer; font-size: 1.2rem;
+            width: 36px; height: 36px; border-radius: 50%;
+            cursor: pointer; font-size: 1.2rem; flex-shrink: 0;
         }
 
         #camera-video { width: 100%; border-radius: 8px; background: black; }
@@ -312,16 +342,17 @@
 
         .login-screen {
             position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-            display: flex; align-items: center; justify-content: center;
+            background: #000;   /* como la barra de la marca */
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.75rem;
             z-index: 3000; padding: 1rem;
         }
+        .login-logo { height: 64px; width: auto; display: block; }
         .login-screen.hidden { display: none; }
         .login-box {
             background: white; padding: 2rem; border-radius: 16px;
             text-align: center; max-width: 400px; width: 100%;
         }
-        .login-box h1 { margin-bottom: 1rem; color: var(--gray-800); }
+        .login-box h1 { margin-bottom: 0.75rem; color: var(--gray-800); font-size: 1.5rem; }
         .login-box p { color: var(--gray-600); margin-bottom: 2rem; }
 
         @media (max-width: 640px) {
@@ -397,7 +428,7 @@
         }
         .acc-del {
             background: #fee2e2; color: var(--danger); border: none;
-            width: 26px; height: 26px; border-radius: 7px;
+            width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0;
             font-size: 1rem; cursor: pointer; font-weight: 700;
         }
         .acc-subtotal {
@@ -937,12 +968,13 @@
 <body>
     <!-- Pantalla de Login -->
     <div id="login-screen" class="login-screen">
+        <img src="img/logo-blanco.png" alt="SKADIICELL" class="login-logo">
         <div class="login-box">
-            <h1>🔐 Sistema de Remisiones Skadii</h1>
-            <p>Inicia sesión con Google Drive para comenzar</p>
+            <h1>Ingreso de asesores</h1>
+            <p>Entre con la cuenta de Google de la tienda</p>
             <div id="google-signin-button">
                 <div style="padding: 1rem; color: var(--gray-600); text-align: center;">
-                    ⏳ Cargando Google Sign-In...
+                    ⏳ Conectando con Google…
                 </div>
             </div>
             <p style="font-size: 0.875rem; color: var(--gray-500); margin-top: 1rem;">
@@ -953,13 +985,13 @@
     </div>
 
     <div class="header">
-        <h1 class="header-titulo"><img src="img/logo-blanco.png" alt="SKADIICELL" class="header-logo"><span>Sistema de Remisiones</span></h1>
+        <h1 class="header-titulo"><img src="img/logo-blanco.png" alt="SKADIICELL" class="header-logo"><span id="nav-titulo">Remisiones</span></h1>
         <div id="drive-status" class="drive-status">
             <span id="status-icon">⚪</span>
             <span id="status-text">Desconectado</span>
         </div>
         <div class="menu-gestion">
-            <button class="btn-menu" onclick="toggleMenu()">⚙️ Módulos ▼</button>
+            <button class="btn-menu" onclick="toggleMenu()">☰ Módulos</button>
             <div id="dropdown-menu" class="dropdown-menu">
                 <button class="menu-item active" id="menu-remisiones" onclick="mostrarModulo('remisiones')">📝 Remisiones</button>
                 <button class="menu-item" id="menu-buscar" onclick="mostrarModulo('buscar')">🔎 Buscar Remisión</button>
@@ -1022,20 +1054,13 @@
             </div>
         </div>
 
-        <!-- Consecutivo y Fecha -->
-        <div class="card">
-            <div class="card-title">📄 Documento: Remisión</div>
-            <div class="doc-number-display">
-                <div class="doc-number-label">Consecutivo Automático</div>
-                <div class="doc-number-value" id="doc-number-display">#…</div>
-                <div id="rem-sync-estado" style="font-size: 0.75rem; color: var(--gray-600); margin-top: 0.5rem;">
-                    ⏳ Leyendo el número en Drive…
-                </div>
+        <!-- Consecutivo y Fecha: una franja (rem-doc-franja; .doc-number-display es de otros módulos) -->
+        <div class="card rem-doc-franja">
+            <div class="rem-doc-fila">
+                <span class="rem-doc-num">📄 Remisión <strong id="doc-number-display">#…</strong></span>
+                <span id="fecha-display" class="rem-doc-fecha"></span>
             </div>
-            <div class="form-group">
-                <label>Fecha y Hora</label>
-                <input type="text" id="fecha-display" disabled>
-            </div>
+            <div id="rem-sync-estado" class="rem-doc-estado">⏳ Leyendo el número en Drive…</div>
         </div>
 
         <!-- Cliente -->
@@ -1394,14 +1419,18 @@
                     <ul id="success-items" style="margin: 0.5rem 0 0 1.5rem; padding: 0; list-style: disc;"></ul>
                 </div>
                 <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 2px solid var(--primary);">
-                    <div style="margin-bottom: 0.25rem;">
+                    <div class="rem-tot-fila">
                         <strong style="color: var(--gray-800);">Total venta:</strong>
-                        <span id="success-total-venta" style="font-weight: 700; margin-left: 0.5rem;">$0</span>
+                        <span id="success-total-venta" style="font-weight: 700;">$0</span>
                     </div>
-                    <strong style="color: var(--gray-800);">Total pagado:</strong>
-                    <span id="success-total" style="font-size: 1.25rem; font-weight: 700; color: var(--success); margin-left: 0.5rem;">$0</span>
-                    <div id="success-saldo-fila" style="display: none; margin-top: 0.25rem; color: var(--danger); font-weight: 700;">
-                        Saldo pendiente: <span id="success-saldo">$0</span>
+                    <div class="rem-tot-fila">
+                        <strong style="color: var(--gray-800);">Total pagado:</strong>
+                        <span id="success-total" style="font-size: 1.25rem; font-weight: 700; color: var(--success);">$0</span>
+                    </div>
+                    <div id="success-saldo-fila" style="display: none;">
+                        <div class="rem-tot-fila" style="color: var(--danger); font-weight: 700;">
+                            <span>Saldo pendiente:</span><span id="success-saldo">$0</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1413,7 +1442,7 @@
             <p id="success-drive-ok" style="font-size: 0.875rem; color: var(--gray-500);">
                 ✅ Datos guardados en Google Drive
             </p>
-            <button class="btn" onclick="remEnviarWhatsApp()" style="margin-top: 1rem; background: #25D366; color: white;">📲 Enviar comprobante por WhatsApp</button>
+            <button class="btn btn-whatsapp" onclick="remEnviarWhatsApp()" style="margin-top: 1rem;">📲 Enviar comprobante por WhatsApp</button>
             <button class="btn btn-primary" onclick="cerrarExito()" style="margin-top: 0.75rem;">Aceptar</button>
         </div>
     </div>
@@ -2755,7 +2784,7 @@
             </div>
             <div id="bus-detalle-contenido"></div>
             <div style="display:flex; gap:0.5rem; margin-top:1rem;">
-                <button class="btn" onclick="busEnviarWhatsApp()" style="flex:1; background:#25D366; color:white;">📲 WhatsApp</button>
+                <button class="btn btn-whatsapp" onclick="busEnviarWhatsApp()" style="flex:1;">📲 WhatsApp</button>
                 <button class="btn btn-secondary" onclick="busCerrarDetalle()" style="flex:1;">Cerrar</button>
             </div>
         </div>
@@ -2813,7 +2842,7 @@
                     Clave numérica de 4 dígitos
                 </div>
             </div>
-            <button class="btn btn-primary" onclick="sinDobleToque(this, 'anulacion', procesarAnulacion)" style="margin-top: 1rem;">❌ Anular Remisión</button>
+            <button class="btn btn-danger" onclick="sinDobleToque(this, 'anulacion', procesarAnulacion)" style="margin-top: 1rem;">❌ Anular Remisión</button>
             <button class="btn btn-secondary" onclick="cerrarAnulacion()" style="margin-top: 0.5rem;">Cancelar</button>
         </div>
     </div>
@@ -3800,13 +3829,10 @@
             return await response.json();
         }
 
+        // Fecha y hora de la remisión en la franja (sin segundos; solo se muestra, el documento usa fechaLocalISO).
         function actualizarFecha() {
-            const ahora = new Date();
-            const opciones = {
-                year: 'numeric', month: 'long', day: 'numeric',
-                hour: '2-digit', minute: '2-digit', second: '2-digit'
-            };
-            document.getElementById('fecha-display').value = ahora.toLocaleDateString('es-CO', opciones);
+            const el = document.getElementById('fecha-display');
+            if (el) el.textContent = new Date().toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
         }
 
         function actualizarNumeroDocumento() {
@@ -6491,7 +6517,7 @@
                         </div>`;
                     }).join('')}
                 </div>
-                <button class="btn" onclick="resCompartirWhatsApp()" style="background:#25D366; color:white;">📲 Compartir resumen por WhatsApp</button>`;
+                <button class="btn btn-whatsapp" onclick="resCompartirWhatsApp()">📲 Compartir resumen por WhatsApp</button>`;
         }
         function resCompartirWhatsApp() {
             if (!resUltimo) return;
@@ -7180,7 +7206,21 @@
             const btnActivo = document.getElementById(`menu-${modulo}`);
             if (btnActivo) btnActivo.classList.add('active');
             document.getElementById('dropdown-menu').classList.remove('show');
+            navTitulo(modulo);
             window.scrollTo(0, 0);
+        }
+
+        // Nombre del módulo en la barra y en la pestaña del navegador.
+        const NAV_TITULOS = {
+            remisiones: 'Remisiones', buscar: 'Buscar remisión', resumen: 'Resumen del día', equipos: 'Equipos',
+            mantenimientos: 'Mantenimientos', garantias: 'Garantías', prestadores: 'Pagar prestadores',
+            ingresos: 'Ingresos pendientes', gastos: 'Inventario y gastos'
+        };
+        function navTitulo(modulo) {
+            const nombre = NAV_TITULOS[modulo] || 'Remisiones';
+            const el = document.getElementById('nav-titulo');
+            if (el) el.textContent = nombre;
+            document.title = modulo === 'remisiones' || !NAV_TITULOS[modulo] ? 'Skadii · SKADIICELL' : `${nombre} · Skadii`;
         }
 
         function mostrarCrear() { mostrarModulo('remisiones'); }
@@ -13277,7 +13317,7 @@
                 }
             }, 500);
             actualizarFecha();
-            setInterval(actualizarFecha, 1000);
+            setInterval(actualizarFecha, 15000);
         });
     </script>
 </body>

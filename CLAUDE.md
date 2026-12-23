@@ -36,6 +36,17 @@ Otros archivos:
   `body::after` sobre el contenido, muy tenue, `pointer-events: none` y `z-index: 50` (debajo de la
   barra y de los modales). Ambas imágenes se generan del logo original; no subir su opacidad sin
   revisar la lectura de los formularios.
+- **Barra superior**: en el celular es una sola fila (logo, nombre del módulo, estado y "☰ Módulos", ≤ 64 px). El nombre
+  lo pone `navTitulo(modulo)` al final de `mostrarModulo` (`#nav-titulo`, mapa `NAV_TITULOS`) y también la pestaña
+  (`document.title`). Por debajo de 400 px el estado queda en el punto (🟢/⚪); "📴 Sin internet" se lee completo.
+  La pantalla de ingreso es negra con `img/logo-blanco.png` (`.login-logo`); no tocar la lógica de `google-signin-button`.
+- **Colores y controles**: `--success` #15803d y `--warning` #c2410c (contraste ≥ 4,5:1 con blanco); `.btn-danger` (rojo,
+  "Anular Remisión") y `.btn-whatsapp` (verde de WhatsApp con texto oscuro). `<meta name="color-scheme" content="only
+  light">` y `color-scheme: only light` en `:root` (el modo oscuro forzado invertía la marca). Campos, selects, textarea y
+  botones heredan la letra del cuerpo (no bajar de 16 px: iPhone hace zoom). ✕ de los modales, editar/borrar ítem y quitar
+  accesorio tienen 44 px de área de toque con `::after` (el dibujo casi no cambia).
+- **Franja del documento** (`rem-doc-franja`, Remisiones): número (`doc-number-display`), fecha sin segundos
+  (`fecha-display`, un `<span>`, cada 15 s) y `rem-sync-estado`. `.doc-number-display` la siguen usando otros módulos.
 
 ---
 
