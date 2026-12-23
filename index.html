@@ -1041,15 +1041,15 @@
             </div>
             <div class="form-group">
                 <label>NIT/CC *</label>
-                <input type="text" id="nit" placeholder="1113163022">
+                <input type="text" id="nit" placeholder="Cédula o NIT">
             </div>
             <div class="form-group">
                 <label>Teléfono *</label>
-                <input type="tel" id="telefono" placeholder="311 2132052">
+                <input type="tel" id="telefono" placeholder="Celular (10 dígitos)">
             </div>
             <div class="form-group">
                 <label>Dirección</label>
-                <input type="text" id="direccion" placeholder="Cra 80 No 11A-51">
+                <input type="text" id="direccion" placeholder="Calle, carrera o barrio">
             </div>
             <div class="form-group">
                 <label>Email</label>
@@ -1071,7 +1071,7 @@
             <div class="form-group">
                 <label>IMEI / Serie *</label>
                 <div class="input-with-button">
-                    <input type="text" id="item-imei" placeholder="351016864369465" oninput="eqRemisionImeiCambio()">
+                    <input type="text" id="item-imei" placeholder="15 dígitos" oninput="eqRemisionImeiCambio()">
                     <button onclick="escanearCodigo()">📷</button>
                 </div>
                 <div id="eq-rem-imei-info" style="display:none; font-size:0.8rem; margin-top:0.4rem; padding:0.45rem 0.6rem; border-radius:6px;"></div>
@@ -1222,7 +1222,7 @@
                 <div class="form-group">
                     <label>IMEI *</label>
                     <div class="input-with-button">
-                        <input type="text" id="retoma-imei" placeholder="351016864369465">
+                        <input type="text" id="retoma-imei" placeholder="15 dígitos">
                         <button onclick="escanearCodigoRetoma()">📷</button>
                     </div>
                 </div>
@@ -1267,7 +1267,7 @@
         </div>
 
         <button class="btn btn-success" onclick="sinDobleToque(this, 'remision', guardarDocumento)">
-            ☁️ Guardar y Subir a Drive + Sheets
+            ☁️ Guardar remisión
         </button>
     </div>
 
@@ -1376,12 +1376,19 @@
                     <strong>Asesor(es):</strong> <span id="success-asesores">-</span>
                 </p>
                 <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--gray-200);">
-                    <strong style="color: var(--gray-800);">Items:</strong>
+                    <strong style="color: var(--gray-800);">Ítems:</strong>
                     <ul id="success-items" style="margin: 0.5rem 0 0 1.5rem; padding: 0; list-style: disc;"></ul>
                 </div>
                 <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 2px solid var(--primary);">
-                    <strong style="color: var(--gray-800);">Total Pagado:</strong>
+                    <div style="margin-bottom: 0.25rem;">
+                        <strong style="color: var(--gray-800);">Total venta:</strong>
+                        <span id="success-total-venta" style="font-weight: 700; margin-left: 0.5rem;">$0</span>
+                    </div>
+                    <strong style="color: var(--gray-800);">Total pagado:</strong>
                     <span id="success-total" style="font-size: 1.25rem; font-weight: 700; color: var(--success); margin-left: 0.5rem;">$0</span>
+                    <div id="success-saldo-fila" style="display: none; margin-top: 0.25rem; color: var(--danger); font-weight: 700;">
+                        Saldo pendiente: <span id="success-saldo">$0</span>
+                    </div>
                 </div>
             </div>
             <div id="success-pendientes" style="display: none; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 8px; padding: 0.75rem; margin-bottom: 1rem; text-align: left;">
@@ -1483,7 +1490,7 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label>Teléfono *</label>
-                        <input type="tel" id="mant-cliente-telefono" placeholder="311 2132052">
+                        <input type="tel" id="mant-cliente-telefono" placeholder="Celular (10 dígitos)">
                     </div>
                     <div class="form-group">
                         <label>Identificación</label>
@@ -1501,7 +1508,7 @@
                 <div class="form-group">
                     <label>IMEI / Serie *</label>
                     <div class="input-with-button">
-                        <input type="text" id="mant-equipo-imei" placeholder="351016864369465">
+                        <input type="text" id="mant-equipo-imei" placeholder="15 dígitos">
                         <button onclick="mantEscanearIMEI()">📷</button>
                     </div>
                 </div>
@@ -1788,7 +1795,7 @@
             <div class="form-group">
                 <label>IMEI *</label>
                 <div class="input-with-button">
-                    <input type="text" id="gar-entra-imei" placeholder="351016864369465">
+                    <input type="text" id="gar-entra-imei" placeholder="15 dígitos">
                     <button onclick="garEscanearIMEI('entra')">📷</button>
                 </div>
             </div>
@@ -1886,7 +1893,7 @@
             <div class="form-group">
                 <label>IMEI *</label>
                 <div class="input-with-button">
-                    <input type="text" id="gar-sale-imei" placeholder="351016864369465">
+                    <input type="text" id="gar-sale-imei" placeholder="15 dígitos">
                     <button onclick="garEscanearIMEI('sale')">📷</button>
                 </div>
             </div>
@@ -2025,7 +2032,7 @@
             </div>
             <div class="form-group">
                 <label>Clave de Seguridad *</label>
-                <input type="password" id="gar-auth-clave" placeholder="••••" maxlength="4" pattern="[0-9]*" inputmode="numeric">
+                <input type="password" id="gar-auth-clave" placeholder="Clave de 4 dígitos" maxlength="4" pattern="[0-9]*" inputmode="numeric">
             </div>
             <div class="form-group">
                 <label>Nota de Autorización</label>
@@ -2308,7 +2315,7 @@
                     </div>
                     <div class="form-group">
                         <label>Clave *</label>
-                        <input type="password" id="gas-clave" placeholder="••••" maxlength="4" inputmode="numeric">
+                        <input type="password" id="gas-clave" placeholder="Clave de 4 dígitos" maxlength="4" inputmode="numeric">
                     </div>
                 </div>
             </div>
@@ -2328,7 +2335,7 @@
                 </div>
                 <div class="form-group">
                     <label>Clave</label>
-                    <input type="password" id="gas-auth-clave" placeholder="••••" maxlength="4" inputmode="numeric" autocomplete="off"
+                    <input type="password" id="gas-auth-clave" placeholder="Clave de 4 dígitos" maxlength="4" inputmode="numeric" autocomplete="off"
                            onkeydown="if (event.key === 'Enter') gasAutenticar()">
                 </div>
                 <button class="btn btn-primary" onclick="gasAutenticar()">🔓 Entrar</button>
@@ -2464,7 +2471,7 @@
                         </div>
                         <div class="form-group">
                             <label>Clave *</label>
-                            <input type="password" id="inv-auth-clave" placeholder="••••" maxlength="4" inputmode="numeric">
+                            <input type="password" id="inv-auth-clave" placeholder="Clave de 4 dígitos" maxlength="4" inputmode="numeric">
                         </div>
                     </div>
                     <button class="btn btn-primary" onclick="invAutenticar()" style="padding:0.75rem;">🔐 Ingresar</button>
@@ -2515,7 +2522,7 @@
             </div>
             <div class="form-group">
                 <label>Clave</label>
-                <input type="password" id="res-auth-clave" placeholder="••••" maxlength="4" inputmode="numeric" autocomplete="off"
+                <input type="password" id="res-auth-clave" placeholder="Clave de 4 dígitos" maxlength="4" inputmode="numeric" autocomplete="off"
                        onkeydown="if (event.key === 'Enter') resAutenticar()">
             </div>
             <button class="btn btn-primary" onclick="resAutenticar()">🔓 Entrar</button>
@@ -2577,7 +2584,7 @@
             </div>
             <div class="form-group">
                 <label>Clave *</label>
-                <input type="password" id="eq-auth-clave" placeholder="••••" maxlength="4" inputmode="numeric">
+                <input type="password" id="eq-auth-clave" placeholder="Clave de 4 dígitos" maxlength="4" inputmode="numeric">
             </div>
             <button class="btn btn-primary" onclick="eqAutenticar()">🔓 Entrar</button>
         </div>
@@ -2592,7 +2599,7 @@
             </div>
             <div class="form-group">
                 <label>IMEI *</label>
-                <input type="text" id="eq-f-imei" placeholder="351016864369465">
+                <input type="text" id="eq-f-imei" placeholder="15 dígitos">
             </div>
             <div class="form-row">
                 <div class="form-group">
@@ -2787,7 +2794,7 @@
             </div>
             <div class="form-group">
                 <label>Tu Clave de Seguridad *</label>
-                <input type="password" id="anulacion-clave" placeholder="••••" maxlength="4" pattern="[0-9]*" inputmode="numeric">
+                <input type="password" id="anulacion-clave" placeholder="Clave de 4 dígitos" maxlength="4" pattern="[0-9]*" inputmode="numeric">
                 <div style="font-size: 0.75rem; color: var(--gray-600); margin-top: 0.25rem;">
                     Clave numérica de 4 dígitos
                 </div>
@@ -2907,6 +2914,9 @@
             // Catálogo de accesorios. El código (ACxx / V-x) es el identificador oficial y no se repite.
             // Quitar uno no afecta remisiones viejas (cada una guarda su código y nombre).
             categoriasAccesorios: ['Estuches', 'Audio', 'Cargadores y cables', 'Vidrios', 'Relojes'],
+            // true = el comprobante del cliente (modal y WhatsApp) muestra el código del accesorio ("AC01 · …").
+            // false = solo el nombre. Lo guardado (JSON, Sheets, Buscar) no cambia en ningún caso.
+            comprobanteCodigosAccesorios: true,
             accesorios: [
                 { codigo: 'AC01', nombre: 'Estuche silicona', categoria: 'Estuches' },
                 { codigo: 'AC02', nombre: 'Estuche space', categoria: 'Estuches' },
@@ -4482,7 +4492,7 @@
             cont.innerHTML = '<div class="acc-titulo-lista">Accesorios agregados</div>' +
                 accs.map(a => `<div class="acc-item">
                     <div class="acc-info">
-                        <div class="acc-item-title">🎁 ${escHtml(a.descripcion)}</div>
+                        <div class="acc-item-title">${a.obsequio ? '🎁' : '🛍️'} ${escHtml(a.descripcion)}</div>
                         <div class="acc-item-detail">${a.obsequio ? a.cantidad + ' × Obsequio' : a.cantidad + ' × ' + formatMoney(a.valor) + ' = ' + formatMoney(a.total)}</div>
                         <span class="acc-cat-badge">${escHtml(a.categoria)}</span>${a.obsequio ? '<span class="acc-gift-badge">🎁 Obsequio</span>' : ''}
                     </div>
@@ -5746,13 +5756,17 @@
 
                 const itemsList = document.getElementById('success-items');
                 itemsList.innerHTML = modalItems.map(item => {
-                    const showIMEI = item.imei && item.imei.length > 12;
-                    if (showIMEI) return `<li>${escHtml(item.descripcion)} - IMEI: ${escHtml(item.imei)}</li>`;
-                    return `<li>${escHtml(item.descripcion)}</li>`;
+                    const cant = item.cantidad > 1 ? ` x${item.cantidad}` : '';
+                    const imei = item.imei && String(item.imei).length > 12 ? `<br><small style="color: var(--gray-500);">IMEI: ${escHtml(item.imei)}</small>` : '';
+                    return `<li>${escHtml(remDescripcionCliente(item) + cant)} — ${escHtml(remPrecioCliente(item))}${imei}</li>`;
                 }).join('');
 
                 const totalPagado = modalPayments.reduce((sum, p) => sum + p.amount, 0);
+                const totalVenta = modalItems.reduce((t, i) => t + (i.total || 0), 0);
                 document.getElementById('success-total').textContent = formatMoney(totalPagado);
+                document.getElementById('success-total-venta').textContent = formatMoney(totalVenta);
+                document.getElementById('success-saldo').textContent = formatMoney(totalVenta - totalPagado);
+                document.getElementById('success-saldo-fila').style.display = totalVenta - totalPagado > 0 ? 'block' : 'none';
                 const pasosPendientes = [...fotosFallidas, ...(await colaAgregar(docName, fallas))];
                 fallas.length = 0;   // ya quedaron en la cola (el catch no las vuelve a agregar)
                 remMostrarPendientes(docName, pasosPendientes);
@@ -5899,13 +5913,31 @@
         // ===== Comprobante por WhatsApp (mensaje de finalización de Remisiones) =====
         let remUltimoComprobante = null;
         const REM_NOMBRES_MEDIOS = Object.fromEntries(CONFIG_NEGOCIO.mediosPago.map(m => [m.codigo, m.nombre]));
+        // Lo que ve el cliente de un ítem (modal y WhatsApp). Lo guardado no cambia: el accesorio sigue con
+        // "AC01 · Nombre (Obsequio)" en el JSON. Aquí se quita el "(Obsequio)" (el precio ya dice "obsequio") y,
+        // si CONFIG_NEGOCIO.comprobanteCodigosAccesorios es false, también el código.
+        function remDescripcionCliente(i) {
+            let d = String((i && i.descripcion) || '');
+            if (i && i.tipo === 'accesorio') {
+                d = d.replace(/\s*\(obsequio\)\s*$/i, '');
+                const cod = String(i.codigo || '');
+                if (CONFIG_NEGOCIO.comprobanteCodigosAccesorios === false && cod && d.startsWith(cod + ' · ')) d = d.slice(cod.length + 3);
+            }
+            return d;
+        }
+        function remPrecioCliente(i) {
+            return i.obsequio ? 'obsequio' : formatMoney(i.total || 0);
+        }
         function remTextoComprobante(c) {
             const detalle = c.items.map(i => {
                 const cant = i.cantidad > 1 ? ` x${i.cantidad}` : '';
-                if (i.tipo === 'accesorio') return `• ${i.descripcion}${cant}${i.obsequio ? ' (obsequio)' : ' — ' + formatMoney(i.total)}`;
+                if (i.tipo === 'accesorio') return `• ${remDescripcionCliente(i)}${cant} — ${remPrecioCliente(i)}`;
                 const imei = i.imei && String(i.imei).length > 12 ? `\n   IMEI: ${i.imei}` : '';
-                return `• ${i.descripcion}${cant} — ${formatMoney(i.total)}${imei}`;
+                return `• ${remDescripcionCliente(i)}${cant} — ${remPrecioCliente(i)}${imei}`;
             });
+            // Pagado = suma de lo abonado por medio (sin recargos); el saldo solo si falta.
+            const pagado = c.pagos.reduce((t, p) => t + (Number(p.amount) || 0), 0);
+            const saldo = (Number(c.total) || 0) - pagado;
             // El recargo interno (E-Credit) no se le muestra al cliente: solo el valor del crédito
             const pagos = c.pagos.map(p => `${p.cuotaInicial ? 'Cuota inicial (' + (REM_NOMBRES_MEDIOS[p.method] || p.method) + ')' : (REM_NOMBRES_MEDIOS[p.method] || p.method)} ${formatMoney(p.amount)}` +
                 (p.recargoMonto > 0 && !p.recargoInterno && !recInterno(p.method) ? ` (+ recargo ${formatMoney(p.recargoMonto)})` : ''));
@@ -5919,6 +5951,8 @@
                 ...detalle,
                 '',
                 `*Total:* ${formatMoney(c.total)}`,
+                `*Pagado:* ${formatMoney(pagado)}`,
+                ...(saldo > 0 ? [`*Saldo pendiente:* ${formatMoney(saldo)}`] : []),
                 `*Pagos:* ${pagos.join(' · ')}`,
                 '',
                 '¡Gracias por su compra! 🙌'
@@ -6082,7 +6116,7 @@
                 const imeis = r.items.filter(i => i.tipo !== 'accesorio' && i.imei && i.imei !== '-').map(i => i.imei);
                 return `
                     <div class="card" style="padding:0.85rem 1rem; margin-bottom:0.6rem; cursor:pointer; ${anulada ? 'opacity:0.7;' : ''}"
-                         onclick="busVerDetalle(${jsArg(fileId)})">
+                         onclick="busVerDetalle(${jsArg(fileId)}, ${anulada ? 'true' : 'false'})">
                         <div style="display:flex; justify-content:space-between; align-items:start; gap:0.5rem;">
                             <div>
                                 <div style="font-weight:700;">#${escHtml(r.numero)} ${anulada ? '<span style="color:var(--danger); font-size:0.75rem;">· ANULADA</span>' : ''}</div>
@@ -6107,7 +6141,7 @@
             return { lista: [...indice.entries()].map(([fileId, v]) => ({ fileId, r: v.r })),
                      anuladas: new Set(Array.isArray(anuladas) ? anuladas.map(String) : []), fallidos: 0 };
         }
-        async function busVerDetalle(fileId) {
+        async function busVerDetalle(fileId, anulada = false) {
             const cont = document.getElementById('bus-detalle-contenido');
             cont.innerHTML = '<p style="color:var(--gray-500);">⏳ Cargando...</p>';
             document.getElementById('bus-detalle-modal').classList.add('active');
@@ -6122,11 +6156,11 @@
                 if (!r.ok) throw new Error('HTTP ' + r.status);
                 const doc = await r.json();
                 const numero = String(doc.numero ?? '').padStart(4, '0');
-                busDetalleActual = { fileId, doc, numero };
-                document.getElementById('bus-detalle-titulo').textContent = `Remisión #${numero}`;
+                busDetalleActual = { fileId, doc, numero, anulada: !!anulada };
+                document.getElementById('bus-detalle-titulo').textContent = `Remisión #${numero}${anulada ? ' · ANULADA' : ''}`;
                 const asesores = [doc.asesor, ...(doc.colaboradores || []).map(c => c.nombre)].filter(Boolean).join(', ');
                 const items = (doc.items || []).map(i => `
-                    <li>${escHtml(i.descripcion)}${i.cantidad > 1 ? ' x' + escHtml(i.cantidad) : ''} — ${i.obsequio ? 'obsequio' : formatMoney(i.total || 0)}
+                    <li>${escHtml(i.obsequio ? String(i.descripcion || '').replace(/\s*\(obsequio\)\s*$/i, '') : i.descripcion)}${i.cantidad > 1 ? ' x' + escHtml(i.cantidad) : ''} — ${i.obsequio ? 'obsequio' : formatMoney(i.total || 0)}
                         ${i.imei && i.imei !== '-' ? `<br><small>IMEI: ${escHtml(i.imei)}</small>` : ''}
                         ${i.estado === 'prestado' ? `<br><small>🤝 Prestado por: ${escHtml(i.prestadoPor || '-')}</small>` : ''}</li>`).join('');
                 const pagos = (doc.payments || []).map(p => `
@@ -6134,7 +6168,9 @@
                         ${p.reference ? ` · Ref: ${escHtml(p.reference)}` : ''}${p.recargoMonto > 0 ? (p.recargoInterno || recInterno(p.method)
                             ? ` · 🔒 adicional interno ${formatMoney(p.recargoMonto)}${p.creditoSolicitado ? ` (crédito solicitado ${formatMoney(p.creditoSolicitado)})` : ''}`
                             : ` · recargo ${formatMoney(p.recargoMonto)}`) : ''}</li>`).join('');
-                cont.innerHTML = `
+                cont.innerHTML = (anulada ? `
+                    <div style="background:#fef2f2; border:1px solid #fca5a5; color:#7f1d1d; border-radius:8px; padding:0.6rem 0.75rem; margin-bottom:0.75rem; font-weight:600;">
+                        ⛔ Esta remisión fue anulada. No envíe este comprobante al cliente.</div>` : '') + `
                     <div style="font-size:0.9rem; line-height:1.6;">
                         <div><strong>Fecha:</strong> ${doc.fecha ? formatearFechaCorta(doc.fecha) : '-'}</div>
                         <div><strong>Cliente:</strong> ${escHtml(doc.cliente || '-')} · <strong>NIT/CC:</strong> ${escHtml(doc.nit || '-')}</div>
@@ -6160,6 +6196,7 @@
         function busEnviarWhatsApp() {
             if (!busDetalleActual) return;
             const { doc, numero } = busDetalleActual;
+            if (busDetalleActual.anulada && !confirm(`⛔ La remisión #${numero} fue ANULADA.\nEste comprobante ya no es válido.\n\n¿Enviarlo de todas formas?`)) return;
             remUltimoComprobante = {
                 numero, fecha: doc.fecha, cliente: doc.cliente || '', telefono: doc.telefono || '',
                 asesores: [doc.asesor, ...(doc.colaboradores || []).map(c => c.nombre)].filter(Boolean).join(', '),
@@ -6315,7 +6352,7 @@
                     <div class="card-title" style="font-size:0.95rem;">Remisiones</div>
                     ${delDia.map(({ fileId, r }) => {
                         const anulada = datos.anuladas.has(r.numero);
-                        return `<div onclick="busVerDetalle(${jsArg(fileId)})" style="display:flex; justify-content:space-between; gap:0.5rem; padding:0.4rem 0; border-bottom:1px solid var(--gray-100); cursor:pointer; font-size:0.85rem; ${anulada ? 'color:var(--gray-500); text-decoration:line-through;' : ''}">
+                        return `<div onclick="busVerDetalle(${jsArg(fileId)}, ${anulada ? 'true' : 'false'})" style="display:flex; justify-content:space-between; gap:0.5rem; padding:0.4rem 0; border-bottom:1px solid var(--gray-100); cursor:pointer; font-size:0.85rem; ${anulada ? 'color:var(--gray-500); text-decoration:line-through;' : ''}">
                             <span>#${escHtml(r.numero)} · ${escHtml(r.cliente || '-')}${anulada ? ' (anulada)' : ''}</span>
                             <span style="white-space:nowrap; font-weight:600;">${formatMoney(r.totalItems)}</span>
                         </div>`;

@@ -71,7 +71,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Pagar Prestadores    | `prest…`, `prestadores…` | Agrupa equipos prestados pendientes y registra pagos |
 | Ingresos Pendientes  | `ing…`           | Cobros a empresas financieras |
 | Inventario / Gastos  | `inv…`, `gas…`   | Menú "📦 Inventario y Gastos": pestañas 💸 Nuevo gasto, 📋 Gastos (con clave, totales por categoría) y 📦 Bajas (solicitudes y aprobación) |
-| Buscar Remisión      | `bus…`           | Busca por número, cliente, NIT, teléfono o IMEI; detalle y reenvío por WhatsApp. Sin internet (o si Drive falla) busca en el índice del celular (`busDatosLocales`, anuladas en `skadii-bus-anuladas`) y lo dice; el detalle pide internet |
+| Buscar Remisión      | `bus…`           | Busca por número, cliente, NIT, teléfono o IMEI; detalle y reenvío por WhatsApp. Sin internet (o si Drive falla) busca en el índice del celular (`busDatosLocales`, anuladas en `skadii-bus-anuladas`) y lo dice; el detalle pide internet. Una anulada se abre con `busVerDetalle(id, true)`: título "· ANULADA", franja roja y confirmación antes de reenviarla |
 | Índice de remisiones | `idx…`           | Resumen de cada remisión en IndexedDB del celular; solo lee de Drive lo nuevo o modificado |
 | Resumen del día      | `res…`           | Ventas de una fecha (sin anuladas): totales, por medio de pago y por asesor; compartir por WhatsApp. **Con clave** (ver Asesores) |
 | Sesión de Google     | `ses…`, `menu-cerrar-sesion` | Recuerda la cuenta y el permiso vigente en este celular para no pedir la cuenta en cada ingreso; "Cerrar sesión de Google" en el menú. El chip del encabezado dice "📴 Sin internet" sin red (`sesEstadoRed`, eventos `online`/`offline`) |
@@ -210,6 +210,11 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 ### Accesorios
 - `CONFIG_NEGOCIO.accesorios` (= `ACCESORIOS_CATALOGO`): `{ codigo, nombre, categoria }`. El **código**
   (ACxx / V-x) es el identificador oficial y no se repite. Categorías en `CONFIG_NEGOCIO.categoriasAccesorios`.
+- **Comprobante del cliente** (modal de éxito y WhatsApp, `remTextoComprobante`; también lo reenvía Buscar): cada ítem con
+  su precio o "obsequio" (`remDescripcionCliente` quita el "(Obsequio)" del final; `remPrecioCliente`), Total, Pagado y, si
+  falta, Saldo pendiente (`success-total-venta`, `success-total` = pagado, `success-saldo-fila`). El código del accesorio
+  ("AC01 · …") se muestra mientras `CONFIG_NEGOCIO.comprobanteCodigosAccesorios` sea `true` (decisión del usuario pendiente;
+  en `false` sale solo el nombre). Lo guardado (JSON, Sheets) no cambia. En la lista del formulario 🎁 solo marca obsequios.
 - Agregar o quitar un accesorio = editar el catálogo. Quitarlo no afecta remisiones viejas
   (cada una guarda su código y nombre). Los populares salen de `ACCESORIOS-POPULARIDAD.json`
   en Drive, filtrados por el catálogo. Al guardar, `accGuardarPopularidad` relee el archivo y suma solo lo de este celular
