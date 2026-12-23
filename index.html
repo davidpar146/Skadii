@@ -1279,9 +1279,10 @@
             </div>
         </div>
 
-        <button class="btn btn-success" onclick="sinDobleToque(this, 'remision', guardarDocumento)">
+        <button class="btn btn-success" id="rem-btn-guardar" onclick="sinDobleToque(this, 'remision', guardarDocumento)">
             ☁️ Guardar remisión
         </button>
+        <div id="rem-progreso-aviso" role="status" style="display: none; text-align: center; font-size: 0.85rem; color: var(--gray-700); margin-top: 0.5rem;"></div>
     </div>
 
     <!-- Modal Selector de Modo de Escaneo -->
@@ -3726,7 +3727,60 @@
             return await response.json();
         }
 
+        // ===== Fotos más livianas (foto…): compartido por todos los módulos =====
+        // Lado mayor 2000 px en JPEG 0,85: la cédula y el contrato se siguen leyendo y pesan ~10 veces menos.
+        // Nunca agranda; lo que no es imagen no se toca; si algo falla, tarda más de 8 s o el resultado pesa más,
+        // queda la original (como antes). El nombre y la carpeta del archivo no cambian.
+        const FOTO_LADO_MAX = 2000;
+        const FOTO_CALIDAD = 0.85;
+        const FOTO_TOPE_MS = 8000;
+        const FOTO_YA_LIVIANA = 1.2 * 1024 * 1024;   // JPEG que ya cabe y pesa menos que esto: igual
+        const fotoCache = new Map();                  // últimas reducidas (los reintentos no repiten el trabajo)
+        function fotoPeso(dataUrl) { return Math.round((dataUrl.length - dataUrl.indexOf(',') - 1) * 3 / 4); }
+        async function fotoReducir(dataUrl) {
+            if (typeof dataUrl !== 'string' || !/^data:image\//i.test(dataUrl)) return dataUrl;
+            if (fotoCache.has(dataUrl)) return fotoCache.get(dataUrl);
+            try {
+                const img = new Image();
+                const cargada = new Promise((ok, mal) => { img.onload = ok; img.onerror = () => mal(new Error('no se pudo leer la imagen')); });
+                img.src = dataUrl;
+                let tope;
+                await Promise.race([cargada, new Promise((_, mal) => { tope = setTimeout(() => mal(new Error('tardó demasiado')), FOTO_TOPE_MS); })])
+                    .finally(() => clearTimeout(tope));
+                const w = img.naturalWidth, h = img.naturalHeight;
+                if (!w || !h) return dataUrl;
+                const escala = Math.min(1, FOTO_LADO_MAX / Math.max(w, h));
+                const esJpeg = /^data:image\/jpe?g/i.test(dataUrl);
+                if (esJpeg && escala === 1 && fotoPeso(dataUrl) <= FOTO_YA_LIVIANA) return dataUrl;
+                // Canvas del tamaño reducido (nunca del original: iOS limita el área del canvas).
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(w * escala));
+                canvas.height = Math.max(1, Math.round(h * escala));
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';   // un PNG con transparencia no queda negro
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const reducida = canvas.toDataURL('image/jpeg', FOTO_CALIDAD);
+                const sirve = /^data:image\/jpeg/i.test(reducida) && reducida.length < dataUrl.length;
+                const final = sirve ? reducida : dataUrl;
+                fotoCache.set(dataUrl, final);
+                if (fotoCache.size > 4) fotoCache.delete(fotoCache.keys().next().value);
+                return final;
+            } catch (e) {
+                console.warn('Foto sin reducir (se sube la original):', e);
+                return dataUrl;
+            }
+        }
+        // Al elegir de la galería: la foto se reemplaza por la liviana solo si sigue siendo la misma (si el asesor ya
+        // agregó el pago o la cambió, no se toca; al subir se reduce igual). Así el borrador y la cola pesan menos.
+        function fotoReducirEnSitio(tipo, original) {
+            fotoReducir(original).then(liviana => {
+                if (liviana !== original && capturedPhotos[tipo] === original) capturedPhotos[tipo] = liviana;
+            });
+        }
+
         async function subirImagenDrive(dataUrl, fileName, folderId) {
+            dataUrl = await fotoReducir(dataUrl);
             const base64Data = dataUrl.split(',')[1];
             const binaryData = atob(base64Data);
             const arrayBuffer = new Uint8Array(binaryData.length);
@@ -5478,6 +5532,7 @@
                 }
 
                 capturedPhotos[currentPhotoType] = dataUrl;
+                fotoReducirEnSitio(currentPhotoType, dataUrl);
                 const btnIdMap = {
                     'prestSoporte':       'btn-prest-soporte',
                     'mantGeneral':        'btn-mant-foto-general',
@@ -5505,13 +5560,25 @@
 
         function abrirCamara() {
             document.getElementById('camera-modal').classList.add('active');
-            navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-                .then(stream => {
-                    cameraStream = stream;
-                    const video = document.getElementById('camera-video');
-                    video.srcObject = stream;
-                    video.play();
+            const usar = stream => {
+                cameraStream = stream;
+                const video = document.getElementById('camera-video');
+                video.srcObject = stream;
+                const reproducir = video.play();
+                if (reproducir && reproducir.catch) reproducir.catch(() => {});   // cerrar la cámara enseguida no es un error
+            };
+            const basica = { video: { facingMode: 'environment' } };
+            // Fotos: pedir 1920×1080 (antes salían a 640×480 y la cédula se leía mal); si el celular no acepta,
+            // la cámara de siempre. El OCR del IMEI sigue igual que antes.
+            const pedido = currentPhotoType === '__ocr__' ? basica
+                : { video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } };
+            navigator.mediaDevices.getUserMedia(pedido)
+                .catch(err => {
+                    if (pedido === basica) throw err;
+                    console.warn('Cámara en alta no disponible, se usa la de siempre:', err);
+                    return navigator.mediaDevices.getUserMedia(basica);
                 })
+                .then(usar)
                 .catch(err => {
                     mostrarToast('❌ Error al acceder a la cámara');
                     cerrarCamara();
@@ -5631,7 +5698,7 @@
                 if (!confirm(msg)) return;
             }
 
-            mostrarToast('☁️ Verificando consecutivo...');
+            remProgreso('⏳ Revisando el número…', '⏳ Guardando: no cierre la app.');
             let lockFileId = null;
             let jsonGuardado = false;
             let remDocGuardado = null;   // nombre con que quedó en Drive (para el catch)
@@ -5703,7 +5770,7 @@
                     return;
                 }
 
-                mostrarToast('☁️ Consecutivo reservado, subiendo documento...');
+                remProgreso('⏳ Subiendo la remisión…');
                 const numeroFormateado = String(numero).padStart(4, '0');
                 const docName = `Remision-${numeroFormateado}`;
                 const fechaISO = fechaLocalISO();
@@ -5744,12 +5811,15 @@
                 fotosEnCola = await remEncolarFotos(pagosGuardados, docName);
 
                 // Primero los pasos pequeños (no usan las fotos); las fotos al final.
+                remProgreso('⏳ Registrando en la hoja…', `✅ Ya quedó guardada como ${docName}. Terminando lo demás…`);
                 await agregarFilaExcel(documento, docName, jsonResult.id, fallas);
+                remProgreso('⏳ Registrando préstamos y cobros…');
                 await registrarPrestadosEnDrive(documento, docName, fallas);
                 await registrarCobrosPendientes(documento, docName, fallas);
                 await eqRegistrarDesdeRemision(documento, docName, fallas);   // inventario de equipos (si falla, a la cola)
 
-                const fotosFallidas = await remSubirFotos(fotosEnCola, fallas);
+                const fotosFallidas = await remSubirFotos(fotosEnCola, fallas,
+                    (i, total) => remProgreso(`⏳ Subiendo foto ${i} de ${total}…`));
 
                 const prestadoresUsados = [...new Set(
                     documento.items
@@ -5841,10 +5911,19 @@
                     mostrarToast(`❌ No se guardó la remisión: ${remMotivoError(error)}. Los datos siguen en el formulario; intente de nuevo.`, 8000);
                 }
             } finally {
-                fotosEnCola.forEach(r => colaReservados.delete(r.id));   // la cola ya puede subir lo que quedó
+                fotosEnCola.forEach(r => colaReservados.delete(r.id));
+                remProgreso(null, '');   // la cola ya puede subir lo que quedó
             }
         }
 
+        // Progreso del guardado en el botón (solo mientras sinDobleToque lo tiene bloqueado; él lo restaura) y un
+        // aviso debajo. aviso: texto, '' para ocultarlo, undefined para dejarlo como está.
+        function remProgreso(texto, aviso) {
+            const b = document.getElementById('rem-btn-guardar');
+            if (b && b.disabled && texto) b.textContent = texto;
+            const a = document.getElementById('rem-progreso-aviso');
+            if (a && aviso !== undefined) { a.textContent = aviso; a.style.display = aviso ? 'block' : 'none'; }
+        }
         // Motivo en palabras de un error al guardar la remisión (mismo criterio que mantMotivoError).
         function remMotivoError(e) {
             return mantMotivoError(e)
@@ -5918,10 +5997,11 @@
             }
             return regs;
         }
-        async function remSubirFotos(regs, fallas) {
+        async function remSubirFotos(regs, fallas, alAvanzar) {
             const pendientes = [];
             try {
-                for (const reg of regs) {
+                for (const [i, reg] of regs.entries()) {
+                    if (alAvanzar) alAvanzar(i + 1, regs.length);
                     try {
                         await subirImagenDrive(reg.dato.dataUrl, reg.dato.nombre, reg.dato.carpeta);
                         if (reg.id != null) await colaOperar('borrar', reg.id);

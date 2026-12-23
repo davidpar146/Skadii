@@ -282,6 +282,11 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   y avisar en vez de mostrar "todo al día".
 - **`celdaTexto(v)`**: todo texto del usuario que va a Sheets (USER_ENTERED) pasa por aquí: lo que
   empieza por `= + - @` o es solo dígitos (IMEI, NIT) se guarda como texto.
+- **Fotos livianas — `fotoReducir(dataUrl)`** (dentro de `subirImagenDrive`, así cubre todos los módulos y la cola): lado
+  mayor `FOTO_LADO_MAX` = 2000 px en JPEG `FOTO_CALIDAD` = 0,85. No agranda, no toca lo que no es imagen y, si falla, tarda
+  más de 8 s o pesa más, deja la original. Al elegir de la galería, `fotoReducirEnSitio` reemplaza la foto por la liviana
+  solo si sigue siendo la misma. La cámara pide 1920×1080 y, si el celular no acepta, la de siempre (el OCR del IMEI, como
+  antes). Nombres y carpetas no cambian.
 - **Fotos — `capturedPhotos` es compartido por todos los módulos.** Cada módulo borra y copia solo sus
   claves (Remisiones: `REM_FOTOS` / `remLimpiarFotos()`). Nunca `capturedPhotos = {}`.
 
@@ -325,7 +330,10 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
    (salvo que la cola solo viva en memoria, `colaSoloMemoria`). Si algo lleva más de un día sin
    subir, al entrar se avisa que hay que decirle al administrador. La frecuencia de prestadores y la
    popularidad de accesorios son informativas: si fallan no tumban la remisión.
-5. `limpiarTodo()` limpia el formulario (también el de dispositivo y el de pago), quita `remGuardadoComo` y borra el
+5. Mientras guarda, el botón `rem-btn-guardar` dice el paso (`remProgreso`: número, remisión, hoja, préstamos y cobros,
+   "foto i de N") y `rem-progreso-aviso` dice "no cierre la app" y, desde el JSON, "ya quedó guardada como …";
+   `sinDobleToque` devuelve el botón a su texto.
+   `limpiarTodo()` limpia el formulario (también el de dispositivo y el de pago), quita `remGuardadoComo` y borra el
    borrador (o la marca).
 6. Debajo del número, `rem-sync-estado` dice lo que pasó al leerlo de Drive (`remSyncEstado`): leído o no se pudo
    leer; en ambos casos se confirma al guardar.
