@@ -79,8 +79,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Cola automática      | `cola…`          | Lo que falló tras guardar una remisión o una garantía queda en el celular (IndexedDB `skadii-cola`) y la app lo sube sola, sin duplicar |
 | Mantenimientos       | `mant…`          | Origen (tienda o cliente), diagrama de daños sobre SVG del iPhone, firma, estados; lista agrupada con detalle |
 | Garantías / Cambios  | `gar…`           | Cambio de equipo, diferencia de precios, autorización por clave; pestaña 📋 Lista con 🔎 Detalle |
-| Pagar Prestadores    | `prest…`, `prestadores…` | Agrupa equipos prestados pendientes y registra pagos |
-| Ingresos Pendientes  | `ing…`           | Cobros a empresas financieras |
+| Pagar Prestadores    | `prest…`, `prestadores…` | Agrupa equipos prestados pendientes y registra pagos. **Con clave** (ver Asesores) |
+| Ingresos Pendientes  | `ing…`           | Cobros a empresas financieras. **Con clave** (ver Asesores) |
 | Inventario / Gastos  | `inv…`, `gas…`   | Menú "📦 Inventario y Gastos": pestañas 💸 Nuevo gasto, 📋 Gastos (con clave, totales por categoría) y 📦 Bajas (solicitudes y aprobación) |
 | Buscar Remisión      | `bus…`           | Busca por número, cliente, NIT, teléfono o IMEI; detalle y reenvío por WhatsApp. Sin internet (o si Drive falla) busca en el índice del celular (`busDatosLocales`, anuladas en `skadii-bus-anuladas`) y lo dice; el detalle pide internet. Una anulada se abre con `busVerDetalle(id, true)`: título "· ANULADA", franja roja y confirmación antes de reenviarla |
 | Índice de remisiones | `idx…`           | Resumen de cada remisión en IndexedDB del celular; solo lee de Drive lo nuevo o modificado |
@@ -130,6 +130,12 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 - **Resumen del día** pide asesor + clave y solo deja entrar a administradores o a quien tenga
   `ver_resumen` (`resPuedeVer`). La sesión se cierra al salir del módulo, con "Salir" o tras más de
   5 minutos con la app en segundo plano. Nunca poner una contraseña en el código (repo público).
+- **Pagar Prestadores e Ingresos Pendientes** (decisión del usuario, dic. 2026) piden lo mismo con un solo juego de
+  funciones (`ASE_ACCESO`, `aseAccesoMostrar` / `aseAccesoEntrar` / `aseAccesoSalir`; tarjetas `prest-auth-card` y
+  `ing-auth-card`, contenido en `prest-panel` e `ing-panel`): administradores, o quien tenga `pagar_prestadores`
+  (Prestadores) o `registrar_ingresos` (Ingresos) en el archivo. Hasta entrar no se lee nada de Drive. La sesión es por
+  módulo y se cierra igual que la del Resumen; al cerrarla se borra lo pintado y se cierra el modal de pago, salvo que el
+  pago se esté registrando (botón deshabilitado), que termina solo.
 
 ### Equipos (inventario de iPhones, `eq…`)
 - Traído del módulo de IMAX. Vive en la hoja de Google `CONFIG_NEGOCIO.hojaInventario` (`INVENTARIO-EQUIPOS-SKADII`,
@@ -224,8 +230,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 - **Comprobante del cliente** (modal de éxito y WhatsApp, `remTextoComprobante`; también lo reenvía Buscar): cada ítem con
   su precio o "obsequio" (`remDescripcionCliente` quita el "(Obsequio)" del final; `remPrecioCliente`), Total, Pagado y, si
   falta, Saldo pendiente (`success-total-venta`, `success-total` = pagado, `success-saldo-fila`). El código del accesorio
-  ("AC01 · …") se muestra mientras `CONFIG_NEGOCIO.comprobanteCodigosAccesorios` sea `true` (decisión del usuario pendiente;
-  en `false` sale solo el nombre). Lo guardado (JSON, Sheets) no cambia. En la lista del formulario 🎁 solo marca obsequios.
+  ("AC01 · …") **no** se muestra: `CONFIG_NEGOCIO.comprobanteCodigosAccesorios` está en `false` (decisión del usuario,
+  dic. 2026; en `true` volvería a salir). Lo guardado (JSON, Sheets) no cambia. En la lista del formulario 🎁 solo marca obsequios.
 - Agregar o quitar un accesorio = editar el catálogo. Quitarlo no afecta remisiones viejas
   (cada una guarda su código y nombre). Los populares salen de `ACCESORIOS-POPULARIDAD.json`
   en Drive, filtrados por el catálogo. Al guardar, `accGuardarPopularidad` relee el archivo y suma solo lo de este celular
@@ -241,9 +247,9 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   Antes de escribir, `prestadoresGuardarLista` relee el archivo y une (`prestadoresUnir`): los nombres que agregó otro
   celular se conservan (y aparecen aquí), y la frecuencia = la de Drive + lo sumado en este celular desde la última lectura
   (`prestadoresFrecBase`). Una escritura a la vez (`prestadoresGuardando`). Si la relectura falla se escribe como antes.
-- Con "Prestado", el costo del ítem se llama "Valor a pagar a {prestador}" (`remCostoEtiqueta`) y, si queda en $0, se pide
-  confirmar antes de agregarlo (también para el equipo que sale en Garantías). Es confirmación, no bloqueo: hacerlo
-  obligatorio es decisión del usuario.
+- Con "Prestado", el costo del ítem se llama "Valor a pagar a {prestador} *" (`remCostoEtiqueta`) y es **obligatorio**
+  (decisión del usuario, dic. 2026): en $0 no se agrega y se marca el campo (también para el equipo que sale en Garantías),
+  para que 💰 Pagar Prestadores nunca muestre un préstamo en $0. Para un equipo propio el costo sigue siendo opcional.
 - Modales de éxito: `success-modal` (remisiones), `gar-success-modal` (garantías).
 - El modal de éxito de Remisiones lleva el encabezado `success-encabezado`: logo SKADIICELL
   (PNG incrustado en base64), nombre y teléfono **317 146 5168**. Sin círculo verde ni título;
