@@ -85,8 +85,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Ingresos Pendientes  | `ing…`           | Cobros a empresas financieras. **Con clave** (ver Asesores) |
 | Inventario / Gastos  | `inv…`, `gas…`   | Menú "📦 Inventario y Gastos": pestañas 💸 Nuevo gasto, 📋 Gastos (con clave, totales por categoría) y 📦 Bajas (solicitudes y aprobación) |
 | Buscar Remisión      | `bus…`           | Busca por número, cliente, NIT, teléfono o IMEI; detalle y reenvío por WhatsApp. Sin internet (o si Drive falla) busca en el índice del celular (`busDatosLocales`, anuladas en `skadii-bus-anuladas`) y lo dice; el detalle pide internet. Una anulada se abre con `busVerDetalle(id, true)`: título "· ANULADA", franja roja y confirmación antes de reenviarla |
-| Índice de remisiones | `idx…`           | Resumen de cada remisión en IndexedDB del celular; solo lee de Drive lo nuevo o modificado |
-| Resumen del día      | `res…`           | Ventas de una fecha (sin anuladas): totales, por medio de pago y por asesor; compartir por WhatsApp. **Con clave** (ver Asesores) |
+| Índice de remisiones | `idx…`           | Resumen de cada remisión en IndexedDB del celular; solo lee de Drive lo nuevo o modificado. Lleva `v: IDX_VERSION` (hoy 2: costo de cada ítem y retoma de cada pago); al subir la versión, cada celular relee todo una vez |
+| Resumen del día      | `res…`           | Ventas de un día o de un rango (sin anuladas): totales, por día, por medio de pago y por asesor; utilidad bruta y ganancia potencial solo para administradores; compartir por WhatsApp. **Con clave** (ver Asesores) |
 | Sesión de Google     | `ses…`, `menu-cerrar-sesion` | Recuerda la cuenta y el permiso vigente en este celular para no pedir la cuenta en cada ingreso; "Cerrar sesión de Google" en el menú. El chip del encabezado dice "📴 Sin internet" sin red (`sesEstadoRed`, eventos `online`/`offline`) |
 | Configuración del negocio | `CONFIG_NEGOCIO`, `neg…` | Lo que cambia entre negocios (Skadii, IMAX): nombre, teléfono, logo del comprobante, títulos de hojas, carpetas, medios de pago con recargos y cobros, asesores de transición, prestadores iniciales, accesorios |
 | Asesores             | `ase…`           | Lista de asesores desde `CLAVES-ASESORES-V2` (activos, `solo_remisiones`), respaldo en el celular y lectura tolerante del archivo |
@@ -143,6 +143,23 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   igual (decisión del usuario) y lo dice `tdp-nota`. El JSON lleva `autorizacionDatos: { autoriza, texto, fecha }` (el texto
   exacto que se leyó: prueba de la autorización). 🔎 Buscar lo muestra; el comprobante del cliente y la hoja no cambian.
   `limpiarTodo` lo deja sin responder (`tdpReset`); el borrador guarda y recupera la respuesta (`tdp`).
+
+### Resumen: rango de fechas, utilidad bruta y ganancia potencial (`res…`)
+- **Rango** (decisión del usuario, dic. 2026): botones Hoy, Ayer, Esta semana (lunes a hoy), Este mes y Mes pasado
+  (`resRango`, `resRangoFechas`, marcado con `resMarcarRango`) y campos Desde (`res-fecha`, el de siempre) / Hasta
+  (`res-hasta`); si uno pasa al otro, el otro se mueve (`resFechaCambio`). Con más de un día: tarjeta "Por día" y la lista de
+  remisiones plegada (`details.res-lista`). `resCargaId`: solo pinta la carga más reciente y nada después de cerrar la sesión.
+- **Utilidad** (solo si quien entró es administrador, `resEsAdmin(resAsesor)`; quien tiene `ver_resumen` ve el resumen sin ella;
+  decisiones del usuario, dic. 2026), tarjeta `res-utilidad`, calculada en `resCalcularUtilidad` tras leer 📱 Equipos
+  (`eqLeerInventario(false)`, `resPintarUtilidad`):
+  - **Utilidad bruta** = venta de los equipos − su costo. Costo: el de la fila de Equipos si es de esta venta
+    (`remision` = la remisión; costo + costo de mantenimiento); si no, el `costo` de la remisión (en el prestado, lo que se le
+    paga al prestador). Sin costo no entra y se lista. Accesorios (sin costo registrado) y recargos (cubren comisiones) no entran.
+  - **Ganancia potencial** = precio de 📱 Equipos › Precios (`eqPrecioDe`, modelo + capacidad) − costo de cada retoma recibida
+    (valor de la retoma, o el costo de su fila de Equipos + mantenimiento si la fila es de esa retoma: notas
+    `Retoma Remision-NNNN ·`). Sin precio no entra; si ya se vendió tampoco (su ganancia está en esa venta). No es dinero todavía.
+  - Si Equipos no se puede leer, se avisa y se usan solo los costos de las remisiones, sin precios (nada de una lectura vieja).
+  - **No** va en el mensaje de WhatsApp (decisión del usuario).
 
 ### Asesores
 - Salen del archivo **`CLAVES-ASESORES-V2`** en Drive (`aseLista(modulo)`): `"activo": false` los oculta y

@@ -190,6 +190,31 @@
         .res-fila-cifra { font-size: 0.85rem; font-weight: 600; color: var(--gray-800); text-align: right; }
         .res-barra { grid-column: 1 / -1; height: 6px; background: var(--gray-100); border-radius: 4px; overflow: hidden; }
         .res-barra > div { height: 100%; background: var(--primary); border-radius: 4px; }
+        /* Rango de fechas del resumen: botones rápidos + desde / hasta */
+        .res-rangos { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+        .res-rango { min-height: 44px; padding: 0.4rem 0.8rem; border-radius: 22px; border: 2px solid var(--gray-200);
+            background: white; color: var(--gray-700); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+        .res-rango.on { background: var(--primary); border-color: var(--primary); color: white; }
+        .res-fechas { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.5rem; }
+        .res-fechas label { display: block; font-size: 0.8rem; color: var(--gray-600); margin-bottom: 0.2rem; }
+        .res-fechas input { width: 100%; min-width: 0; }
+        /* Utilidad bruta y ganancia potencial (solo administración) */
+        .res-kpi-sub { font-size: 0.75rem; color: var(--gray-500); margin-top: 0.1rem; }
+        .res-kpi-util { border-left: 4px solid var(--success); }
+        .res-kpi-pot { border-left: 4px dashed var(--primary); }
+        .res-negativo { color: var(--danger); }
+        .res-solo-admin { font-size: 0.7rem; font-weight: 600; color: var(--gray-500); background: var(--gray-100);
+            border-radius: 10px; padding: 0.1rem 0.5rem; margin-left: 0.35rem; vertical-align: middle; }
+        .res-util-linea { font-size: 0.85rem; color: var(--gray-700); margin: 0.35rem 0; line-height: 1.45; }
+        .res-util-aviso { font-size: 0.85rem; color: #92400e; background: #fffbeb; border: 1px solid #fde68a;
+            border-radius: 8px; padding: 0.5rem 0.65rem; margin: 0.5rem 0; line-height: 1.45; }
+        .res-util-aviso summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+        .res-util-sub { font-weight: 700; font-size: 0.9rem; color: var(--gray-800); margin: 0.85rem 0 0.25rem; }
+        .res-util-fila { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0;
+            border-bottom: 1px solid var(--gray-100); font-size: 0.85rem; }
+        .res-util-fila small { display: block; color: var(--gray-500); }
+        .res-util-nota { font-size: 0.8rem; color: var(--gray-600); margin-top: 0.75rem; line-height: 1.45; }
+        details.res-lista > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
         .campo-faltante { outline: 2px solid var(--danger) !important; outline-offset: 2px; border-radius: 8px; }
 
         .input-with-button { display: flex; gap: 0.5rem; }
@@ -2685,13 +2710,22 @@
         <div id="res-panel" style="display:none;">
         <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-                <div class="card-title" style="margin-bottom:0.75rem;">📊 Resumen del día</div>
+                <div class="card-title" style="margin-bottom:0.75rem;">📊 Resumen</div>
                 <button class="btn btn-secondary" onclick="resCerrarSesion()" style="width:auto; padding:0.4rem 0.75rem; font-size:0.8rem;">🔒 Salir</button>
             </div>
-            <div class="form-group" style="display:flex; gap:0.5rem; margin-bottom:0.25rem;">
-                <input type="date" id="res-fecha" style="flex:1;">
-                <button class="btn btn-primary" onclick="resCargar()" style="width:auto; padding:0.75rem 1rem;">Ver</button>
+            <!-- Rango de fechas: botones rápidos o desde / hasta (res-fecha es "Desde", el campo de siempre) -->
+            <div class="res-rangos" id="res-rangos">
+                <button type="button" class="res-rango" data-rango="hoy" onclick="resRango('hoy')">Hoy</button>
+                <button type="button" class="res-rango" data-rango="ayer" onclick="resRango('ayer')">Ayer</button>
+                <button type="button" class="res-rango" data-rango="semana" onclick="resRango('semana')">Esta semana</button>
+                <button type="button" class="res-rango" data-rango="mes" onclick="resRango('mes')">Este mes</button>
+                <button type="button" class="res-rango" data-rango="mesPasado" onclick="resRango('mesPasado')">Mes pasado</button>
             </div>
+            <div class="res-fechas">
+                <div><label for="res-fecha">Desde</label><input type="date" id="res-fecha" onchange="resFechaCambio('desde')"></div>
+                <div><label for="res-hasta">Hasta</label><input type="date" id="res-hasta" onchange="resFechaCambio('hasta')"></div>
+            </div>
+            <button class="btn btn-primary" onclick="resCargar()" style="margin-bottom:0.35rem;">Ver</button>
             <div id="res-estado" style="font-size:0.8rem; color:var(--gray-500);"></div>
         </div>
         <div id="res-contenido"></div>
@@ -6673,6 +6707,9 @@
             } catch (e) { console.warn('No se pudo guardar el índice:', e); }
         }
         // Lo que se guarda de cada remisión (suficiente para buscar y para el resumen del día).
+        // Versión del resumen guardado: al subirla, cada celular vuelve a leer una vez todas las remisiones.
+        // v2 (lote 15): costo de cada ítem y retomas, para la utilidad del Resumen.
+        const IDX_VERSION = 2;
         function idxResumen(fileName, doc) {
             const num = (fileName.match(/^Remision-(\d+)\.json$/) || [])[1] || String(doc.numero || '');
             return {
@@ -6680,8 +6717,11 @@
                 cliente: doc.cliente || '', nit: String(doc.nit ?? ''), telefono: String(doc.telefono ?? ''),
                 asesor: doc.asesor || '', colaboradores: (doc.colaboradores || []).map(c => c.nombre),
                 items: (doc.items || []).map(i => ({ descripcion: i.descripcion || '', imei: i.imei || '', tipo: i.tipo || 'dispositivo',
-                    cantidad: i.cantidad || 1, total: i.total || 0, obsequio: !!i.obsequio, estado: i.estado || '' })),
-                pagos: (doc.payments || []).map(p => ({ method: p.method, amount: p.amount || 0, recargoMonto: p.recargoMonto || 0 })),
+                    cantidad: i.cantidad || 1, total: i.total || 0, obsequio: !!i.obsequio, estado: i.estado || '', costo: i.costo || 0 })),
+                pagos: (doc.payments || []).map(p => ({ method: p.method, amount: p.amount || 0, recargoMonto: p.recargoMonto || 0,
+                    ...(p.retomaItem ? { retoma: { descripcion: p.retomaItem.descripcion || '', imei: p.retomaItem.imei || '',
+                        cantidad: p.retomaItem.cantidad || 1, valor: p.retomaItem.valor || 0, modelo: p.retomaItem.modelo || '',
+                        capacidad: p.retomaItem.capacidad || '' } } : {}) })),
                 totalItems: doc.totalItems || 0, totalPaid: doc.totalPaid || 0
             };
         }
@@ -6699,12 +6739,12 @@
             ]);
             const remisiones = archivos.filter(f => /^Remision-\d+\.json$/.test(f.name));
             const indice = await idxLeerTodo();
-            const porLeer = remisiones.filter(f => { const e = indice.get(f.id); return !e || e.modifiedTime !== f.modifiedTime; });
+            const porLeer = remisiones.filter(f => { const e = indice.get(f.id); return !e || e.modifiedTime !== f.modifiedTime || e.v !== IDX_VERSION; });
             const leidos = porLeer.length ? await driveLeerJSONs(porLeer, 10, alAvanzar) : [];
             const cambios = [];
             leidos.forEach((d, i) => {
                 if (!d.doc) return;
-                const valor = { modifiedTime: porLeer[i].modifiedTime, r: idxResumen(d.fileName, d.doc) };
+                const valor = { modifiedTime: porLeer[i].modifiedTime, v: IDX_VERSION, r: idxResumen(d.fileName, d.doc) };
                 indice.set(d.fileId, valor); cambios.push([d.fileId, valor]);
             });
             const vigentes = new Set(remisiones.map(f => f.id));
@@ -6875,6 +6915,8 @@
         // permiso 'ver_resumen' en CLAVES-ASESORES-V2. La sesión se cierra al salir del módulo, con
         // "Salir" o si la app queda en segundo plano más de 5 minutos.
         let resAutenticado = false;
+        let resAsesor = '';            // quien entró: la utilidad solo la ve un administrador
+        let resCargaId = 0;            // la utilidad llega después: solo pinta la carga más reciente
         let resOcultoDesde = null;
         function resPuedeVer(nombre) { return tienePermiso(nombre, 'ver_resumen'); }   // los administradores siempre pueden
         function resInicializar() {
@@ -6884,6 +6926,41 @@
             document.getElementById('res-panel').style.display = resAutenticado ? 'block' : 'none';
             const f = document.getElementById('res-fecha');
             if (!f.value) f.value = fechaLocalYMD();
+            const h = document.getElementById('res-hasta');
+            if (h && !h.value) h.value = f.value;
+            resMarcarRango();
+        }
+        function resEsAdmin(nombre) { return !!nombre && (tienePermiso(nombre, 'administrador') || tienePermiso(nombre, 'admin')); }
+        // Rangos rápidos (semana de lunes a hoy; mes y mes pasado completos)
+        function resRangoFechas(tipo) {
+            const hoy = new Date(); hoy.setHours(12, 0, 0, 0);
+            const dia = (y, m, d) => fechaLocalYMD(new Date(y, m, d, 12));
+            const y = hoy.getFullYear(), m = hoy.getMonth(), d = hoy.getDate();
+            if (tipo === 'ayer') return [dia(y, m, d - 1), dia(y, m, d - 1)];
+            if (tipo === 'semana') return [dia(y, m, d - (hoy.getDay() + 6) % 7), dia(y, m, d)];
+            if (tipo === 'mes') return [dia(y, m, 1), dia(y, m, d)];
+            if (tipo === 'mesPasado') return [dia(y, m - 1, 1), dia(y, m, 0)];
+            return [dia(y, m, d), dia(y, m, d)];
+        }
+        function resRango(tipo) {
+            const [desde, hasta] = resRangoFechas(tipo);
+            document.getElementById('res-fecha').value = desde;
+            document.getElementById('res-hasta').value = hasta;
+            resMarcarRango();
+            resCargar();
+        }
+        // Si "Desde" queda después de "Hasta" (o al revés), el otro se mueve a la misma fecha.
+        function resFechaCambio(cual) {
+            const f = document.getElementById('res-fecha'), h = document.getElementById('res-hasta');
+            if (f.value && h.value && f.value > h.value) { if (cual === 'desde') h.value = f.value; else f.value = h.value; }
+            resMarcarRango();
+        }
+        function resMarcarRango() {
+            const desde = document.getElementById('res-fecha').value, hasta = document.getElementById('res-hasta').value;
+            document.querySelectorAll('#res-rangos .res-rango').forEach(b => {
+                const [d, h] = resRangoFechas(b.dataset.rango);
+                b.classList.toggle('on', d === desde && h === hasta);
+            });
         }
         function resPoblarAsesores() {
             const sel = document.getElementById('res-auth-asesor');
@@ -6905,6 +6982,7 @@
                 return;
             }
             resAutenticado = true;
+            resAsesor = asesor;
             campoClave.value = '';
             document.getElementById('res-auth-card').style.display = 'none';
             document.getElementById('res-panel').style.display = 'block';
@@ -6913,6 +6991,8 @@
         }
         function resCerrarSesion() {
             resAutenticado = false;
+            resAsesor = '';
+            resCargaId++;              // una utilidad que aún se esté calculando ya no se pinta
             resUltimo = null;
             const campoClave = document.getElementById('res-auth-clave');
             if (campoClave) campoClave.value = '';
@@ -6952,6 +7032,108 @@
             });
             return t;
         }
+        // ===== Utilidad bruta y ganancia potencial (solo administración; decisión del usuario, dic. 2026) =====
+        // Utilidad bruta = venta de los equipos − su costo (lo que ya dejaron las ventas). Costo: el del inventario de
+        // 📱 Equipos si esa fila es de esta venta (costo + mantenimiento); si no, el de la remisión (el prestado, lo que se
+        // le paga al prestador). Sin costo no entra y se avisa. Accesorios (sin costo registrado) y recargos (cubren
+        // comisiones) no entran. Ganancia potencial = precio de la lista de 📱 Equipos › Precios − lo que costó cada
+        // retoma recibida (todavía no es dinero); una retoma que ya se vendió no se cuenta (ya está en esa venta).
+        function resCalcularUtilidad(validas, porImei, precioDe) {
+            const u = { ventasCosto: 0, costo: 0, conCosto: 0, sinCosto: [], ventasSinCosto: 0, accesorios: 0, recargos: 0,
+                        retomas: [], potencial: 0, precioPot: 0, costoPot: 0 };
+            validas.forEach(({ r }) => {
+                const docName = `Remision-${r.numero}`;
+                (r.items || []).forEach(i => {
+                    if (i.tipo === 'accesorio') { if (!i.obsequio) u.accesorios += i.total || 0; return; }
+                    const cant = i.cantidad || 1;
+                    let costoU = 0;
+                    if (i.estado === 'prestado') costoU = i.costo || 0;
+                    else {
+                        const e = porImei.get(eqLimpiarImei(i.imei));
+                        if (e && e.remision === docName && (e.costo || 0) > 0) costoU = e.costo + (e.costoMant || 0);
+                        else costoU = i.costo || 0;
+                    }
+                    if (costoU > 0) { u.conCosto += cant; u.ventasCosto += i.total || 0; u.costo += costoU * cant; }
+                    else { u.sinCosto.push({ numero: r.numero, descripcion: i.descripcion, total: i.total || 0 }); u.ventasSinCosto += i.total || 0; }
+                });
+                (r.pagos || []).forEach(p => {
+                    u.recargos += p.recargoMonto || 0;
+                    const rt = p.retoma;
+                    if (!rt) return;
+                    const cant = rt.cantidad || 1;
+                    const e = porImei.get(eqLimpiarImei(rt.imei));
+                    const delCiclo = !!e && String(e.notas || '').includes(`Retoma ${docName} ·`);   // la fila es de esta retoma
+                    const leido = rt.modelo ? { modelo: rt.modelo, capacidad: rt.capacidad } : eqParsearEquipo(rt.descripcion);
+                    const modelo = (delCiclo && e.modelo) || leido.modelo || '';
+                    const capacidad = (delCiclo && e.capacidad) || leido.capacidad || '';
+                    const costoU = delCiclo ? ((e.costo || 0) > 0 ? e.costo : rt.valor || 0) + (e.costoMant || 0) : rt.valor || 0;
+                    const precioU = modelo && capacidad ? precioDe(modelo, capacidad) : 0;
+                    const x = { numero: r.numero, descripcion: rt.descripcion || '-', costo: costoU * cant, precio: precioU * cant,
+                        estado: delCiclo && e.estado === 'Vendido' ? 'vendido' : precioU > 0 ? 'ok' : 'sinPrecio' };
+                    x.potencial = x.precio - x.costo;
+                    if (x.estado === 'ok') { u.potencial += x.potencial; u.precioPot += x.precio; u.costoPot += x.costo; }
+                    u.retomas.push(x);
+                });
+            });
+            u.utilidad = u.ventasCosto - u.costo;
+            return u;
+        }
+        function resPlata(v, conSigno) { return (v < 0 ? '−' : conSigno && v > 0 ? '+' : '') + formatMoney(Math.abs(v)); }
+        function resUtilidadHtml(u, avisoInventario, sinPrecios) {
+            const margen = u.ventasCosto > 0 ? Math.round(u.utilidad * 1000 / u.ventasCosto) / 10 : null;
+            const nPot = u.retomas.filter(x => x.estado === 'ok').length;
+            const neg = v => v < 0 ? ' res-negativo' : '';
+            const filaRetoma = x => `<div class="res-util-fila"><span>${escHtml(x.descripcion)} · #${escHtml(x.numero)}
+                <small>${x.estado === 'vendido' ? 'ya se vendió: su ganancia está en la utilidad de esa venta'
+                    : x.estado === 'sinPrecio' ? `sin precio en 📱 Equipos › Precios · costó ${formatMoney(x.costo)}`
+                    : `precio ${formatMoney(x.precio)} − costo ${formatMoney(x.costo)}`}</small></span>
+                <span style="white-space:nowrap; font-weight:600;" class="${x.estado === 'ok' ? neg(x.potencial).trim() : ''}">${x.estado === 'ok' ? resPlata(x.potencial, true) : '—'}</span></div>`;
+            return `
+                <div class="card-title" style="font-size:0.95rem;">💰 Utilidad <span class="res-solo-admin">solo administración</span></div>
+                <div class="res-kpis">
+                    <div class="res-kpi res-kpi-util"><div class="res-kpi-label">Utilidad bruta</div>
+                        <div class="res-kpi-valor${neg(u.utilidad)}">${resPlata(u.utilidad)}</div>
+                        <div class="res-kpi-sub">${margen === null ? 'sin equipos con costo' : `margen ${String(margen).replace('.', ',')} %`}</div></div>
+                    <div class="res-kpi res-kpi-pot"><div class="res-kpi-label">Ganancia potencial</div>
+                        <div class="res-kpi-valor${neg(u.potencial)}">${resPlata(u.potencial)}</div>
+                        <div class="res-kpi-sub">${nPot} retoma${nPot !== 1 ? 's' : ''} con precio</div></div>
+                </div>
+                ${avisoInventario ? `<div class="res-util-aviso">⚠️ ${escHtml(avisoInventario)}</div>` : ''}
+                <div class="res-util-linea"><strong>Utilidad bruta</strong> = venta de ${u.conCosto} equipo${u.conCosto !== 1 ? 's' : ''} con costo
+                    ${formatMoney(u.ventasCosto)} − costo ${formatMoney(u.costo)}.</div>
+                ${u.sinCosto.length ? `<details class="res-util-aviso"><summary>⚠️ ${u.sinCosto.length} equipo${u.sinCosto.length !== 1 ? 's' : ''} sin costo (${formatMoney(u.ventasSinCosto)}) no entra${u.sinCosto.length !== 1 ? 'n' : ''}</summary>
+                    ${u.sinCosto.map(x => `<div>#${escHtml(x.numero)} · ${escHtml(x.descripcion || '-')} · ${formatMoney(x.total)}</div>`).join('')}
+                    <div style="margin-top:0.35rem;">Póngale el costo en 📱 Equipos (o en la remisión, si es prestado).</div></details>` : ''}
+                <div class="res-util-linea">No entran: accesorios ${formatMoney(u.accesorios)} (sin costo registrado) y recargos ${formatMoney(u.recargos)} (cubren comisiones).</div>
+                <div class="res-util-sub">Ganancia potencial de las retomas recibidas</div>
+                ${sinPrecios ? '<div class="res-util-aviso">⚠️ La lista de precios de 📱 Equipos está vacía: llénela (modo administrador › Precios) para calcular la ganancia potencial.</div>' : ''}
+                ${u.retomas.length ? u.retomas.map(filaRetoma).join('') : '<div class="res-util-linea" style="color:var(--gray-500);">No se recibieron retomas en estas fechas.</div>'}
+                <div class="res-util-nota"><strong>No son lo mismo:</strong> la utilidad bruta es lo que ya dejaron las ventas (venta − costo).
+                    La ganancia potencial es lo que dejarían las retomas recibidas si se venden al precio de la lista: todavía no es dinero.</div>`;
+        }
+        // Lee el inventario (costos y precios) y pinta la utilidad. Solo la carga más reciente pinta.
+        async function resPintarUtilidad(validas, cargaId) {
+            const pintar = html => {
+                const box = document.getElementById('res-utilidad');
+                if (box && resAutenticado && cargaId === resCargaId) box.innerHTML = html;
+            };
+            let aviso = '', leido = false;
+            try {
+                await eqLeerInventario(false);
+                leido = true;
+                if (!eqSheetId && !eqEquipos.length) aviso = 'Todavía no hay hoja de 📱 Equipos: los costos salen solo de las remisiones y no hay precios.';
+            } catch (e) {
+                console.error('Error leyendo el inventario para la utilidad:', e);
+                aviso = `${eqMensajeError(e, 'No se pudo leer 📱 Equipos').replace(/^❌\s*/, '')}. Los costos salen solo de las remisiones y no hay precios.`;
+            }
+            if (cargaId !== resCargaId || !resAutenticado) return;
+            // Si la lectura falló no se usa lo que haya quedado de una lectura anterior (el aviso dice "solo de las remisiones")
+            const equipos = leido ? eqEquipos : [], precios = leido ? eqPrecios : [];
+            const porImei = new Map(equipos.map(e => [eqLimpiarImei(e.imei), e]));
+            const u = resCalcularUtilidad(validas, porImei, leido ? eqPrecioDe : () => 0);
+            pintar(resUtilidadHtml(u, aviso, !aviso && !precios.length));
+        }
+
         // Lista de barras (nombre, barra de un solo color, cifra), de mayor a menor.
         function resFilas(pares) {
             const max = Math.max(1, ...pares.map(p => p.valor));
@@ -6964,7 +7146,14 @@
         }
         async function resCargar() {
             if (!resAutenticado) { resInicializar(); return; }
-            const dia = document.getElementById('res-fecha').value || fechaLocalYMD();
+            const campoDesde = document.getElementById('res-fecha'), campoHasta = document.getElementById('res-hasta');
+            let desde = campoDesde.value || fechaLocalYMD();
+            let hasta = (campoHasta && campoHasta.value) || desde;
+            if (hasta < desde) [desde, hasta] = [hasta, desde];
+            campoDesde.value = desde; if (campoHasta) campoHasta.value = hasta;
+            resMarcarRango();
+            const unDia = desde === hasta;
+            const cargaId = ++resCargaId;
             const estado = document.getElementById('res-estado');
             const cont = document.getElementById('res-contenido');
             if (!(await asegurarSesionGoogle())) return;
@@ -6978,19 +7167,35 @@
                 estado.textContent = '❌ No se pudo consultar Drive. Revise la conexión e intente de nuevo.';
                 return;
             }
-            const delDia = datos.lista.filter(({ r }) => r.fecha && fechaLocalYMD(new Date(r.fecha)) === dia)
+            if (cargaId !== resCargaId || !resAutenticado) return;   // se pidió otro rango o se cerró la sesión
+            const diaDe = r => fechaLocalYMD(new Date(r.fecha));
+            const delDia = datos.lista.filter(({ r }) => { if (!r.fecha) return false; const d = diaDe(r); return d >= desde && d <= hasta; })
                 .sort((a, b) => a.r.numero.localeCompare(b.r.numero));
             const validas = delDia.filter(({ r }) => !datos.anuladas.has(r.numero));
             const anuladas = delDia.filter(({ r }) => datos.anuladas.has(r.numero));
             const t = resCalcular(validas);
-            const fechaTxt = formatearFechaCorta(dia + 'T12:00:00');
-            resUltimo = { fechaTxt, t, anuladas };
+            const corta = d => formatearFechaCorta(d + 'T12:00:00');
+            const fechaTxt = unDia ? corta(desde) : `${corta(desde)} – ${corta(hasta)}`;
+            resUltimo = { fechaTxt, t, anuladas, unDia };
             estado.textContent = `${fechaTxt} · ${t.ventas} venta(s)` + (anuladas.length ? ` · ${anuladas.length} anulada(s) no incluida(s)` : '') +
                 (datos.fallidos ? ` · ⚠️ ${datos.fallidos} remisión(es) no se pudieron leer` : '');
             if (!delDia.length) {
-                cont.innerHTML = '<p style="text-align:center; color:var(--gray-500); padding:1rem;">No hay remisiones en esta fecha</p>';
+                cont.innerHTML = `<p style="text-align:center; color:var(--gray-500); padding:1rem;">No hay remisiones ${unDia ? 'en esta fecha' : 'en estas fechas'}</p>`;
                 return;
             }
+            // Varios días: total vendido por día (en orden de fecha)
+            const porDia = {};
+            if (!unDia) validas.forEach(({ r }) => { const d = diaDe(r); porDia[d] = porDia[d] || { ventas: 0, total: 0 }; porDia[d].ventas++; porDia[d].total += r.totalItems; });
+            const dias = Object.keys(porDia).sort().map(d => ({ nombre: `${corta(d).slice(0, 5)} · ${porDia[d].ventas} venta${porDia[d].ventas !== 1 ? 's' : ''}`,
+                valor: porDia[d].total, cifra: formatMoney(porDia[d].total) }));
+            const esAdmin = resEsAdmin(resAsesor);
+            const filaRemision = ({ fileId, r }) => {
+                const anulada = datos.anuladas.has(r.numero);
+                return `<div onclick="busVerDetalle(${jsArg(fileId)}, ${anulada ? 'true' : 'false'})" style="display:flex; justify-content:space-between; gap:0.5rem; padding:0.4rem 0; border-bottom:1px solid var(--gray-100); cursor:pointer; font-size:0.85rem; ${anulada ? 'color:var(--gray-500); text-decoration:line-through;' : ''}">
+                            <span>#${escHtml(r.numero)}${unDia ? '' : ' · ' + escHtml(corta(diaDe(r)).slice(0, 5))} · ${escHtml(r.cliente || '-')}${anulada ? ' (anulada)' : ''}</span>
+                            <span style="white-space:nowrap; font-weight:600;">${formatMoney(r.totalItems)}</span>
+                        </div>`;
+            };
             const medios = Object.entries(t.medios).sort((a, b) => b[1] - a[1])
                 .map(([m, v]) => ({ nombre: REM_NOMBRES_MEDIOS[m] || m, valor: v, cifra: formatMoney(v) }));
             const asesores = Object.entries(t.asesores).sort((a, b) => b[1].total - a[1].total)
@@ -7005,25 +7210,25 @@
                 <div class="card" style="padding:0.75rem 1rem;">
                     <div style="font-size:0.85rem; color:var(--gray-700);">📱 ${t.equipos} equipo(s) · 🎧 ${t.accesorios} accesorio(s) · 🎁 ${t.obsequios} obsequio(s)${t.recargos ? ` · 💠 recargos ${formatMoney(t.recargos)}` : ''}</div>
                 </div>
+                ${esAdmin && validas.length ? '<div class="card" id="res-utilidad" style="padding:0.75rem 1rem;"><div class="card-title" style="font-size:0.95rem;">💰 Utilidad <span class="res-solo-admin">solo administración</span></div><p style="font-size:0.85rem; color:var(--gray-500);">⏳ Calculando con los costos y precios de 📱 Equipos…</p></div>' : ''}
+                ${dias.length ? `<div class="card" style="padding:0.75rem 1rem;"><div class="card-title" style="font-size:0.95rem;">Por día</div>${resFilas(dias)}</div>` : ''}
                 ${medios.length ? `<div class="card" style="padding:0.75rem 1rem;"><div class="card-title" style="font-size:0.95rem;">Por medio de pago</div>${resFilas(medios)}</div>` : ''}
                 ${asesores.length ? `<div class="card" style="padding:0.75rem 1rem;"><div class="card-title" style="font-size:0.95rem;">Por asesor (principal)</div>${resFilas(asesores)}</div>` : ''}
-                <div class="card" style="padding:0.75rem 1rem;">
+                ${unDia ? `<div class="card" style="padding:0.75rem 1rem;">
                     <div class="card-title" style="font-size:0.95rem;">Remisiones</div>
-                    ${delDia.map(({ fileId, r }) => {
-                        const anulada = datos.anuladas.has(r.numero);
-                        return `<div onclick="busVerDetalle(${jsArg(fileId)}, ${anulada ? 'true' : 'false'})" style="display:flex; justify-content:space-between; gap:0.5rem; padding:0.4rem 0; border-bottom:1px solid var(--gray-100); cursor:pointer; font-size:0.85rem; ${anulada ? 'color:var(--gray-500); text-decoration:line-through;' : ''}">
-                            <span>#${escHtml(r.numero)} · ${escHtml(r.cliente || '-')}${anulada ? ' (anulada)' : ''}</span>
-                            <span style="white-space:nowrap; font-weight:600;">${formatMoney(r.totalItems)}</span>
-                        </div>`;
-                    }).join('')}
-                </div>
+                    ${delDia.map(filaRemision).join('')}
+                </div>` : `<details class="card res-lista" style="padding:0.75rem 1rem;">
+                    <summary>Remisiones (${delDia.length})</summary>
+                    ${delDia.map(filaRemision).join('')}
+                </details>`}
                 <button class="btn btn-whatsapp" onclick="resCompartirWhatsApp()">📲 Compartir resumen por WhatsApp</button>`;
+            if (esAdmin && validas.length) resPintarUtilidad(validas, cargaId);
         }
         function resCompartirWhatsApp() {
             if (!resUltimo) return;
-            const { fechaTxt, t, anuladas } = resUltimo;
-            const lineas = [
-                `*${CONFIG_NEGOCIO.nombre} · Resumen del día ${fechaTxt}*`,
+            const { fechaTxt, t, anuladas, unDia } = resUltimo;
+            const lineas = [   // sin utilidad ni ganancia potencial (decisión del usuario: solo en pantalla)
+                `*${CONFIG_NEGOCIO.nombre} · ${unDia === false ? 'Resumen' : 'Resumen del día'} ${fechaTxt}*`,
                 `Ventas: ${t.ventas} · Total vendido: ${formatMoney(t.vendido)}`,
                 `Pagado: ${formatMoney(t.pagado)} · Saldo por cobrar: ${formatMoney(t.saldo)}`,
                 `Equipos: ${t.equipos} · Accesorios: ${t.accesorios} · Obsequios: ${t.obsequios}`,
