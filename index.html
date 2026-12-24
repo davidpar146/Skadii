@@ -402,6 +402,12 @@
             background: white; color: var(--gray-700); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
         .rem-banco.on { background: var(--primary); border-color: var(--primary); color: white; }
         .rem-banco.on::before { content: '✓ '; }
+        /* Color de la retoma: botones de un toque (decisión del usuario, dic. 2026) */
+        .rtm-colores { display: flex; flex-wrap: wrap; gap: 0.5rem; border-radius: 8px; }
+        .rtm-color-btn { min-height: 44px; padding: 0.5rem 1.1rem; border-radius: 22px; border: 2px solid var(--gray-200);
+            background: white; color: var(--gray-700); font-weight: 600; font-size: 0.95rem; cursor: pointer; }
+        .rtm-color-btn[aria-checked="true"] { background: var(--primary); border-color: var(--primary); color: white; }
+        .rtm-color-btn[aria-checked="true"]::before { content: '✓ '; }
         /* Retoma estandarizada (rtm…): cómo queda el equipo con lo elegido */
         /* Batería de la retoma: se escribe con el teclado numérico (decisión del usuario, dic. 2026) */
         .rtm-bat-fila { display: flex; gap: 0.5rem; align-items: stretch; }
@@ -1322,19 +1328,21 @@
                     <label for="retoma-descripcion">¿Qué equipo es? *</label>
                     <input type="text" id="retoma-descripcion" placeholder="Marca, modelo, capacidad y color" oninput="rtmVista()">
                 </div>
-                <div class="form-row" id="rtm-detalle" style="display: none;">
+                <div id="rtm-detalle" style="display: none;">
                     <div class="form-group">
                         <label for="rtm-capacidad">Capacidad *</label>
                         <select id="rtm-capacidad" onchange="rtmVista()"></select>
                     </div>
                     <div class="form-group">
-                        <label for="rtm-color">Color *</label>
-                        <select id="rtm-color" onchange="rtmColorCambio()"></select>
+                        <label id="rtm-color-label">Color *</label>
+                        <input type="hidden" id="rtm-color">
+                        <div id="rtm-colores" class="rtm-colores" role="radiogroup" aria-labelledby="rtm-color-label"></div>
                     </div>
                 </div>
                 <div class="form-group" id="rtm-color-otro-group" style="display: none;">
                     <label for="rtm-color-otro">Otro color *</label>
                     <input type="text" id="rtm-color-otro" placeholder="Escriba el color" oninput="rtmVista()">
+                    <small style="display: block; color: var(--gray-500); margin-top: 0.3rem;">Al agregar la retoma queda como botón para las próximas.</small>
                 </div>
                 <div class="form-group">
                     <label for="rtm-bateria">Capacidad máxima de la batería * <span style="font-weight: 400; color: var(--gray-500);">(Ajustes › Batería)</span></label>
@@ -3123,56 +3131,59 @@
             // este mismo texto. Ingresos: la lista "Cuenta receptora" (más "Otro"). Lo guardado sigue siendo el nombre.
             bancos: ['Banco de Bogotá', 'Bancolombia'],
 
-            // Retomas (decisión del usuario, dic. 2026: desde el iPhone 11): el asesor elige modelo, capacidad, color y
-            // batería de estas listas, y la descripción queda "iPhone 13 Pro 128 GB Azul sierra" (como en 📱 Equipos).
-            // "Otro equipo" y "Otro color" dejan escribir lo que no esté. Agregar un modelo = agregarlo aquí; quitarlo no
-            // cambia las remisiones viejas. modelo se guarda tal cual en la remisión y en Equipos (sin "iPhone").
+            // Retomas (decisión del usuario, dic. 2026: desde el iPhone 11): el asesor elige modelo y capacidad de esta
+            // lista y el color con botones (retomaColores), y la descripción queda "iPhone 13 Pro 128 GB Azul" (como en
+            // 📱 Equipos). "Otro equipo" y "Otro color" dejan escribir lo que no esté. Agregar un modelo = agregarlo aquí;
+            // quitarlo no cambia las remisiones viejas. modelo se guarda tal cual en la remisión y en Equipos (sin "iPhone").
             retomaModelos: [
                 { grupo: 'iPhone 18', modelos: [
-                    { modelo: '18 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB', '2 TB'], colores: ['Negro', 'Plata', 'Glaciar', 'Borgoña'] },
-                    { modelo: '18 Pro',     capacidades: ['256 GB', '512 GB', '1 TB', '2 TB'], colores: ['Negro', 'Plata', 'Glaciar', 'Borgoña'] }] },
+                    { modelo: '18 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB', '2 TB'] },
+                    { modelo: '18 Pro',     capacidades: ['256 GB', '512 GB', '1 TB', '2 TB'] }] },
                 { grupo: 'iPhone 17', modelos: [
-                    { modelo: '17 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB', '2 TB'], colores: ['Plata', 'Naranja cósmico', 'Azul profundo'] },
-                    { modelo: '17 Pro',     capacidades: ['256 GB', '512 GB', '1 TB'], colores: ['Plata', 'Naranja cósmico', 'Azul profundo'] },
-                    { modelo: 'Air',        capacidades: ['256 GB', '512 GB', '1 TB'], colores: ['Negro espacial', 'Blanco nube', 'Oro claro', 'Azul cielo'] },
-                    { modelo: '17',         capacidades: ['256 GB', '512 GB'], colores: ['Negro', 'Blanco', 'Azul neblina', 'Salvia', 'Lavanda'] },
-                    { modelo: '17e',        capacidades: ['256 GB', '512 GB'], colores: ['Negro', 'Blanco', 'Rosa suave'] }] },
+                    { modelo: '17 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB', '2 TB'] },
+                    { modelo: '17 Pro',     capacidades: ['256 GB', '512 GB', '1 TB'] },
+                    { modelo: 'Air',        capacidades: ['256 GB', '512 GB', '1 TB'] },
+                    { modelo: '17',         capacidades: ['256 GB', '512 GB'] },
+                    { modelo: '17e',        capacidades: ['256 GB', '512 GB'] }] },
                 { grupo: 'iPhone 16', modelos: [
-                    { modelo: '16 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB'], colores: ['Titanio negro', 'Titanio blanco', 'Titanio natural', 'Titanio desierto'] },
-                    { modelo: '16 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Titanio negro', 'Titanio blanco', 'Titanio natural', 'Titanio desierto'] },
-                    { modelo: '16 Plus',    capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Negro', 'Blanco', 'Rosado', 'Verde azulado', 'Ultramar'] },
-                    { modelo: '16',         capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Negro', 'Blanco', 'Rosado', 'Verde azulado', 'Ultramar'] },
-                    { modelo: '16e',        capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Negro', 'Blanco'] }] },
+                    { modelo: '16 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB'] },
+                    { modelo: '16 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'] },
+                    { modelo: '16 Plus',    capacidades: ['128 GB', '256 GB', '512 GB'] },
+                    { modelo: '16',         capacidades: ['128 GB', '256 GB', '512 GB'] },
+                    { modelo: '16e',        capacidades: ['128 GB', '256 GB', '512 GB'] }] },
                 { grupo: 'iPhone 15', modelos: [
-                    { modelo: '15 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB'], colores: ['Titanio natural', 'Titanio azul', 'Titanio blanco', 'Titanio negro'] },
-                    { modelo: '15 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Titanio natural', 'Titanio azul', 'Titanio blanco', 'Titanio negro'] },
-                    { modelo: '15 Plus',    capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Negro', 'Azul', 'Verde', 'Amarillo', 'Rosado'] },
-                    { modelo: '15',         capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Negro', 'Azul', 'Verde', 'Amarillo', 'Rosado'] }] },
+                    { modelo: '15 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB'] },
+                    { modelo: '15 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'] },
+                    { modelo: '15 Plus',    capacidades: ['128 GB', '256 GB', '512 GB'] },
+                    { modelo: '15',         capacidades: ['128 GB', '256 GB', '512 GB'] }] },
                 { grupo: 'iPhone 14', modelos: [
-                    { modelo: '14 Pro Max', capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Negro espacial', 'Plata', 'Oro', 'Morado oscuro'] },
-                    { modelo: '14 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Negro espacial', 'Plata', 'Oro', 'Morado oscuro'] },
-                    { modelo: '14 Plus',    capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Medianoche', 'Blanco estelar', 'Azul', 'Morado', 'Rojo', 'Amarillo'] },
-                    { modelo: '14',         capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Medianoche', 'Blanco estelar', 'Azul', 'Morado', 'Rojo', 'Amarillo'] }] },
+                    { modelo: '14 Pro Max', capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'] },
+                    { modelo: '14 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'] },
+                    { modelo: '14 Plus',    capacidades: ['128 GB', '256 GB', '512 GB'] },
+                    { modelo: '14',         capacidades: ['128 GB', '256 GB', '512 GB'] }] },
                 { grupo: 'iPhone 13', modelos: [
-                    { modelo: '13 Pro Max', capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Grafito', 'Oro', 'Plata', 'Azul sierra', 'Verde alpino'] },
-                    { modelo: '13 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Grafito', 'Oro', 'Plata', 'Azul sierra', 'Verde alpino'] },
-                    { modelo: '13',         capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Medianoche', 'Blanco estelar', 'Azul', 'Rosado', 'Rojo', 'Verde'] },
-                    { modelo: '13 mini',    capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Medianoche', 'Blanco estelar', 'Azul', 'Rosado', 'Rojo', 'Verde'] }] },
+                    { modelo: '13 Pro Max', capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'] },
+                    { modelo: '13 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'] },
+                    { modelo: '13',         capacidades: ['128 GB', '256 GB', '512 GB'] },
+                    { modelo: '13 mini',    capacidades: ['128 GB', '256 GB', '512 GB'] }] },
                 { grupo: 'iPhone 12', modelos: [
-                    { modelo: '12 Pro Max', capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Grafito', 'Plata', 'Oro', 'Azul pacífico'] },
-                    { modelo: '12 Pro',     capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Grafito', 'Plata', 'Oro', 'Azul pacífico'] },
-                    { modelo: '12',         capacidades: ['64 GB', '128 GB', '256 GB'], colores: ['Negro', 'Blanco', 'Rojo', 'Verde', 'Azul', 'Morado'] },
-                    { modelo: '12 mini',    capacidades: ['64 GB', '128 GB', '256 GB'], colores: ['Negro', 'Blanco', 'Rojo', 'Verde', 'Azul', 'Morado'] }] },
+                    { modelo: '12 Pro Max', capacidades: ['128 GB', '256 GB', '512 GB'] },
+                    { modelo: '12 Pro',     capacidades: ['128 GB', '256 GB', '512 GB'] },
+                    { modelo: '12',         capacidades: ['64 GB', '128 GB', '256 GB'] },
+                    { modelo: '12 mini',    capacidades: ['64 GB', '128 GB', '256 GB'] }] },
                 { grupo: 'iPhone 11', modelos: [
-                    { modelo: '11 Pro Max', capacidades: ['64 GB', '256 GB', '512 GB'], colores: ['Gris espacial', 'Plata', 'Oro', 'Verde noche'] },
-                    { modelo: '11 Pro',     capacidades: ['64 GB', '256 GB', '512 GB'], colores: ['Gris espacial', 'Plata', 'Oro', 'Verde noche'] },
-                    { modelo: '11',         capacidades: ['64 GB', '128 GB', '256 GB'], colores: ['Negro', 'Blanco', 'Rojo', 'Amarillo', 'Verde', 'Morado'] }] },
+                    { modelo: '11 Pro Max', capacidades: ['64 GB', '256 GB', '512 GB'] },
+                    { modelo: '11 Pro',     capacidades: ['64 GB', '256 GB', '512 GB'] },
+                    { modelo: '11',         capacidades: ['64 GB', '128 GB', '256 GB'] }] },
                 { grupo: 'iPhone SE', modelos: [
-                    { modelo: 'SE 2022',    capacidades: ['64 GB', '128 GB', '256 GB'], colores: ['Medianoche', 'Blanco estelar', 'Rojo'] },
-                    { modelo: 'SE 2020',    capacidades: ['64 GB', '128 GB', '256 GB'], colores: ['Negro', 'Blanco', 'Rojo'] }] }
+                    { modelo: 'SE 2022',    capacidades: ['64 GB', '128 GB', '256 GB'] },
+                    { modelo: 'SE 2020',    capacidades: ['64 GB', '128 GB', '256 GB'] }] }
             ],
-            // Condición de la batería que se puede elegir en una retoma: de 100 % a este mínimo, uno por uno; luego
-            // "Menos de N%" y "No muestra el porcentaje" (batería cambiada o con aviso de pieza desconocida).
+            // Colores de la retoma, uno por botón, los mismos para todos los modelos (decisión del usuario, dic. 2026:
+            // se empieza con estos dos). Agregar un color = agregarlo aquí; "Otro color" deja escribir cualquiera.
+            retomaColores: ['Negro', 'Azul'],
+            // Batería de la retoma: se escribe el porcentaje (1 a 100) o "No muestra el %" (batería cambiada o con aviso
+            // de pieza desconocida). Por debajo de este mínimo solo se avisa.
             retomaBateriaMinima: 70,
 
             // Autorización de tratamiento de datos personales (Ley 1581 de 2012), antes de guardar cada remisión.
@@ -3744,7 +3755,8 @@
                 verificarOCrearSpreadsheet(),
                 cargarClavesAsesores(),
                 prestadoresCargarLista(),    // CAMBIO #2: cargar lista de prestadores
-                accCargarPopularidad()       // Popularidad de accesorios (para el modo contraído)
+                accCargarPopularidad(),      // Popularidad de accesorios (para el modo contraído)
+                rtmColoresCargar()           // Colores de la retoma (RETOMA-COLORES.json)
             ]);
             tareas.filter(t => t.status === 'rejected').forEach(t => console.error('Error al entrar:', t.reason));
             // Si la lista de asesores falló, su aviso (con la causa) queda a la vista en vez de "Conectado".
@@ -5762,6 +5774,7 @@
             const cuotaDe = cuoEnCurso && cuoEnCurso.metodo === method ? cuoEnCurso : null;
             if (cuotaDe) payment.cuotaInicial = cuotaDe.credito;
             currentPayments.push(payment);
+            if (payment.retomaItem && payment.retomaItem.color) rtmColorAgregar(payment.retomaItem.color);   // "Otro color" queda en la lista
             actualizarListaPagos();
             limpiarFormularioPago();
             if (cuotaDe) cuoVolverAlCredito(cuotaDe);
@@ -5853,7 +5866,8 @@
         }
 
         // ===== Retoma estandarizada (rtm…) =====
-        // Modelo, capacidad y color salen de listas (CONFIG_NEGOCIO.retomaModelos). La batería se escribe con el teclado
+        // Modelo y capacidad salen de la lista (CONFIG_NEGOCIO.retomaModelos) y el color de botones (retomaColores, guardado
+        // en el campo oculto rtm-color). La batería se escribe con el teclado
         // numérico (1 a 100) o se marca "No muestra el %"; por debajo de retomaBateriaMinima solo se avisa.
         // "Otro equipo" usa el campo de texto de siempre (retoma-descripcion) y "Otro color" uno propio.
         const RTM_OTRO = '__otro__';
@@ -5907,11 +5921,155 @@
             document.getElementById('rtm-otro-group').style.display = modelo === RTM_OTRO ? '' : 'none';
             document.getElementById('rtm-detalle').style.display = m ? '' : 'none';
             document.getElementById('rtm-capacidad').innerHTML = rtmOpciones(m ? m.capacidades : []);
-            document.getElementById('rtm-color').innerHTML = rtmOpciones(m ? m.colores : [], 'Otro color');
+            document.getElementById('rtm-color').value = '';
+            rtmColoresRender();
             document.getElementById('rtm-color-otro').value = '';
             document.getElementById('rtm-color-otro-group').style.display = 'none';
             if (modelo !== RTM_OTRO) document.getElementById('retoma-descripcion').value = '';
             rtmVista();
+        }
+        // Lista de colores en Drive (RETOMA-COLORES.json, carpeta principal), como la de prestadores (decisión del usuario,
+        // dic. 2026): empieza con CONFIG_NEGOCIO.retomaColores y el color escrito en "Otro color" se agrega al agregar la
+        // retoma, y sale como botón en todos los celulares. Si no se pudo leer de Drive se usa la última del celular y no
+        // se escribe allá (crearía otra lista sin los colores nuevos). Antes de escribir se relee y se une; si la relectura
+        // falla no se escribe (va en el próximo). El archivo se crea con el primer color nuevo. Quitar uno = editar el archivo.
+        const RTM_COLORES_ARCHIVO = 'RETOMA-COLORES.json';
+        const RTM_COLORES_CACHE = 'skadii-retoma-colores';
+        let rtmColoresLista = rtmColoresCacheLeer() || rtmColoresLimpiar(CONFIG_NEGOCIO.retomaColores);
+        let rtmColoresCargaOk = false;     // false: no se leyó de Drive (no escribir allá)
+        let rtmColoresFileId = null;
+        let rtmColoresBase = [];           // la lista tal como estaba en Drive la última vez que se leyó o escribió
+        let rtmColoresGuardando = Promise.resolve();   // una escritura a la vez
+        function rtmColorClave(c) {
+            return String(c || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+        }
+        function rtmColorFormato(c) {
+            const t = String(c || '').replace(/\s+/g, ' ').trim();
+            return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+        }
+        function rtmColoresLimpiar(lista) {
+            const vistos = new Set();
+            return (Array.isArray(lista) ? lista : []).filter(c => typeof c === 'string').map(rtmColorFormato).filter(c => {
+                const k = rtmColorClave(c);
+                if (!k || vistos.has(k)) return false;
+                vistos.add(k); return true;
+            });
+        }
+        // Lo escrito en "Otro color": si ya está en la lista (sin mirar mayúsculas ni tildes) se usa como está allá.
+        function rtmColorDeTexto(t) {
+            const k = rtmColorClave(t);
+            return rtmColoresLista.find(x => rtmColorClave(x) === k) || rtmColorFormato(t);
+        }
+        function rtmColoresCacheLeer() {
+            try {
+                const c = JSON.parse(localStorage.getItem(RTM_COLORES_CACHE) || 'null');
+                return Array.isArray(c) && c.length ? rtmColoresLimpiar(c) : null;
+            } catch (e) { return null; }
+        }
+        function rtmColoresCacheGuardar() {
+            try { localStorage.setItem(RTM_COLORES_CACHE, JSON.stringify(rtmColoresLista)); } catch (e) {}
+        }
+        // Los de Drive tal cual + los agregados en este celular (no estaban en la base). Uno quitado en Drive no se revive.
+        function rtmColoresUnir(enDrive, local, base) {
+            const res = rtmColoresLimpiar(enDrive);
+            const claves = new Set(res.map(rtmColorClave)), enBase = new Set((base || []).map(rtmColorClave));
+            (local || []).forEach(c => {
+                const k = rtmColorClave(c);
+                if (k && !claves.has(k) && !enBase.has(k)) { claves.add(k); res.push(c); }
+            });
+            return res;
+        }
+        async function rtmColoresBuscarArchivo() {
+            const r = await gapi.client.drive.files.list({
+                q: `name='${RTM_COLORES_ARCHIVO}' and '${FOLDER_IDS.principal}' in parents and trashed=false`,
+                fields: 'files(id)', orderBy: 'createdTime', pageSize: 1
+            });
+            return r.result.files && r.result.files.length ? r.result.files[0].id : null;
+        }
+        async function rtmColoresLeerDrive(id) {
+            const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`,
+                { headers: { 'Authorization': 'Bearer ' + accessToken } });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const data = aseParsearJSON(await resp.text());   // se lee aunque lo hayan editado con comas de más o de menos
+            if (!data || !Array.isArray(data.colores)) throw new Error(`${RTM_COLORES_ARCHIVO} sin la lista "colores"`);
+            return rtmColoresLimpiar(data.colores);
+        }
+        // Al entrar con Google (sesEntrar)
+        async function rtmColoresCargar() {
+            try {
+                rtmColoresFileId = await rtmColoresBuscarArchivo();
+                if (rtmColoresFileId) {
+                    rtmColoresLista = await rtmColoresLeerDrive(rtmColoresFileId);
+                    rtmColoresBase = [...rtmColoresLista];
+                } else {
+                    rtmColoresLista = rtmColoresLimpiar(CONFIG_NEGOCIO.retomaColores);   // aún no hay archivo
+                    rtmColoresBase = [];
+                }
+                rtmColoresCargaOk = true;
+                rtmColoresCacheGuardar();
+            } catch (e) {
+                console.error('Error cargando los colores de la retoma:', e);
+                rtmColoresCargaOk = false;
+                rtmColoresLista = rtmColoresCacheLeer() || rtmColoresLimpiar(CONFIG_NEGOCIO.retomaColores);
+            }
+            rtmColoresRender();
+        }
+        // Al agregar la retoma: si el color no está, entra a la lista (aquí de una vez; en Drive sin esperar).
+        function rtmColorAgregar(color) {
+            const c = rtmColorFormato(color), k = rtmColorClave(c);
+            if (!k || rtmColoresLista.some(x => rtmColorClave(x) === k)) return;
+            rtmColoresLista.push(c);
+            rtmColoresCacheGuardar();
+            rtmColoresRender();
+            rtmColoresGuardar().catch(() => {});
+        }
+        function rtmColoresGuardar() {
+            const turno = rtmColoresGuardando.then(() => rtmColoresGuardarAhora());
+            rtmColoresGuardando = turno.catch(() => {});
+            return turno;
+        }
+        async function rtmColoresGuardarAhora() {
+            if (!rtmColoresCargaOk) { console.warn('Colores de la retoma no leídos de Drive: no se guardan para no reemplazar la lista.'); return; }
+            try {
+                if (!rtmColoresFileId) rtmColoresFileId = await rtmColoresBuscarArchivo();   // otro celular pudo crearlo
+                const enDrive = rtmColoresFileId ? await rtmColoresLeerDrive(rtmColoresFileId) : null;   // si falla, no se escribe
+                const antes = [...rtmColoresLista];
+                const lista = enDrive ? rtmColoresUnir(enDrive, rtmColoresLista, rtmColoresBase) : [...rtmColoresLista];
+                const contenido = JSON.stringify({ colores: lista, ultima_actualizacion: fechaLocalISO() }, null, 2);
+                if (rtmColoresFileId) {
+                    const form = new FormData();
+                    form.append('metadata', new Blob([JSON.stringify({ name: RTM_COLORES_ARCHIVO })], { type: 'application/json' }));
+                    form.append('file', new Blob([contenido], { type: 'application/json' }));
+                    const resp = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${rtmColoresFileId}?uploadType=multipart`,
+                        { method: 'PATCH', headers: { 'Authorization': 'Bearer ' + accessToken }, body: form });
+                    if (!resp.ok) throw new Error(`PATCH falló: ${resp.status}`);
+                } else {
+                    const r = await subirArchivoDrive(contenido, RTM_COLORES_ARCHIVO, FOLDER_IDS.principal);
+                    rtmColoresFileId = r.id;
+                }
+                // Quedó escrita: la unida más lo que se haya agregado aquí mientras se escribía
+                rtmColoresLista = rtmColoresUnir(lista, rtmColoresLista, antes);
+                rtmColoresBase = [...lista];
+                rtmColoresCacheGuardar();
+                rtmColoresRender();
+            } catch (e) {
+                console.error('Error guardando los colores de la retoma:', e);
+            }
+        }
+        // Botones de color: los de la lista (rtmColoresLista) y "✏️ Otro color"; el elegido queda marcado.
+        function rtmColoresRender() {
+            const caja = document.getElementById('rtm-colores');
+            if (!caja) return;
+            const actual = document.getElementById('rtm-color').value;
+            const boton = (valor, texto) => `<button type="button" class="rtm-color-btn" role="radio" aria-checked="${valor === actual}"
+                onclick="rtmColorElegir(${jsArg(valor)})">${escHtml(texto)}</button>`;
+            caja.innerHTML = rtmColoresLista.map(c => boton(c, c)).join('') + boton(RTM_OTRO, '✏️ Otro color');
+        }
+        function rtmColorElegir(valor) {
+            document.getElementById('rtm-color').value = valor;
+            rtmColoresRender();
+            rtmColorCambio();
+            if (valor === RTM_OTRO) document.getElementById('rtm-color-otro').focus();
         }
         function rtmColorCambio() {
             const otro = document.getElementById('rtm-color').value === RTM_OTRO;
@@ -5932,13 +6090,14 @@
             } else if (modelo) {
                 r.modelo = modelo;
                 r.capacidad = v('rtm-capacidad');
-                r.color = v('rtm-color') === RTM_OTRO ? v('rtm-color-otro') : v('rtm-color');
+                r.color = v('rtm-color') === RTM_OTRO ? (v('rtm-color-otro') ? rtmColorDeTexto(v('rtm-color-otro')) : '') : v('rtm-color');
                 r.descripcion = `iPhone ${modelo} ${r.capacidad} ${r.color}`.replace(/\s+/g, ' ').trim();
             }
             if (!modelo) r.falta = ['rtm-modelo', '⚠️ Elija el modelo del equipo en retoma'];
             else if (modelo === RTM_OTRO && !r.descripcion) r.falta = ['retoma-descripcion', '⚠️ Escriba qué equipo es (marca, modelo, capacidad y color)'];
             else if (r.modelo && !r.capacidad) r.falta = ['rtm-capacidad', '⚠️ Elija la capacidad del equipo en retoma'];
-            else if (r.modelo && !r.color) r.falta = [v('rtm-color') === RTM_OTRO ? 'rtm-color-otro' : 'rtm-color', '⚠️ Elija el color del equipo en retoma'];
+            else if (r.modelo && !r.color) r.falta = v('rtm-color') === RTM_OTRO ? ['rtm-color-otro', '⚠️ Escriba el color del equipo en retoma']
+                : ['rtm-colores', '⚠️ Toque el color del equipo en retoma'];
             else if (!r.bateria) r.falta = ['rtm-bateria', pct ? '⚠️ El porcentaje de la batería va de 1 a 100'
                 : '⚠️ Escriba el porcentaje de la batería (o toque "No muestra el %")'];
             return r;
