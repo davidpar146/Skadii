@@ -74,7 +74,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Accesorios           | `acc…`           | Catálogo por código dentro de Remisiones, precio u obsequio, populares |
 | Recargos             | `rec…`           | Recargo por medio de pago (tarjeta, Gora, ADDI, crédito BdB, E-Credit); no afecta el cuadre |
 | Cuota inicial        | `cuo…`           | Cuota inicial de un crédito (hoy E-Credit) en efectivo, transferencia o retoma; luego el formulario vuelve al crédito por el saldo. Solo **antes** del crédito: con el crédito ya agregado no se ofrece (`cuoCreditoAgregado`) |
-| Retoma estandarizada | `rtm…`           | En la retoma, modelo (del iPhone 11 al 18 Pro Max, SE y "Otro equipo"), capacidad, color ("Otro color") y condición de la batería salen de listas; ver abajo |
+| Retoma estandarizada | `rtm…`           | En la retoma, modelo (del iPhone 11 al 18 Pro Max, SE y "Otro equipo"), capacidad y color ("Otro color") salen de listas; la batería se escribe con el teclado numérico; ver abajo |
 | Datos personales     | `tdp…`           | Antes de guardar la remisión, el cliente responde si autoriza el tratamiento de sus datos con fines contables (Sí / No); ver abajo |
 | Borrador             | `borrador…`      | Guarda la remisión en curso en el celular (IndexedDB) y ofrece recuperarla; tras subir el JSON pasa a ser la marca "ya guardada" (`borrador-guardada`) |
 | Pendientes de guardado | `rem…`, `success-pendientes` | Muestra, con su motivo, los pasos que fallaron tras guardar una remisión; "Intentar ahora" los fuerza |
@@ -125,9 +125,12 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   (`{ grupo, modelos: [{ modelo, capacidades, colores }] }`, grupos del 18 al 11 y SE; el `modelo` va sin "iPhone", como en
   📱 Equipos: `13 Pro`, `Air`, `SE 2022`) llena `rtm-modelo` (`rtmLlenarListas`, desde `negAplicar`); al elegirlo,
   `rtmModeloCambio` llena capacidad y color de ese modelo. "Otro color" pide `rtm-color-otro`; "Otro equipo" muestra el campo
-  de texto de siempre (`retoma-descripcion`, p. ej. otra marca) y oculta capacidad y color. Batería (`rtm-bateria`): de 100 %
-  a `retomaBateriaMinima` (70) uno por uno, "Menos de 70%" y "No muestra el porcentaje". Todo es obligatorio (`rtmLeer` dice
-  qué falta y lo marca); `rtm-vista` muestra cómo queda.
+  de texto de siempre (`retoma-descripcion`, p. ej. otra marca) y oculta capacidad y color. **Batería** (`rtm-bateria`,
+  "Capacidad máxima de la batería"; decisión del usuario, dic. 2026: **no** en lista): campo con teclado numérico
+  (`inputmode="numeric"`, 1 a 100, solo dígitos, `rtmBateriaInput`) o el botón "No muestra el %" (`rtm-bat-sin`,
+  `rtmBateriaSinPct`, bloquea el campo). Por debajo de `retomaBateriaMinima` (70) solo avisa (`rtm-bat-aviso`). Se guarda igual
+  que antes: `"87%"` o `"No muestra el porcentaje"`. Todo es obligatorio (`rtmLeer` dice qué falta y lo marca); `rtm-vista`
+  muestra cómo queda.
 - `retomaItem` guarda como siempre `descripcion` (= "iPhone 13 Pro 128 GB Azul sierra", o lo escrito en "Otro equipo"),
   `cantidad`, `valor`, `imei` y `estado`, más `bateria` y, si salió de la lista, `modelo`, `capacidad` y `color`. Las remisiones
   viejas solo tienen `descripcion`. Agregar un modelo = agregarlo a la lista; quitarlo no cambia lo guardado.
