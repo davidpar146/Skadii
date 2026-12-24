@@ -74,7 +74,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Accesorios           | `acc…`           | Catálogo por código dentro de Remisiones, precio u obsequio, populares |
 | Recargos             | `rec…`           | Recargo por medio de pago (tarjeta, Gora, ADDI, crédito BdB, E-Credit); no afecta el cuadre |
 | Cuota inicial        | `cuo…`           | Cuota inicial de un crédito (hoy E-Credit) en efectivo, transferencia o retoma; luego el formulario vuelve al crédito por el saldo. Solo **antes** del crédito: con el crédito ya agregado no se ofrece (`cuoCreditoAgregado`) |
-| Retoma estandarizada | `rtm…`           | En la retoma, modelo (del iPhone 11 al 18 Pro Max, SE y "Otro equipo"), capacidad y color ("Otro color") salen de listas; la batería se escribe con el teclado numérico; ver abajo |
+| Retoma estandarizada | `rtm…`           | En la retoma, modelo (del iPhone 11 al 18 Pro Max, SE y "Otro equipo") y capacidad salen de listas; el color, de botones con lista compartida en Drive ("Otro color" queda guardado); la batería se escribe con el teclado numérico; ver abajo |
 | Datos personales     | `tdp…`           | Antes de guardar la remisión, el cliente responde si autoriza el tratamiento de sus datos con fines contables (Sí / No); ver abajo |
 | Borrador             | `borrador…`      | Guarda la remisión en curso en el celular (IndexedDB) y ofrece recuperarla; tras subir el JSON pasa a ser la marca "ya guardada" (`borrador-guardada`) |
 | Pendientes de guardado | `rem…`, `success-pendientes` | Muestra, con su motivo, los pasos que fallaron tras guardar una remisión; "Intentar ahora" los fuerza |
@@ -122,16 +122,28 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 
 ### Retoma estandarizada (`rtm…`)
 - Decisión del usuario (dic. 2026): las retomas se eligen de listas, desde el iPhone 11. `CONFIG_NEGOCIO.retomaModelos`
-  (`{ grupo, modelos: [{ modelo, capacidades, colores }] }`, grupos del 18 al 11 y SE; el `modelo` va sin "iPhone", como en
+  (`{ grupo, modelos: [{ modelo, capacidades }] }`, grupos del 18 al 11 y SE; el `modelo` va sin "iPhone", como en
   📱 Equipos: `13 Pro`, `Air`, `SE 2022`) llena `rtm-modelo` (`rtmLlenarListas`, desde `negAplicar`); al elegirlo,
-  `rtmModeloCambio` llena capacidad y color de ese modelo. "Otro color" pide `rtm-color-otro`; "Otro equipo" muestra el campo
-  de texto de siempre (`retoma-descripcion`, p. ej. otra marca) y oculta capacidad y color. **Batería** (`rtm-bateria`,
+  `rtmModeloCambio` llena la capacidad de ese modelo. "Otro equipo" muestra el campo de texto de siempre
+  (`retoma-descripcion`, p. ej. otra marca) y oculta capacidad y color.
+- **Color con botones** (decisión del usuario, dic. 2026: no en lista; se empezó con Negro y Azul,
+  `CONFIG_NEGOCIO.retomaColores`), los mismos para todos los modelos: `rtm-colores` (`rtmColoresRender`, `rtmColorElegir`, el
+  elegido queda en el campo oculto `rtm-color`) y "✏️ Otro color", que pide `rtm-color-otro`. Lo escrito se guarda con la
+  primera letra en mayúscula y, si ya está en la lista (sin mirar mayúsculas ni tildes), como está allá (`rtmColorDeTexto`).
+  **Como los prestadores**: al agregar la retoma, un color nuevo entra a la lista (`rtmColorAgregar`) y sale como botón en
+  todos los celulares. La lista vive en **`RETOMA-COLORES.json`** (carpeta principal, `{ colores: [...] }`), se lee al entrar
+  (`rtmColoresCargar`, se lee aunque tenga comas de más o de menos) y se crea con el primer color nuevo. Antes de escribir se
+  relee y se une (`rtmColoresUnir`: se conserva lo que agregó otro celular y no se revive lo que se quitó a mano); si la
+  relectura falla no se escribe y el color va en la próxima. Una escritura a la vez (`rtmColoresGuardando`). Si al entrar no
+  se pudo leer, se usa la última del celular (`skadii-retoma-colores`) y no se escribe en Drive (`rtmColoresCargaOk`).
+  Quitar un color (p. ej. mal escrito) = editar el archivo en Drive; las remisiones guardadas no cambian.
+- **Batería** (`rtm-bateria`,
   "Capacidad máxima de la batería"; decisión del usuario, dic. 2026: **no** en lista): campo con teclado numérico
   (`inputmode="numeric"`, 1 a 100, solo dígitos, `rtmBateriaInput`) o el botón "No muestra el %" (`rtm-bat-sin`,
   `rtmBateriaSinPct`, bloquea el campo). Por debajo de `retomaBateriaMinima` (70) solo avisa (`rtm-bat-aviso`). Se guarda igual
   que antes: `"87%"` o `"No muestra el porcentaje"`. Todo es obligatorio (`rtmLeer` dice qué falta y lo marca); `rtm-vista`
   muestra cómo queda.
-- `retomaItem` guarda como siempre `descripcion` (= "iPhone 13 Pro 128 GB Azul sierra", o lo escrito en "Otro equipo"),
+- `retomaItem` guarda como siempre `descripcion` (= "iPhone 13 Pro 128 GB Azul", o lo escrito en "Otro equipo"),
   `cantidad`, `valor`, `imei` y `estado`, más `bateria` y, si salió de la lista, `modelo`, `capacidad` y `color`. Las remisiones
   viejas solo tienen `descripcion`. Agregar un modelo = agregarlo a la lista; quitarlo no cambia lo guardado.
 - A 📱 Equipos pasan modelo, capacidad, color y batería tal como se eligieron (`eqRegistrarDesdeRemision`); sin `modelo`
@@ -441,8 +453,8 @@ fresco y se verifica que sea del tipo y estado esperados (nunca reescribir con u
   `handleAuthClick` registra cuándo vence el permiso (`tokenVenceEn`).
   `api.js` se carga con `defer` (no frena el primer dibujo; corre después del script principal, que no usa `gapi` al
   cargar): en `load` se inicia de una vez si Google ya está y, si no, con el intervalo de 500 ms y 10 intentos de siempre.
-  `sesEntrar` hace las cinco cargas de la entrada a la vez (`Promise.allSettled`: consecutivo, hoja, asesores,
-  prestadores, popularidad; ninguna depende de otra) y después avisa "Conectado", sube la cola y revisa la franja.
+  `sesEntrar` hace las seis cargas de la entrada a la vez (`Promise.allSettled`: consecutivo, hoja, asesores,
+  prestadores, popularidad, colores de la retoma; ninguna depende de otra) y después avisa "Conectado", sube la cola y revisa la franja.
 - **Ingreso sin pedir la cuenta cada vez (`ses…`)**: nunca usar `prompt: 'consent'` (obligaba a elegir
   cuenta y aceptar permisos en cada ingreso). `sesOpcionesPermiso()` pide `prompt: ''` con
   `login_hint` = la cuenta recordada (`skadii-cuenta-google` en `localStorage`, se toma de
