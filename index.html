@@ -377,6 +377,19 @@
             background: white; color: var(--gray-700); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
         .rem-banco.on { background: var(--primary); border-color: var(--primary); color: white; }
         .rem-banco.on::before { content: '✓ '; }
+        /* Retoma estandarizada (rtm…): cómo queda el equipo con lo elegido */
+        .rtm-vista { font-size: 0.85rem; color: var(--gray-700); background: #fffbeb; border: 1px solid #fde68a;
+            border-radius: 8px; padding: 0.5rem 0.75rem; margin: -0.25rem 0 0.9rem; }
+        /* Autorización de tratamiento de datos personales (tdp…), antes de guardar la remisión */
+        .tdp-pregunta { font-weight: 600; color: var(--gray-800); margin-bottom: 0.5rem; }
+        .tdp-texto { font-size: 0.9rem; line-height: 1.5; color: var(--gray-700); background: var(--gray-50);
+            border: 1px solid var(--gray-200); border-radius: 8px; padding: 0.75rem; margin-bottom: 0.75rem; }
+        .tdp-opciones { display: flex; gap: 0.5rem; border-radius: 10px; }
+        .tdp-opcion { flex: 1; min-height: 48px; padding: 0.5rem; border-radius: 10px; border: 2px solid var(--gray-300);
+            background: white; color: var(--gray-700); font-weight: 700; cursor: pointer; }
+        .tdp-opcion.on.tdp-si { background: var(--success); border-color: var(--success); color: white; }
+        .tdp-opcion.on.tdp-no { background: #fef2f2; border-color: var(--danger); color: #991b1b; }
+        .tdp-nota { font-size: 0.85rem; color: var(--gray-600); margin-top: 0.5rem; }
         /* 🔒 Datos internos (costo, prestador, adicional): cerrados, el cliente suele ver la pantalla */
         .rem-interno { margin-top: 0.35rem; font-size: 0.85rem; color: var(--gray-700); }
         .rem-interno > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer;
@@ -1265,10 +1278,34 @@
                 <button class="btn btn-photo" id="btn-retomaCedulaFrontal" onclick="tomarFoto('retomaCedulaFrontal')" style="margin-bottom: 0.5rem;">📸 Cédula Frontal</button>
                 <button class="btn btn-photo" id="btn-retomaCedulaPosterior" onclick="tomarFoto('retomaCedulaPosterior')" style="margin-bottom: 0.5rem;">📸 Cédula Posterior</button>
                 <button class="btn btn-photo" id="btn-retomaContrato" onclick="tomarFoto('retomaContrato')" style="margin-bottom: 1rem;">📸 Contrato Firmado</button>
+                <!-- Retoma estandarizada (rtm…): modelo, capacidad, color y batería de listas (CONFIG_NEGOCIO.retomaModelos) -->
                 <div class="form-group">
-                    <label>Descripción del Equipo *</label>
-                    <input type="text" id="retoma-descripcion" placeholder="iPhone 12 Pro">
+                    <label for="rtm-modelo">Modelo *</label>
+                    <select id="rtm-modelo" onchange="rtmModeloCambio()"></select>
                 </div>
+                <div class="form-group" id="rtm-otro-group" style="display: none;">
+                    <label for="retoma-descripcion">¿Qué equipo es? *</label>
+                    <input type="text" id="retoma-descripcion" placeholder="Marca, modelo, capacidad y color" oninput="rtmVista()">
+                </div>
+                <div class="form-row" id="rtm-detalle" style="display: none;">
+                    <div class="form-group">
+                        <label for="rtm-capacidad">Capacidad *</label>
+                        <select id="rtm-capacidad" onchange="rtmVista()"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="rtm-color">Color *</label>
+                        <select id="rtm-color" onchange="rtmColorCambio()"></select>
+                    </div>
+                </div>
+                <div class="form-group" id="rtm-color-otro-group" style="display: none;">
+                    <label for="rtm-color-otro">Otro color *</label>
+                    <input type="text" id="rtm-color-otro" placeholder="Escriba el color" oninput="rtmVista()">
+                </div>
+                <div class="form-group">
+                    <label for="rtm-bateria">Condición de la batería * <span style="font-weight: 400; color: var(--gray-500);">(Ajustes › Batería)</span></label>
+                    <select id="rtm-bateria" onchange="rtmVista()"></select>
+                </div>
+                <div id="rtm-vista" class="rtm-vista" style="display: none;"></div>
                 <div class="form-row">
                     <div class="form-group">
                         <label>Cantidad</label>
@@ -1324,6 +1361,18 @@
             <div class="form-group">
                 <textarea id="observaciones" placeholder="Notas adicionales..."></textarea>
             </div>
+        </div>
+
+        <!-- Autorización de tratamiento de datos personales (tdp…): el cliente responde antes de guardar -->
+        <div class="card" id="tdp-card">
+            <div class="card-title">🔐 Tratamiento de datos personales *</div>
+            <div class="tdp-pregunta">Pregúntele al cliente: ¿autoriza el tratamiento de sus datos personales con fines contables?</div>
+            <div class="tdp-texto" id="tdp-texto"></div>
+            <div class="tdp-opciones" id="tdp-opciones" role="radiogroup" aria-label="¿El cliente autoriza el tratamiento de sus datos personales?">
+                <button type="button" class="tdp-opcion tdp-si" id="tdp-si" role="radio" aria-checked="false" onclick="tdpElegir(true)">✅ Sí autoriza</button>
+                <button type="button" class="tdp-opcion tdp-no" id="tdp-no" role="radio" aria-checked="false" onclick="tdpElegir(false)">✋ No autoriza</button>
+            </div>
+            <div class="tdp-nota" id="tdp-nota" style="display: none;">La remisión se guarda igual y queda registrado que el cliente <strong>no autorizó</strong>.</div>
         </div>
 
         <button class="btn btn-success" id="rem-btn-guardar" onclick="sinDobleToque(this, 'remision', guardarDocumento)">
@@ -2716,7 +2765,7 @@
                     <label>Capacidad *</label>
                     <select id="eq-f-capacidad">
                         <option value="">Seleccione...</option>
-                        <option>64 GB</option><option>128 GB</option><option>256 GB</option><option>512 GB</option><option>1 TB</option>
+                        <option>64 GB</option><option>128 GB</option><option>256 GB</option><option>512 GB</option><option>1 TB</option><option>2 TB</option>
                     </select>
                 </div>
             </div>
@@ -3023,6 +3072,70 @@
             // este mismo texto. Ingresos: la lista "Cuenta receptora" (más "Otro"). Lo guardado sigue siendo el nombre.
             bancos: ['Banco de Bogotá', 'Bancolombia'],
 
+            // Retomas (decisión del usuario, dic. 2026: desde el iPhone 11): el asesor elige modelo, capacidad, color y
+            // batería de estas listas, y la descripción queda "iPhone 13 Pro 128 GB Azul sierra" (como en 📱 Equipos).
+            // "Otro equipo" y "Otro color" dejan escribir lo que no esté. Agregar un modelo = agregarlo aquí; quitarlo no
+            // cambia las remisiones viejas. modelo se guarda tal cual en la remisión y en Equipos (sin "iPhone").
+            retomaModelos: [
+                { grupo: 'iPhone 18', modelos: [
+                    { modelo: '18 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB', '2 TB'], colores: ['Negro', 'Plata', 'Glaciar', 'Borgoña'] },
+                    { modelo: '18 Pro',     capacidades: ['256 GB', '512 GB', '1 TB', '2 TB'], colores: ['Negro', 'Plata', 'Glaciar', 'Borgoña'] }] },
+                { grupo: 'iPhone 17', modelos: [
+                    { modelo: '17 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB', '2 TB'], colores: ['Plata', 'Naranja cósmico', 'Azul profundo'] },
+                    { modelo: '17 Pro',     capacidades: ['256 GB', '512 GB', '1 TB'], colores: ['Plata', 'Naranja cósmico', 'Azul profundo'] },
+                    { modelo: 'Air',        capacidades: ['256 GB', '512 GB', '1 TB'], colores: ['Negro espacial', 'Blanco nube', 'Oro claro', 'Azul cielo'] },
+                    { modelo: '17',         capacidades: ['256 GB', '512 GB'], colores: ['Negro', 'Blanco', 'Azul neblina', 'Salvia', 'Lavanda'] },
+                    { modelo: '17e',        capacidades: ['256 GB', '512 GB'], colores: ['Negro', 'Blanco', 'Rosa suave'] }] },
+                { grupo: 'iPhone 16', modelos: [
+                    { modelo: '16 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB'], colores: ['Titanio negro', 'Titanio blanco', 'Titanio natural', 'Titanio desierto'] },
+                    { modelo: '16 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Titanio negro', 'Titanio blanco', 'Titanio natural', 'Titanio desierto'] },
+                    { modelo: '16 Plus',    capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Negro', 'Blanco', 'Rosado', 'Verde azulado', 'Ultramar'] },
+                    { modelo: '16',         capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Negro', 'Blanco', 'Rosado', 'Verde azulado', 'Ultramar'] },
+                    { modelo: '16e',        capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Negro', 'Blanco'] }] },
+                { grupo: 'iPhone 15', modelos: [
+                    { modelo: '15 Pro Max', capacidades: ['256 GB', '512 GB', '1 TB'], colores: ['Titanio natural', 'Titanio azul', 'Titanio blanco', 'Titanio negro'] },
+                    { modelo: '15 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Titanio natural', 'Titanio azul', 'Titanio blanco', 'Titanio negro'] },
+                    { modelo: '15 Plus',    capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Negro', 'Azul', 'Verde', 'Amarillo', 'Rosado'] },
+                    { modelo: '15',         capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Negro', 'Azul', 'Verde', 'Amarillo', 'Rosado'] }] },
+                { grupo: 'iPhone 14', modelos: [
+                    { modelo: '14 Pro Max', capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Negro espacial', 'Plata', 'Oro', 'Morado oscuro'] },
+                    { modelo: '14 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Negro espacial', 'Plata', 'Oro', 'Morado oscuro'] },
+                    { modelo: '14 Plus',    capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Medianoche', 'Blanco estelar', 'Azul', 'Morado', 'Rojo', 'Amarillo'] },
+                    { modelo: '14',         capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Medianoche', 'Blanco estelar', 'Azul', 'Morado', 'Rojo', 'Amarillo'] }] },
+                { grupo: 'iPhone 13', modelos: [
+                    { modelo: '13 Pro Max', capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Grafito', 'Oro', 'Plata', 'Azul sierra', 'Verde alpino'] },
+                    { modelo: '13 Pro',     capacidades: ['128 GB', '256 GB', '512 GB', '1 TB'], colores: ['Grafito', 'Oro', 'Plata', 'Azul sierra', 'Verde alpino'] },
+                    { modelo: '13',         capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Medianoche', 'Blanco estelar', 'Azul', 'Rosado', 'Rojo', 'Verde'] },
+                    { modelo: '13 mini',    capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Medianoche', 'Blanco estelar', 'Azul', 'Rosado', 'Rojo', 'Verde'] }] },
+                { grupo: 'iPhone 12', modelos: [
+                    { modelo: '12 Pro Max', capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Grafito', 'Plata', 'Oro', 'Azul pacífico'] },
+                    { modelo: '12 Pro',     capacidades: ['128 GB', '256 GB', '512 GB'], colores: ['Grafito', 'Plata', 'Oro', 'Azul pacífico'] },
+                    { modelo: '12',         capacidades: ['64 GB', '128 GB', '256 GB'], colores: ['Negro', 'Blanco', 'Rojo', 'Verde', 'Azul', 'Morado'] },
+                    { modelo: '12 mini',    capacidades: ['64 GB', '128 GB', '256 GB'], colores: ['Negro', 'Blanco', 'Rojo', 'Verde', 'Azul', 'Morado'] }] },
+                { grupo: 'iPhone 11', modelos: [
+                    { modelo: '11 Pro Max', capacidades: ['64 GB', '256 GB', '512 GB'], colores: ['Gris espacial', 'Plata', 'Oro', 'Verde noche'] },
+                    { modelo: '11 Pro',     capacidades: ['64 GB', '256 GB', '512 GB'], colores: ['Gris espacial', 'Plata', 'Oro', 'Verde noche'] },
+                    { modelo: '11',         capacidades: ['64 GB', '128 GB', '256 GB'], colores: ['Negro', 'Blanco', 'Rojo', 'Amarillo', 'Verde', 'Morado'] }] },
+                { grupo: 'iPhone SE', modelos: [
+                    { modelo: 'SE 2022',    capacidades: ['64 GB', '128 GB', '256 GB'], colores: ['Medianoche', 'Blanco estelar', 'Rojo'] },
+                    { modelo: 'SE 2020',    capacidades: ['64 GB', '128 GB', '256 GB'], colores: ['Negro', 'Blanco', 'Rojo'] }] }
+            ],
+            // Condición de la batería que se puede elegir en una retoma: de 100 % a este mínimo, uno por uno; luego
+            // "Menos de N%" y "No muestra el porcentaje" (batería cambiada o con aviso de pieza desconocida).
+            retomaBateriaMinima: 70,
+
+            // Autorización de tratamiento de datos personales (Ley 1581 de 2012), antes de guardar cada remisión.
+            // La respuesta (Sí / No) y el texto que se leyó quedan en el JSON de la remisión (autorizacionDatos).
+            // contacto: correo o dirección del responsable; vacío = solo el teléfono (decisión del usuario, dic. 2026).
+            // Si se cambia el texto, las remisiones viejas conservan el que se les leyó.
+            tratamientoDatos: {
+                responsable: 'SKADIICELL S.A.S.',
+                contacto: '',
+                texto: 'Autorizo a {responsable} a tratar mis datos personales (nombre, cédula o NIT, teléfono, dirección y ' +
+                    'correo) con fines contables y de facturación, conforme a la Ley 1581 de 2012. Puedo conocer, actualizar y ' +
+                    'rectificar mis datos, pedir que se supriman o revocar esta autorización comunicándome al {contacto}.'
+            },
+
             // Solo para crear PRESTADORES-LISTA.json la primera vez; después la lista sale de Drive.
             prestadoresIniciales: [
                 'ALAN', 'ITAC LOCAL', 'JHONATAN', 'FELIPE P10A', 'IMOD',
@@ -3093,6 +3206,9 @@
                 sel.innerHTML = '<option value="">Seleccione...</option>' + CONFIG_NEGOCIO.mediosPago
                     .map(m => `<option value="${escHtml(m.codigo)}">${escHtml(m.etiqueta || m.nombre)}</option>`).join('');
             }
+            rtmLlenarListas();   // Remisiones: modelos y batería de la retoma
+            const tdpTxt = document.getElementById('tdp-texto');   // Remisiones: autorización de datos personales
+            if (tdpTxt) tdpTxt.textContent = tdpTexto();
             const cuenta = document.getElementById('ing-pago-cuenta');   // Ingresos: cuenta receptora del abono
             if (cuenta && (CONFIG_NEGOCIO.bancos || []).length) {
                 cuenta.innerHTML = [...CONFIG_NEGOCIO.bancos, 'Otro']
@@ -5547,18 +5663,21 @@
             REM_FOTOS.forEach(t => { if (capturedPhotos[t]) fotosPago[t] = capturedPhotos[t]; });
             const payment = { id: Date.now(), method, amount, reference, photos: fotosPago };
             if (method === 'retoma') {
-                const retomaDesc = document.getElementById('retoma-descripcion').value.trim();
+                const rtm = rtmLeer();
                 const retomaImei = document.getElementById('retoma-imei').value.trim();
-                if (!retomaDesc) { marcarCampoFaltante('retoma-descripcion', '⚠️ Ingrese descripción del equipo en retoma'); return; }
+                if (rtm.falta) { marcarCampoFaltante(rtm.falta[0], rtm.falta[1]); return; }
                 if (!retomaImei) { marcarCampoFaltante('retoma-imei', '⚠️ Ingrese IMEI del equipo en retoma'); return; }
                 if (parsearValor(document.getElementById('retoma-valor').value) <= 0) { marcarCampoFaltante('retoma-valor', '⚠️ Ingrese el valor del equipo en retoma'); return; }
                 if (!confirmarImeiDudoso(retomaImei, 'retoma-imei')) return;
                 payment.retomaItem = {
-                    descripcion: retomaDesc,
+                    descripcion: rtm.descripcion,
                     cantidad: Math.max(1, parseInt(document.getElementById('retoma-cantidad').value) || 1),
                     valor: parsearValor(document.getElementById('retoma-valor').value),
                     imei: retomaImei,
-                    estado: document.getElementById('retoma-estado').value
+                    estado: document.getElementById('retoma-estado').value,
+                    // Retoma estandarizada: modelo / capacidad / color solo si salió de la lista; batería siempre
+                    ...(rtm.modelo ? { modelo: rtm.modelo, capacidad: rtm.capacidad, color: rtm.color } : {}),
+                    bateria: rtm.bateria
                 };
                 payment.amount = payment.retomaItem.cantidad * payment.retomaItem.valor;
             }
@@ -5614,6 +5733,7 @@
                                 <div style="margin-top: 0.5rem; padding: 0.5rem; background: #fef3c7; border-radius: 6px;">
                                     <strong>📱 ${escHtml(pay.retomaItem.descripcion)}</strong>
                                     <div class="item-detail">IMEI: ${escHtml(pay.retomaItem.imei)}</div>
+                                    ${pay.retomaItem.bateria ? `<div class="item-detail">🔋 Batería: ${escHtml(pay.retomaItem.bateria)}</div>` : ''}
                                     <div class="item-detail">Estado: ${escHtml(pay.retomaItem.estado)}</div>
                                 </div>` : ''}
                             <div style="font-size: 1.125rem; font-weight: 700; color: var(--success); margin-top: 0.5rem;">
@@ -5681,6 +5801,110 @@
             ref.dispatchEvent(new Event('input'));   // quita la marca de campo faltante y repinta los botones
         }
 
+        // ===== Retoma estandarizada (rtm…) =====
+        // Modelo, capacidad, color y batería salen de listas (CONFIG_NEGOCIO.retomaModelos / retomaBateriaMinima).
+        // "Otro equipo" usa el campo de texto de siempre (retoma-descripcion) y "Otro color" uno propio.
+        const RTM_OTRO = '__otro__';
+        function rtmModelo(modelo) {
+            for (const g of CONFIG_NEGOCIO.retomaModelos || []) {
+                const m = (g.modelos || []).find(x => x.modelo === modelo);
+                if (m) return m;
+            }
+            return null;
+        }
+        function rtmOpciones(lista, conOtro) {
+            return '<option value="">Seleccione...</option>' +
+                lista.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('') +
+                (conOtro ? `<option value="${RTM_OTRO}">${escHtml(conOtro)}</option>` : '');
+        }
+        function rtmLlenarListas() {
+            const sel = document.getElementById('rtm-modelo');
+            if (sel) {
+                sel.innerHTML = '<option value="">Seleccione...</option>' + (CONFIG_NEGOCIO.retomaModelos || []).map(g =>
+                    `<optgroup label="${escHtml(g.grupo)}">` + (g.modelos || []).map(m =>
+                        `<option value="${escHtml(m.modelo)}">iPhone ${escHtml(m.modelo)}</option>`).join('') + '</optgroup>').join('') +
+                    `<optgroup label="Otro"><option value="${RTM_OTRO}">Otro equipo (escribir)</option></optgroup>`;
+            }
+            const bat = document.getElementById('rtm-bateria');
+            if (bat) {
+                const min = CONFIG_NEGOCIO.retomaBateriaMinima || 70;
+                const pcts = [];
+                for (let v = 100; v >= min; v--) pcts.push(`${v}%`);
+                bat.innerHTML = rtmOpciones([...pcts, `Menos de ${min}%`, 'No muestra el porcentaje']);
+            }
+        }
+        function rtmModeloCambio() {
+            const modelo = document.getElementById('rtm-modelo').value;
+            const m = rtmModelo(modelo);
+            document.getElementById('rtm-otro-group').style.display = modelo === RTM_OTRO ? '' : 'none';
+            document.getElementById('rtm-detalle').style.display = m ? '' : 'none';
+            document.getElementById('rtm-capacidad').innerHTML = rtmOpciones(m ? m.capacidades : []);
+            document.getElementById('rtm-color').innerHTML = rtmOpciones(m ? m.colores : [], 'Otro color');
+            document.getElementById('rtm-color-otro').value = '';
+            document.getElementById('rtm-color-otro-group').style.display = 'none';
+            if (modelo !== RTM_OTRO) document.getElementById('retoma-descripcion').value = '';
+            rtmVista();
+        }
+        function rtmColorCambio() {
+            const otro = document.getElementById('rtm-color').value === RTM_OTRO;
+            document.getElementById('rtm-color-otro-group').style.display = otro ? '' : 'none';
+            if (!otro) document.getElementById('rtm-color-otro').value = '';
+            rtmVista();
+        }
+        // Lo elegido. falta: [id, aviso] del primer dato que falta (null si está completo).
+        function rtmLeer() {
+            const v = id => document.getElementById(id).value.trim();
+            const modelo = v('rtm-modelo');
+            const r = { modelo: '', capacidad: '', color: '', bateria: v('rtm-bateria'), descripcion: '', falta: null };
+            if (modelo === RTM_OTRO) {
+                r.descripcion = v('retoma-descripcion');
+            } else if (modelo) {
+                r.modelo = modelo;
+                r.capacidad = v('rtm-capacidad');
+                r.color = v('rtm-color') === RTM_OTRO ? v('rtm-color-otro') : v('rtm-color');
+                r.descripcion = `iPhone ${modelo} ${r.capacidad} ${r.color}`.replace(/\s+/g, ' ').trim();
+            }
+            if (!modelo) r.falta = ['rtm-modelo', '⚠️ Elija el modelo del equipo en retoma'];
+            else if (modelo === RTM_OTRO && !r.descripcion) r.falta = ['retoma-descripcion', '⚠️ Escriba qué equipo es (marca, modelo, capacidad y color)'];
+            else if (r.modelo && !r.capacidad) r.falta = ['rtm-capacidad', '⚠️ Elija la capacidad del equipo en retoma'];
+            else if (r.modelo && !r.color) r.falta = [v('rtm-color') === RTM_OTRO ? 'rtm-color-otro' : 'rtm-color', '⚠️ Elija el color del equipo en retoma'];
+            else if (!r.bateria) r.falta = ['rtm-bateria', '⚠️ Elija la condición de la batería del equipo en retoma'];
+            return r;
+        }
+        function rtmVista() {
+            const caja = document.getElementById('rtm-vista');
+            if (!caja) return;
+            const r = rtmLeer();
+            caja.textContent = r.descripcion ? `📱 Quedará: ${r.descripcion}${r.bateria ? ' · 🔋 ' + r.bateria : ''}` : '';
+            caja.style.display = r.descripcion ? '' : 'none';
+        }
+        function rtmReset() {
+            document.getElementById('rtm-modelo').value = '';
+            document.getElementById('rtm-bateria').value = '';
+            rtmModeloCambio();   // oculta capacidad, color y "otro", y vacía la vista
+        }
+
+        // ===== Autorización de tratamiento de datos personales (tdp…) =====
+        // El cliente responde Sí o No antes de guardar (Ley 1581 de 2012). Con No la remisión se guarda igual
+        // (decisión del usuario, dic. 2026); lo obligatorio es responder. Va en el JSON como autorizacionDatos.
+        let tdpRespuesta = null;   // true / false / null (sin responder)
+        function tdpTexto() {
+            const t = CONFIG_NEGOCIO.tratamientoDatos || {};
+            const contacto = `teléfono ${CONFIG_NEGOCIO.telefono}${t.contacto ? ' o ' + t.contacto : ''}`;
+            return String(t.texto || '').replace(/\{responsable\}/g, t.responsable || CONFIG_NEGOCIO.nombre)
+                .replace(/\{contacto\}/g, contacto);
+        }
+        function tdpElegir(valor) {
+            tdpRespuesta = valor === true ? true : valor === false ? false : null;
+            [['tdp-si', true], ['tdp-no', false]].forEach(([id, v]) => {
+                const b = document.getElementById(id);
+                b.classList.toggle('on', tdpRespuesta === v);
+                b.setAttribute('aria-checked', tdpRespuesta === v ? 'true' : 'false');
+            });
+            document.getElementById('tdp-nota').style.display = tdpRespuesta === false ? '' : 'none';
+        }
+        function tdpReset() { tdpElegir(null); }
+
         function actualizarResumenPagos() {
             remActualizarFalta();
             const totalItems = currentItems.reduce((sum, item) => sum + item.total, 0);
@@ -5735,6 +5959,7 @@
             document.getElementById('retoma-valor').value = '';
             document.getElementById('retoma-imei').value = '';
             document.getElementById('retoma-estado').value = 'excelente';
+            rtmReset();
             remLimpiarFotos();
             resetPhotoButtons();
             remActualizarFalta();
@@ -5958,6 +6183,11 @@
                 [nit, 'nit', 'NIT/CC'],
                 [telefono, 'telefono', 'Teléfono']
             ])) return;
+            // El cliente debe responder si autoriza el tratamiento de sus datos (Sí o No; con No se guarda igual).
+            if (tdpRespuesta === null) {
+                marcarCampoFaltante('tdp-opciones', '⚠️ Pregúntele al cliente si autoriza el tratamiento de sus datos y toque Sí o No');
+                return;
+            }
             // Lo escrito sin tocar "Agregar" no entra a la remisión: preguntar antes (no bloquea).
             const sinAgregar = remPendienteSinAgregar();
             if (sinAgregar.length && !confirm('⚠️ Hay datos escritos que NO se agregaron a la remisión:\n' +
@@ -6077,7 +6307,9 @@
                     totalItems: currentItems.reduce((s, i) => s + i.total, 0),
                     totalPaid: currentPayments.reduce((s, p) => s + p.amount, 0),
                     totalRecargos: currentPayments.reduce((s, p) => s + (p.recargoMonto || 0), 0),
-                    observaciones: document.getElementById('observaciones').value.trim()
+                    observaciones: document.getElementById('observaciones').value.trim(),
+                    // Respuesta del cliente y el texto que se le leyó (prueba de la autorización, Ley 1581)
+                    autorizacionDatos: { autoriza: tdpRespuesta, texto: tdpTexto(), fecha: fechaISO }
                 };
 
                 const jsonResult = await subirArchivoDrive(
@@ -6240,8 +6472,8 @@
                 lista.push({ id: 'payment-amount', texto: `Una cuota inicial de ${negNombreMedio(cuoEnCurso.credito)} sin agregar`,
                     aviso: '⚠️ Toque "➕ Agregar Pago" para incluir la cuota inicial' });
             } else if (medio === 'retoma') {
-                const campo = ['retoma-descripcion', 'retoma-imei', 'retoma-valor'].find(id => v(id));
-                if (campo || fotosPago) lista.push({ id: campo || 'retoma-descripcion', texto: 'Una retoma escrita sin agregar',
+                const campo = ['rtm-modelo', 'retoma-imei', 'retoma-valor'].find(id => v(id));
+                if (campo || fotosPago) lista.push({ id: campo || 'rtm-modelo', texto: 'Una retoma escrita sin agregar',
                     aviso: '⚠️ Toque "➕ Agregar Pago" para incluir la retoma' });
             } else if (medio && (parsearValor(v('payment-amount')) > 0 || fotosPago)) {
                 const monto = parsearValor(v('payment-amount'));
@@ -6590,6 +6822,7 @@
                         ${i.estado === 'prestado' ? `<br><small>🤝 Prestado por: ${escHtml(i.prestadoPor || '-')}</small>` : ''}</li>`).join('');
                 const pagos = (doc.payments || []).map(p => `
                     <li>${escHtml(REM_NOMBRES_MEDIOS[p.method] || p.method)}${p.cuotaInicial ? ` (cuota inicial ${escHtml(REM_NOMBRES_MEDIOS[p.cuotaInicial] || p.cuotaInicial)})` : ''}: ${formatMoney(p.amount || 0)}
+                        ${p.retomaItem ? `<br><small>📱 ${escHtml(p.retomaItem.descripcion || '-')}${p.retomaItem.imei ? ' · IMEI ' + escHtml(p.retomaItem.imei) : ''}${p.retomaItem.bateria ? ' · 🔋 ' + escHtml(p.retomaItem.bateria) : ''}</small>` : ''}
                         ${p.reference ? ` · Ref: ${escHtml(p.reference)}` : ''}${p.recargoMonto > 0 ? (p.recargoInterno || recInterno(p.method)
                             ? ` · 🔒 adicional interno ${formatMoney(p.recargoMonto)}${p.creditoSolicitado ? ` (crédito solicitado ${formatMoney(p.creditoSolicitado)})` : ''}`
                             : ` · recargo ${formatMoney(p.recargoMonto)}`) : ''}</li>`).join('');
@@ -6600,6 +6833,7 @@
                         <div><strong>Fecha:</strong> ${doc.fecha ? formatearFechaCorta(doc.fecha) : '-'}</div>
                         <div><strong>Cliente:</strong> ${escHtml(doc.cliente || '-')} · <strong>NIT/CC:</strong> ${escHtml(doc.nit || '-')}</div>
                         <div><strong>Teléfono:</strong> ${escHtml(doc.telefono || '-')}</div>
+                        ${doc.autorizacionDatos ? `<div><strong>🔐 Datos personales:</strong> ${doc.autorizacionDatos.autoriza === true ? '✅ autorizó el tratamiento' : '✋ no autorizó el tratamiento'}</div>` : ''}
                         <div><strong>Asesor(es):</strong> ${escHtml(asesores || '-')}</div>
                         <div style="margin-top:0.5rem;"><strong>Ítems:</strong><ul style="margin:0.25rem 0 0 1.25rem;">${items}</ul></div>
                         <div style="margin-top:0.5rem;"><strong>Pagos:</strong><ul style="margin:0.25rem 0 0 1.25rem;">${pagos}</ul></div>
@@ -7047,6 +7281,7 @@
             accResetSelector();
             accActualizarLista();
             recReset();
+            tdpReset();                      // la autorización de datos es de cada venta
             actualizarListaPagos();
             actualizarListaColaboradores();
             actualizarSelectColaboradores();
@@ -7144,7 +7379,8 @@
                 isColaborativa,
                 colaboradores: currentColaboradores,
                 items: currentItems,
-                payments: currentPayments
+                payments: currentPayments,
+                tdp: tdpRespuesta            // autorización de datos (no cuenta como "hay datos")
             };
         }
         function borradorHayDatos(e) {
@@ -7232,6 +7468,7 @@
             currentPayments = b.payments || [];
             currentColaboradores = b.colaboradores || [];
             setColaborativa(!!b.isColaborativa);
+            tdpElegir(b.tdp);
             actualizarListaItems();
             accActualizarLista();
             actualizarListaPagos();
@@ -11271,7 +11508,7 @@
         // Lista de precios inicial: solo siembra la pestaña Precios al crear la hoja (CONFIG_NEGOCIO).
         const EQ_PRECIOS_INICIALES = CONFIG_NEGOCIO.preciosEquiposIniciales || [];
         const EQ_DIAS_VERDE = 15, EQ_DIAS_AMARILLO = 30;   // semáforo de rotación: 🟢 ≤15 · 🟡 16–30 · 🔴 >30
-        const EQ_CAPACIDADES = ['64 GB', '128 GB', '256 GB', '512 GB', '1 TB'];
+        const EQ_CAPACIDADES = ['64 GB', '128 GB', '256 GB', '512 GB', '1 TB', '2 TB'];
         const EQ_COLORES = { GOLD: 'Dorado', DORADO: 'Dorado', SILVER: 'Plateado', PLATEADO: 'Plateado', PLATA: 'Plateado',
             BLACK: 'Negro', NEGRO: 'Negro', WHITE: 'Blanco', BLANCO: 'Blanco', BLUE: 'Azul', AZUL: 'Azul', ROSADO: 'Rosado',
             ROSA: 'Rosado', PINK: 'Rosado', VERDE: 'Verde', GREEN: 'Verde', MORADO: 'Morado', PURPLE: 'Morado', LILA: 'Lila',
@@ -12763,7 +13000,8 @@
             return ya;
         }
 
-        // Remisión. dato: { docName, usuario, ventas: [{imei, descripcion, valor}], retomas: [{imei, descripcion, valor, estado}] }
+        // Remisión. dato: { docName, usuario, ventas: [{imei, descripcion, valor}],
+        //   retomas: [{imei, descripcion, valor, estado, modelo?, capacidad?, color?, bateria?}] } (los de la cola vieja no traen modelo)
         function eqProcesarRemision(dato, porImei, hoy, lote) {
             const docName = dato.docName;
             for (const it of dato.ventas || []) {
@@ -12791,13 +13029,15 @@
                     // Ya estuvo en el inventario (p. ej. se vendió antes): empieza un ciclo nuevo
                     const antes = e.estado;
                     Object.assign(e, { estado: 'Por revisar', fechaIngreso: hoy, fechaMov: hoy, ultimoMov: `Retoma recibida en ${docName}`,
-                        costo: rt.valor, costoMant: 0, precioVenta: 0, remision: '', notas: eqAgregarNota(e, nota) });
+                        costo: rt.valor, costoMant: 0, precioVenta: 0, remision: '', notas: eqAgregarNota(e, nota),
+                        ...(rt.bateria ? { bateria: rt.bateria } : {}) });
                     if (e.fila && !lote.cambios.includes(e)) lote.cambios.push(e);
                     lote.movs.push([rt.imei, eqNombre(e), 'Retoma recibida', `${detalle} · estaba ${antes}`]);
                 } else {
-                    const p = eqParsearEquipo(rt.descripcion);
+                    const p = rt.modelo ? { modelo: rt.modelo, capacidad: rt.capacidad, color: rt.color, ok: !!rt.capacidad }
+                        : eqParsearEquipo(rt.descripcion);
                     const nuevo = { imei: rt.imei, modelo: p.modelo || '', capacidad: p.capacidad || '', color: p.color || '', condicion: 'Usado',
-                        bateria: '', estado: 'Por revisar', fechaIngreso: hoy, fechaMov: hoy, ultimoMov: `Retoma recibida en ${docName}`,
+                        bateria: rt.bateria || '', estado: 'Por revisar', fechaIngreso: hoy, fechaMov: hoy, ultimoMov: `Retoma recibida en ${docName}`,
                         costo: rt.valor, costoMant: 0, precioVenta: 0, remision: '', original: rt.descripcion,
                         notas: [nota, p.ok && p.modelo ? '' : '⚠️ Revisar modelo / capacidad'].filter(Boolean).join(' · ') };
                     porImei.set(rt.imei, nuevo);
@@ -13005,9 +13245,11 @@
             (documento.payments || []).forEach(p => {
                 const rt = p.retomaItem;
                 const imei = eqLimpiarImei(rt && rt.imei);
-                if (!imei || vistos.has(imei) || !eqParsearEquipo(rt.descripcion).esIphone) return;   // solo iPhone
+                if (!imei || vistos.has(imei) || !(rt.modelo || eqParsearEquipo(rt.descripcion).esIphone)) return;   // solo iPhone
                 vistos.add(imei);
-                retomas.push({ imei, descripcion: rt.descripcion || '', valor: rt.valor || 0, estado: rt.estado || '' });
+                // Retoma estandarizada: modelo, capacidad, color y batería tal como se eligieron (sin adivinar del texto)
+                retomas.push({ imei, descripcion: rt.descripcion || '', valor: rt.valor || 0, estado: rt.estado || '',
+                    modelo: rt.modelo || '', capacidad: rt.capacidad || '', color: rt.color || '', bateria: rt.bateria || '' });
             });
             if (!ventas.length && !retomas.length) return;
             const dato = { tipo: 'inventario', accion: 'remision', docName, usuario: documento.asesor || '', ventas, retomas };

@@ -9,7 +9,7 @@
 
 PWA (Progressive Web App) de un solo archivo para la operación de **SKADIICELL S.A.S.**
 (venta y servicio de equipos iPhone). Toda la aplicación vive en **`index.html`**
-(~13.600 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
+(~13.900 líneas): HTML + CSS + JavaScript puro, sin framework ni build step.
 
 - **Sin frameworks**: JavaScript vanilla. No hay React, Vue, ni bundlers.
 - **Sin compilación**: el archivo se sirve tal cual. No hay `npm build`, no hay `dist/`.
@@ -74,6 +74,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Accesorios           | `acc…`           | Catálogo por código dentro de Remisiones, precio u obsequio, populares |
 | Recargos             | `rec…`           | Recargo por medio de pago (tarjeta, Gora, ADDI, crédito BdB, E-Credit); no afecta el cuadre |
 | Cuota inicial        | `cuo…`           | Cuota inicial de un crédito (hoy E-Credit) en efectivo, transferencia o retoma; luego el formulario vuelve al crédito por el saldo. Solo **antes** del crédito: con el crédito ya agregado no se ofrece (`cuoCreditoAgregado`) |
+| Retoma estandarizada | `rtm…`           | En la retoma, modelo (del iPhone 11 al 18 Pro Max, SE y "Otro equipo"), capacidad, color ("Otro color") y condición de la batería salen de listas; ver abajo |
+| Datos personales     | `tdp…`           | Antes de guardar la remisión, el cliente responde si autoriza el tratamiento de sus datos con fines contables (Sí / No); ver abajo |
 | Borrador             | `borrador…`      | Guarda la remisión en curso en el celular (IndexedDB) y ofrece recuperarla; tras subir el JSON pasa a ser la marca "ya guardada" (`borrador-guardada`) |
 | Pendientes de guardado | `rem…`, `success-pendientes` | Muestra, con su motivo, los pasos que fallaron tras guardar una remisión; "Intentar ahora" los fuerza |
 | Cola automática      | `cola…`          | Lo que falló tras guardar una remisión o una garantía queda en el celular (IndexedDB `skadii-cola`) y la app lo sube sola, sin duplicar |
@@ -117,6 +119,30 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   Coordinadora, que escriben en `payment-reference` el mismo texto que antes se tecleaba (el campo sigue para otro banco);
   `negAplicar` llena con ellos (más "Otro") la "Cuenta receptora" de Ingresos (`ing-pago-cuenta`). Lo guardado no cambia.
 - `carpetas` = `FOLDER_IDS` y `archivos` = `CONFIG_FILES` (mismos IDs de producción).
+
+### Retoma estandarizada (`rtm…`)
+- Decisión del usuario (dic. 2026): las retomas se eligen de listas, desde el iPhone 11. `CONFIG_NEGOCIO.retomaModelos`
+  (`{ grupo, modelos: [{ modelo, capacidades, colores }] }`, grupos del 18 al 11 y SE; el `modelo` va sin "iPhone", como en
+  📱 Equipos: `13 Pro`, `Air`, `SE 2022`) llena `rtm-modelo` (`rtmLlenarListas`, desde `negAplicar`); al elegirlo,
+  `rtmModeloCambio` llena capacidad y color de ese modelo. "Otro color" pide `rtm-color-otro`; "Otro equipo" muestra el campo
+  de texto de siempre (`retoma-descripcion`, p. ej. otra marca) y oculta capacidad y color. Batería (`rtm-bateria`): de 100 %
+  a `retomaBateriaMinima` (70) uno por uno, "Menos de 70%" y "No muestra el porcentaje". Todo es obligatorio (`rtmLeer` dice
+  qué falta y lo marca); `rtm-vista` muestra cómo queda.
+- `retomaItem` guarda como siempre `descripcion` (= "iPhone 13 Pro 128 GB Azul sierra", o lo escrito en "Otro equipo"),
+  `cantidad`, `valor`, `imei` y `estado`, más `bateria` y, si salió de la lista, `modelo`, `capacidad` y `color`. Las remisiones
+  viejas solo tienen `descripcion`. Agregar un modelo = agregarlo a la lista; quitarlo no cambia lo guardado.
+- A 📱 Equipos pasan modelo, capacidad, color y batería tal como se eligieron (`eqRegistrarDesdeRemision`); sin `modelo`
+  (Otro equipo o la cola de antes) se sigue leyendo del texto con `eqParsearEquipo`. Un equipo que ya estaba actualiza su batería.
+  La lista de pagos y el detalle de 🔎 Buscar muestran la batería. Equipos acepta también 2 TB (`EQ_CAPACIDADES`, `eq-f-capacidad`).
+
+### Autorización de tratamiento de datos personales (`tdp…`)
+- Decisión del usuario (dic. 2026): tarjeta `tdp-card` encima de "Guardar remisión", con el texto (`tdp-texto`, `tdpTexto()`
+  desde `CONFIG_NEGOCIO.tratamientoDatos`: `responsable`, `contacto` (correo o dirección; hoy vacío = solo el teléfono) y
+  `texto` con `{responsable}` / `{contacto}`) y los botones "✅ Sí autoriza" / "✋ No autoriza" (`tdpElegir`, `role="radio"`).
+- Responder es obligatorio: sin respuesta `guardarDocumento` no guarda y marca `tdp-opciones`. Con **No** la remisión se guarda
+  igual (decisión del usuario) y lo dice `tdp-nota`. El JSON lleva `autorizacionDatos: { autoriza, texto, fecha }` (el texto
+  exacto que se leyó: prueba de la autorización). 🔎 Buscar lo muestra; el comprobante del cliente y la hoja no cambian.
+  `limpiarTodo` lo deja sin responder (`tdpReset`); el borrador guarda y recupera la respuesta (`tdp`).
 
 ### Asesores
 - Salen del archivo **`CLAVES-ASESORES-V2`** en Drive (`aseLista(modulo)`): `"activo": false` los oculta y
@@ -165,7 +191,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   Ojo: `eqImeiDeExcel` (limpia la celda del Excel) no es `eqLimpiarImei` (la de las conexiones con los demás módulos).
 - Conexiones (`eqRegistrarDesdeRemision`, `eqRevertirAnulacion`, `eqRegistrarDesdeGarantia`, `eqRegistrarDesdeMantenimiento`
   → `eqAplicarOperacion`): venta de equipo propio → Vendido; retoma (solo iPhone) → Por revisar con costo = valor de la
-  retoma; anulación → lo vendido vuelve a Disponible y la retoma queda para verificar; garantía → el que sale, Vendido; el
+  retoma (y modelo, capacidad, color y batería elegidos en la retoma estandarizada); anulación → lo vendido vuelve a Disponible y la retoma queda para verificar; garantía → el que sale, Vendido; el
   que entra, Por revisar (o De baja si va al proveedor o es pérdida); mantenimiento de un equipo **de la tienda** → En
   mantenimiento al ingresar; al cerrarlo, Entregado → Disponible y No reparado → Por revisar, y el precio final se suma al
   costo de mantenimiento (un Vendido o De baja no se "revive": queda una nota para verificar). Los prestados y los equipos
@@ -331,7 +357,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 
 ## Guardado de una remisión (`guardarDocumento`)
 
-1. Valida campos; si quedó algo escrito sin tocar "Agregar" (dispositivo, ítem en edición, accesorio elegido, pago,
+1. Valida campos (también que el cliente haya respondido la autorización de datos, `tdpRespuesta`); si quedó algo escrito
+   sin tocar "Agregar" (dispositivo, ítem en edición, accesorio elegido, pago,
    cuota o retoma, fotos de un pago: `remPendienteSinAgregar`) pide confirmar; si los pagos no cuadran con el total,
    también pide confirmar (no bloquea).
 2. Reserva el consecutivo con un archivo `Remision-NNNN.lock` y sube `Remision-NNNN.json`. El documento lleva **copias**
