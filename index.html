@@ -2988,6 +2988,10 @@
             mediosPago: [
                 { codigo: 'efectivo',      nombre: 'Efectivo',      icono: '💵' },
                 { codigo: 'transferencia', nombre: 'Transferencia', icono: '🏦' },
+                // Transferencias a las cuentas Bancolombia de Jairo y de Alex (decisión del usuario, dic. 2026): solo piden
+                // la foto del soporte de la transferencia y no dejan cobro pendiente. El código queda en cada remisión.
+                { codigo: 'bancolombia_jairo', nombre: 'Bancolombia Jairo', icono: '🟡', soloFoto: true },
+                { codigo: 'bancolombia_alex',  nombre: 'Bancolombia Alex',  icono: '🟡', soloFoto: true },
                 { codigo: 'tarjeta',       nombre: 'Tarjeta',       icono: '💳', recargoPct: 5 },
                 { codigo: 'credito',       nombre: 'Crédito Banco de Bogotá', icono: '📋', recargoOpciones: [5, 6] },
                 // descontable: apagado hasta que el administrador confirme cómo cobra ADDI (en IMAX está encendido)
@@ -6260,10 +6264,16 @@
                 retomaContrato: [FOLDER_IDS.contratos, 'Retoma-Contrato']
             };
             const fotos = [];
+            // Dos pagos con la misma foto (p. ej. dos soportes: Bancolombia Jairo y Bancolombia Alex) no comparten nombre:
+            // la primera conserva el de siempre, la segunda lleva "-1", la tercera "-2" (como los Cobro-…). Con el mismo
+            // nombre, si la segunda fallaba, la cola la daba por subida al encontrar la primera.
+            const repetidas = {};
             for (const payment of pagos) {
                 for (const [type, dataUrl] of Object.entries(payment.photos || {})) {
                     if (!MAPA[type] || !MAPA[type][0] || !dataUrl) continue;
-                    fotos.push({ nombre: `${docName}-${MAPA[type][1]}.jpg`, carpeta: MAPA[type][0], dataUrl });
+                    const base = `${docName}-${MAPA[type][1]}`;
+                    const n = repetidas[base] = (repetidas[base] || 0) + 1;
+                    fotos.push({ nombre: `${base}${n > 1 ? '-' + (n - 1) : ''}.jpg`, carpeta: MAPA[type][0], dataUrl });
                 }
             }
             return fotos;
