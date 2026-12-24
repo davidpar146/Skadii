@@ -107,7 +107,9 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   recibió la tienda) y guarda `valor_equipo`, `credito_solicitado`, `adicional` y `cuota_inicial`. Por eso la cuota se
   registra **antes** del crédito: si el crédito ya está agregado, `cuoRender` no ofrece el botón y pide quitarlo, registrar
   la cuota y volver a agregarlo por el saldo (`cuoCreditoAgregado`; también lo revisa `cuoCon`). Bancolombia y Datáfono quedan **comentados** en la lista, listos para dejar cobro a 7 días: no
-  activarlos sin confirmar.
+  activarlos sin confirmar. **Bancolombia Jairo** (`bancolombia_jairo`) y **Bancolombia Alex** (`bancolombia_alex`), después de
+  Transferencia (decisión del usuario, dic. 2026): transferencias a esas dos cuentas, con `soloFoto: true` (piden solo la foto
+  del soporte, sin banco ni referencia) y sin cobro pendiente.
   `RECARGOS`, `EMPRESAS_FINANCIERAS`, `ING_DIAS_PLAZO` y `REM_NOMBRES_MEDIOS` se derivan de aquí;
   la lista `#payment-method` la llena `negAplicar()`. Un medio que ya no esté muestra su código.
 - `bancos` (decisión del usuario, dic. 2026: **solo Banco de Bogotá y Bancolombia**):
@@ -344,7 +346,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
      a mitad, al volver se muestra `borrador-guardada` ("ya quedó guardada… búsquela en 🔎 Buscar") en vez de ofrecer
      "Recuperar" (que crearía la misma venta con otro número).
    - Las fotos entran a la cola **antes** de subirlas (`remEncolarFotos`, mismo nombre y carpeta de siempre,
-     `remFotosDe`) reservadas en `colaReservados` (la cola no las toca mientras este guardado las sube); al subir cada una
+     `remFotosDe`; si dos pagos traen la misma foto, p. ej. dos soportes, la primera conserva el nombre y las otras llevan
+     `-1`, `-2`: `Remision-NNNN-Soporte-Pago-1.jpg`) reservadas en `colaReservados` (la cola no las toca mientras este guardado las sube); al subir cada una
      se quita de la cola (`remSubirFotos`); si falla, queda con su motivo. Orden: fila de Sheets, `Prestado-…`,
      `Cobro-…` e inventario primero; las fotos al final.
    - Frecuencia de prestadores y popularidad de accesorios van **sin esperar**, después de abrir el comprobante
