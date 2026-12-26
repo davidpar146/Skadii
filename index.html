@@ -6905,9 +6905,13 @@
             } catch (e) { console.warn('No se pudo guardar el índice:', e); }
         }
         // Lo que se guarda de cada remisión (suficiente para buscar y para el resumen del día).
-        // Versión del resumen guardado: al subirla, cada celular vuelve a leer una vez todas las remisiones.
-        // v2 (lote 15): costo de cada ítem y retomas, para la utilidad del Resumen.
+        // Versión del resumen guardado. v2 (lote 15): costo de cada ítem y retomas, para la utilidad del Resumen.
+        // Solo el Resumen la exige, y solo en las fechas que pide (lote 18): 🔎 Buscar no necesita los costos y una
+        // entrada vieja le sirve igual. Así subir la versión no obliga a releer todas las remisiones de una vez.
         const IDX_VERSION = 2;
+        const IDX_LECTURAS = 16;        // lecturas a la vez
+        const IDX_TANDA = 100;          // se guarda en el celular cada tanda: si se sale a mitad, no se pierde lo leído
+        const IDX_MARGEN_DIAS = 2;      // margen entre la fecha de la remisión y la de creación del archivo en Drive
         function idxResumen(fileName, doc) {
             const num = (fileName.match(/^Remision-(\d+)\.json$/) || [])[1] || String(doc.numero || '');
             return {
@@ -6924,11 +6928,13 @@
             };
         }
         // Pone al día el índice y devuelve { lista: [{ fileId, r }], anuladas: Set de números, fallidos }.
-        async function idxActualizar(alAvanzar) {
+        // opciones.desde / opciones.hasta (AAAA-MM-DD, el Resumen): solo lee las remisiones creadas en esas fechas (con
+        // un margen de IDX_MARGEN_DIAS) y ahí exige IDX_VERSION; las demás quedan como estén en el celular.
+        async function idxActualizar(alAvanzar, opciones = {}) {
             const [archivos, anulArch] = await Promise.all([
                 driveListarTodo({
                     q: `'${FOLDER_IDS.remisiones}' in parents and trashed=false and name contains 'Remision-' and mimeType='application/json'`,
-                    fields: 'files(id, name, modifiedTime)'
+                    fields: 'files(id, name, modifiedTime, createdTime)'
                 }),
                 driveListarTodo({
                     q: `'${FOLDER_IDS.facturas}' in parents and trashed=false and name contains 'Remision-'`,
@@ -6937,18 +6943,38 @@
             ]);
             const remisiones = archivos.filter(f => /^Remision-\d+\.json$/.test(f.name));
             const indice = await idxLeerTodo();
-            const porLeer = remisiones.filter(f => { const e = indice.get(f.id); return !e || e.modifiedTime !== f.modifiedTime || e.v !== IDX_VERSION; });
-            const leidos = porLeer.length ? await driveLeerJSONs(porLeer, 10, alAvanzar) : [];
-            const cambios = [];
-            leidos.forEach((d, i) => {
-                if (!d.doc) return;
-                const valor = { modifiedTime: porLeer[i].modifiedTime, v: IDX_VERSION, r: idxResumen(d.fileName, d.doc) };
-                indice.set(d.fileId, valor); cambios.push([d.fileId, valor]);
+            const conRango = !!opciones.desde;
+            const dia = (ymd, n) => { const d = new Date(ymd + 'T12:00:00'); d.setDate(d.getDate() + n); return fechaLocalYMD(d); };
+            const desde = conRango ? dia(opciones.desde, -IDX_MARGEN_DIAS) : '';
+            const hasta = conRango ? dia(opciones.hasta || opciones.desde, IDX_MARGEN_DIAS) : '';
+            const enRango = f => {
+                if (!conRango || !f.createdTime) return true;   // sin fecha de creación: se lee, por si acaso
+                const c = fechaLocalYMD(new Date(f.createdTime));
+                return c >= desde && c <= hasta;
+            };
+            const porLeer = remisiones.filter(f => {
+                if (!enRango(f)) return false;
+                const e = indice.get(f.id);
+                return !e || e.modifiedTime !== f.modifiedTime || (conRango && e.v !== IDX_VERSION);
             });
+            // Por tandas, y cada tanda queda guardada en el celular
+            const leidos = [];
+            for (let i = 0; i < porLeer.length; i += IDX_TANDA) {
+                const tanda = porLeer.slice(i, i + IDX_TANDA);
+                const res = await driveLeerJSONs(tanda, IDX_LECTURAS, alAvanzar ? (n => alAvanzar(i + n, porLeer.length)) : null);
+                const cambios = [];
+                res.forEach((d, j) => {
+                    leidos.push(d);
+                    if (!d.doc) return;
+                    const valor = { modifiedTime: tanda[j].modifiedTime, v: IDX_VERSION, r: idxResumen(d.fileName, d.doc) };
+                    indice.set(d.fileId, valor); cambios.push([d.fileId, valor]);
+                });
+                if (cambios.length) await idxGuardar(cambios, []);
+            }
             const vigentes = new Set(remisiones.map(f => f.id));
             const borrar = [...indice.keys()].filter(k => !vigentes.has(k));
             borrar.forEach(k => indice.delete(k));
-            if (cambios.length || borrar.length) await idxGuardar(cambios, borrar);
+            if (borrar.length) await idxGuardar([], borrar);
             const anuladas = new Set(anulArch.map(f => (f.name.match(/^Remision-(\d+)-ANULACION\.json$/) || [])[1]).filter(Boolean));
             return { lista: [...indice.entries()].map(([fileId, v]) => ({ fileId, r: v.r })), anuladas, fallidos: leidos.filter(d => !d.doc).length };
         }
@@ -6971,7 +6997,7 @@
             let datos = null, aviso = sinRed ? '📴 Sin internet' : '';
             if (!sinRed) {
                 try {
-                    datos = await idxActualizar((n, total) => { estado.textContent = `⏳ Leyendo remisiones ${n}/${total}...`; });
+                    datos = await idxActualizar((n, total) => { estado.textContent = `⏳ Leyendo remisiones ${n}/${total}...${total > IDX_TANDA ? ' Quedan guardadas en el celular: la próxima vez será rápido.' : ''}`; });
                     busGuardarAnuladas(datos.anuladas);
                 } catch (e) {
                     console.error('Error actualizando el índice:', e);
@@ -7359,7 +7385,9 @@
             cont.innerHTML = '';
             let datos;
             try {
-                datos = await idxActualizar((n, total) => { estado.textContent = `⏳ Leyendo remisiones ${n}/${total}...`; });
+                datos = await idxActualizar((n, total) => {
+                    if (cargaId === resCargaId) estado.textContent = `⏳ Leyendo remisiones ${n}/${total}...${total > IDX_TANDA ? ' Quedan guardadas en el celular: la próxima vez será rápido.' : ''}`;
+                }, { desde, hasta });   // solo las de estas fechas
             } catch (e) {
                 console.error('Error cargando el resumen:', e);
                 estado.textContent = '❌ No se pudo consultar Drive. Revise la conexión e intente de nuevo.';
