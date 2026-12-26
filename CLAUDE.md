@@ -73,7 +73,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Remisiones           | (base) `item-`, `payment-`, `estado-`, `success-` | Venta: consecutivo, dispositivos propios/prestados, pagos, fotos, OCR IMEI, código de barras |
 | Accesorios           | `acc…`           | Catálogo por código dentro de Remisiones, precio u obsequio, populares |
 | Recargos             | `rec…`           | Recargo por medio de pago (tarjeta, Gora, ADDI, crédito BdB, E-Credit); no afecta el cuadre |
-| Cuota inicial        | `cuo…`           | Cuota inicial de un crédito (hoy E-Credit) en efectivo, transferencia o retoma; luego el formulario vuelve al crédito por el saldo. Solo **antes** del crédito: con el crédito ya agregado no se ofrece (`cuoCreditoAgregado`) |
+| Cuota inicial        | `cuo…`           | Cuota inicial de un crédito (hoy E-Credit) en efectivo, transferencia, Bancolombia Jairo / Alex (con la foto del soporte, como siempre en esos medios) o retoma; luego el formulario vuelve al crédito por el saldo. Solo **antes** del crédito: con el crédito ya agregado no se ofrece (`cuoCreditoAgregado`) |
 | Retoma estandarizada | `rtm…`           | En la retoma, modelo (del iPhone 11 al 18 Pro Max, SE y "Otro equipo") y capacidad salen de listas; el color, de botones con lista compartida en Drive ("Otro color" queda guardado); la batería se escribe con el teclado numérico; ver abajo |
 | Datos personales     | `tdp…`           | Antes de guardar la remisión, el cliente responde si autoriza el tratamiento de sus datos con fines contables (Sí / No); ver abajo |
 | Borrador             | `borrador…`      | Guarda la remisión en curso en el celular (IndexedDB) y ofrece recuperarla; tras subir el JSON pasa a ser la marca "ya guardada" (`borrador-guardada`) |
@@ -153,7 +153,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 
 ### Autorización de tratamiento de datos personales (`tdp…`)
 - Decisión del usuario (dic. 2026): tarjeta `tdp-card` encima de "Guardar remisión", con el texto (`tdp-texto`, `tdpTexto()`
-  desde `CONFIG_NEGOCIO.tratamientoDatos`: `responsable`, `contacto` (correo o dirección; hoy vacío = solo el teléfono) y
+  desde `CONFIG_NEGOCIO.tratamientoDatos`: `responsable`, `contacto` (correo o dirección; vacío = solo nombre y teléfono, que bastan: decisión del usuario, dic. 2026) y
   `texto` con `{responsable}` / `{contacto}`) y los botones "✅ Sí autoriza" / "✋ No autoriza" (`tdpElegir`, `role="radio"`).
 - Responder es obligatorio: sin respuesta `guardarDocumento` no guarda y marca `tdp-opciones`. Con **No** la remisión se guarda
   igual (decisión del usuario) y lo dice `tdp-nota`. El JSON lleva `autorizacionDatos: { autoriza, texto, fecha }` (el texto
@@ -237,7 +237,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   Vendido u otro estado; solo avisa, no bloquea. El escáner y el OCR disparan el evento `input` del campo.
 
 ### Mantenimientos (`mant…`)
-- **Quitado del menú** (decisión del usuario, dic. 2026: se maneja desde 📱 Equipos, que tiene el estado "En
+- **Quitado del menú** (decisión del usuario, dic. 2026: ya no se reciben teléfonos de clientes para soporte técnico; lo de la tienda se maneja desde 📱 Equipos, que tiene el estado "En
   mantenimiento" y el costo de mantenimiento). `CONFIG_NEGOCIO.modulosOcultos: ['mantenimientos']`: `negAplicar` oculta el
   botón del menú y `mostrarModulo` lleva a Remisiones si se pide un módulo oculto (`negModuloOculto`). El código, los
   `Mantenimiento-NNNN.json` de Drive y lo que haya en la cola (`accion: 'mantenimiento'`) no se tocan: quitarlo de la lista
