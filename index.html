@@ -3131,8 +3131,9 @@
                 { codigo: 'addi',          nombre: 'ADDI',          icono: '🔵', recargoPct: 12, cobro: { plazoDias: 30 }, descontable: false },
                 { codigo: 'gora',          nombre: 'Gora',          icono: '🟣', recargoPct: 12, cobro: { plazoDias: 30 } },
                 { codigo: 'coordinadora',  nombre: 'Coordinadora',  icono: '📦', cobro: { plazoDias: 15 } },
+                // Cuota inicial también a Bancolombia Jairo / Alex, con la foto del soporte (decisión del usuario, dic. 2026)
                 { codigo: 'ecredit',       nombre: 'E-Credit',      icono: '🟪', recargoPct: 12, recargoInterno: true,
-                  cuotaInicial: ['efectivo', 'transferencia', 'retoma'], cobro: { plazoDias: 30 } },
+                  cuotaInicial: ['efectivo', 'transferencia', 'bancolombia_jairo', 'bancolombia_alex', 'retoma'], cobro: { plazoDias: 30 } },
                 // Listos por si se decide que dejen cobro pendiente (en IMAX, a 7 días). NO activar sin confirmar:
                 // { codigo: 'bancolombia', nombre: 'Bancolombia', icono: '🟡', soloFoto: true, cobro: { plazoDias: 7 } },
                 // { codigo: 'datafono',    nombre: 'Datáfono',    icono: '💳', soloFoto: true, cobro: { plazoDias: 7 } },
@@ -5561,7 +5562,8 @@
 
         // ===== Cuota inicial de un crédito (cuo…) =====
         // Medios con `cuotaInicial: [...]` en CONFIG_NEGOCIO (hoy E-Credit). Lo que el cliente dio de cuota inicial se
-        // registra como un pago más (efectivo, transferencia o retoma, con sus validaciones de siempre) marcado
+        // registra como un pago más (efectivo, transferencia, Bancolombia Jairo / Alex o retoma, con las validaciones de
+        // siempre de ese medio: la transferencia y Bancolombia piden la foto del soporte) marcado
         // `cuotaInicial: <código del crédito>`; al agregarlo, el formulario vuelve al crédito con el saldo como valor a
         // financiar y con la referencia y las fotos del crédito que ya se hubieran tomado.
         let cuoEnCurso = null;   // { credito, metodo, referencia, fotos } mientras se registra la cuota
@@ -5589,7 +5591,6 @@
             const medios = cuoMediosDe(method);
             if (!medios || cuoEnCurso) { box.style.display = 'none'; box.innerHTML = ''; return; }
             const hechas = currentPayments.filter(p => p.cuotaInicial === method);
-            const ICONOS = { efectivo: '💵', transferencia: '🏦', retoma: '🔄' };
             box.style.display = 'block';
             // La cuota va ANTES del crédito: el crédito guarda el valor a financiar y el crédito solicitado (lo que
             // consigna la financiera). Si ya se agregó, una cuota después lo dejaría inflado en el Cobro-.
@@ -5616,7 +5617,7 @@
                     </div>
                     <div class="rec-sub">¿Cómo la pagó?</div>
                     <div class="rec-btns">
-                        ${medios.map(m => `<div class="rec-btn" onclick="cuoCon(${jsArg(m)})">${ICONOS[m] || '💰'} ${escHtml(negNombreMedio(m))}</div>`).join('')}
+                        ${medios.map(m => `<div class="rec-btn" onclick="cuoCon(${jsArg(m)})">${escHtml(negMedio(m)?.icono || '💰')} ${escHtml(negNombreMedio(m))}</div>`).join('')}
                     </div>
                 </div>`;
         }
