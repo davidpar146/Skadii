@@ -402,6 +402,9 @@
             background: white; color: var(--gray-700); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
         .rem-banco.on { background: var(--primary); border-color: var(--primary); color: white; }
         .rem-banco.on::before { content: '✓ '; }
+        /* Imagen para compartir por WhatsApp (img…) */
+        .img-vista { display: block; width: 100%; height: auto; border: 1px solid var(--gray-200); border-radius: 8px; margin: 0.5rem 0 0.75rem; }
+        .img-ayuda { font-size: 0.8rem; color: var(--gray-500); margin-top: 0.5rem; line-height: 1.4; }
         /* Color de la retoma: botones de un toque (decisión del usuario, dic. 2026) */
         .rtm-colores { display: flex; flex-wrap: wrap; gap: 0.5rem; border-radius: 8px; }
         .rtm-color-btn { min-height: 44px; padding: 0.5rem 1.1rem; border-radius: 22px; border: 2px solid var(--gray-200);
@@ -1564,6 +1567,8 @@
                 ✅ Datos guardados en Google Drive
             </p>
             <button class="btn btn-whatsapp" onclick="remEnviarWhatsApp()" style="margin-top: 1rem;">📲 Enviar comprobante por WhatsApp</button>
+            <button class="btn btn-secondary" onclick="remAbrirChatCliente()" style="margin-top: 0.5rem;">💬 Abrir chat del cliente</button>
+            <p class="img-ayuda">El comprobante va como imagen. Si el cliente no está en sus contactos, toque primero «Abrir chat del cliente» y luego envíe la imagen.</p>
             <button class="btn btn-primary" onclick="cerrarExito()" style="margin-top: 0.75rem;">Aceptar</button>
         </div>
     </div>
@@ -2312,9 +2317,9 @@
                 <label>Nota</label>
                 <textarea id="prest-pago-nota" placeholder="Observaciones del pago..." rows="2"></textarea>
             </div>
-            <button class="btn btn-photo" id="btn-prest-soporte" onclick="tomarFoto('prestSoporte')" style="margin-bottom:0.75rem;">
-                📸 Foto del Comprobante
-            </button>
+            <!-- Sin foto del comprobante (decisión del usuario, dic. 2026): al confirmar, la app arma la imagen del pago
+                 para WhatsApp y la guarda en Drive como soporte (prestImagen…). -->
+            <p class="img-ayuda" style="margin:-0.25rem 0 0.75rem;">📲 Al confirmar, la app arma el comprobante en imagen para enviarlo por WhatsApp y lo guarda en Drive.</p>
             <!-- Indicador de progreso (NUEVO) -->
             <div id="prest-pago-progreso" style="display:none; padding:0.75rem; background:#dbeafe; border-radius:8px; margin-bottom:0.5rem; text-align:center; font-size:0.85rem; color:#1e40af;">
                 <span id="prest-pago-progreso-texto">⏳ Procesando...</span>
@@ -2332,6 +2337,8 @@
             <div style="font-size:3rem; margin-bottom:0.75rem;">✅</div>
             <h2 style="margin-bottom:0.75rem; color:var(--success);">¡Pago Registrado!</h2>
             <div id="prest-exito-detalle" style="background:var(--gray-50); border-radius:8px; padding:1rem; margin-bottom:1rem; text-align:left; font-size:0.9rem;"></div>
+            <button class="btn btn-whatsapp" id="prest-exito-compartir" onclick="prestCompartirImagen()">📲 Enviar comprobante por WhatsApp</button>
+            <p id="prest-exito-imagen-estado" class="img-ayuda"></p>
             <button class="btn btn-success" onclick="document.getElementById('prest-exito-modal').classList.remove('active')" style="margin-top:0.5rem;">
                 Aceptar
             </button>
@@ -2351,9 +2358,26 @@
             <button class="btn btn-success" id="prest-error-reintentar-btn" onclick="prestReintentarFaltantes()" style="display:none; margin-bottom:0.5rem;">
                 🔁 Reintentar solo los faltantes
             </button>
+            <button class="btn btn-whatsapp" id="prest-error-compartir" onclick="prestCompartirImagen()" style="display:none; margin-bottom:0.5rem;">
+                📲 Enviar comprobante de lo pagado
+            </button>
             <button class="btn btn-primary" onclick="document.getElementById('prest-error-pago-modal').classList.remove('active')">
                 Entendido
             </button>
+        </div>
+    </div>
+
+    <!-- Imagen para compartir (img…): se muestra si el celular no deja compartir archivos -->
+    <div id="img-vista-modal" class="modal">
+        <div class="modal-content" style="max-width:480px; max-height:90vh; overflow-y:auto;">
+            <div class="modal-header">
+                <h3>📲 Comprobante en imagen</h3>
+                <button class="modal-close" onclick="imgCerrarVista()">×</button>
+            </div>
+            <p class="img-ayuda" style="margin-top:0;">Mantenga presionada la imagen para guardarla o compartirla por WhatsApp, o descárguela.</p>
+            <img id="img-vista" class="img-vista" alt="Comprobante">
+            <a id="img-vista-descargar" class="btn btn-primary" style="display:block; text-align:center; text-decoration:none;">⬇️ Descargar imagen</a>
+            <button class="btn btn-secondary" onclick="imgCerrarVista()" style="margin-top:0.5rem;">Cerrar</button>
         </div>
     </div>
 
@@ -2955,9 +2979,10 @@
             </div>
             <div id="bus-detalle-contenido"></div>
             <div style="display:flex; gap:0.5rem; margin-top:1rem;">
-                <button class="btn btn-whatsapp" onclick="busEnviarWhatsApp()" style="flex:1;">📲 WhatsApp</button>
-                <button class="btn btn-secondary" onclick="busCerrarDetalle()" style="flex:1;">Cerrar</button>
+                <button class="btn btn-whatsapp" onclick="busEnviarWhatsApp()" style="flex:1;">📲 Enviar imagen</button>
+                <button class="btn btn-secondary" onclick="busAbrirChat()" style="flex:1;">💬 Abrir chat</button>
             </div>
+            <button class="btn btn-secondary" onclick="busCerrarDetalle()" style="margin-top:0.5rem;">Cerrar</button>
         </div>
     </div>
 
@@ -6608,6 +6633,7 @@
                         recargoInterno: !!p.recargoInterno, cuotaInicial: p.cuotaInicial || null })),
                     total: modalItems.reduce((s, i) => s + (i.total || 0), 0)
                 };
+                try { remImagenPreparar(remUltimoComprobante); } catch (e) { console.error('Imagen del comprobante:', e); }
 
                 limpiarTodo();
 
@@ -6790,6 +6816,195 @@
             })();
         }
 
+        // ===== Imagen para compartir por WhatsApp (img…) =====
+        // Arma en el celular (canvas, sin librerías) una imagen PNG con el logo del comprobante
+        // (CONFIG_NEGOCIO.logoComprobante), el nombre y el teléfono del negocio y los bloques que se le pasan, y la comparte
+        // con el menú del celular (navigator.share con archivos: el asesor elige WhatsApp y el chat). La ventana de
+        // compartir solo se abre con un toque, por eso cada módulo la arma antes (al abrir su modal) y el botón la comparte
+        // de una vez. Si el celular no comparte archivos (o no dejó), se muestra la imagen para guardarla o descargarla.
+        // Bloques: { t: 'titulo', texto, sub } · { t: 'aviso', texto } · { t: 'dato', etiqueta, valor } · { t: 'seccion', texto }
+        //          · { t: 'item', texto, sub, valor, color } · { t: 'linea' } · { t: 'total', etiqueta, valor, color, grande }
+        //          · { t: 'nota', texto }
+        const IMG_ANCHO = 1080, IMG_MARGEN = 64;
+        const IMG_FUENTE = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+        let imgLogoPromesa = null;
+        function imgCargarLogo() {
+            if (!imgLogoPromesa) imgLogoPromesa = new Promise(res => {
+                if (!CONFIG_NEGOCIO.logoComprobante) { res(null); return; }
+                const im = new Image();
+                im.onload = () => res(im);
+                im.onerror = () => res(null);
+                im.src = CONFIG_NEGOCIO.logoComprobante;
+            });
+            return imgLogoPromesa;
+        }
+        function imgColores() {
+            const v = (n, d) => (getComputedStyle(document.documentElement).getPropertyValue(n) || '').trim() || d;
+            return { texto: '#1f2937', suave: '#6b7280', linea: '#e5e7eb', primario: v('--primary', '#2563eb'),
+                     exito: v('--success', '#15803d'), peligro: v('--danger', '#dc2626') };
+        }
+        // Parte un texto en renglones que caben en "ancho" (una palabra muy larga, como un IMEI, se corta).
+        function imgRenglones(ctx, texto, ancho) {
+            const renglones = [];
+            String(texto ?? '').split('\n').forEach(parrafo => {
+                let linea = '';
+                parrafo.split(/\s+/).filter(Boolean).forEach(palabra => {
+                    const prueba = linea ? linea + ' ' + palabra : palabra;
+                    if (ctx.measureText(prueba).width <= ancho) { linea = prueba; return; }
+                    if (linea) renglones.push(linea);
+                    linea = '';
+                    while (ctx.measureText(palabra).width > ancho && palabra.length > 1) {
+                        let n = palabra.length - 1;
+                        while (n > 1 && ctx.measureText(palabra.slice(0, n)).width > ancho) n--;
+                        renglones.push(palabra.slice(0, n));
+                        palabra = palabra.slice(n);
+                    }
+                    linea = palabra;
+                });
+                renglones.push(linea);
+            });
+            return renglones.length ? renglones : [''];
+        }
+        // Dibuja (o solo mide, si pintar es false) y devuelve el alto total.
+        function imgDibujar(ctx, bloques, logo, pintar) {
+            const C = imgColores(), X = IMG_MARGEN, ANCHO = IMG_ANCHO - IMG_MARGEN * 2;
+            const col = (n, d) => (n && C[n]) || n || d;   // 'exito', 'peligro', 'suave' o un color
+            const fuente = (px, peso) => { ctx.font = `${peso || 400} ${px}px ${IMG_FUENTE}`; };
+            const escribir = (txt, x, y, color, alinear) => {
+                if (!pintar) return;
+                ctx.fillStyle = color; ctx.textAlign = alinear || 'left'; ctx.textBaseline = 'top'; ctx.fillText(txt, x, y);
+            };
+            const raya = (y, color, grosor) => { if (pintar) { ctx.fillStyle = color; ctx.fillRect(X, y, ANCHO, grosor); } };
+            let y = 56;
+            // Encabezado: logo + nombre y teléfono, centrados
+            const H = 112, wLogo = logo ? Math.round(logo.width * H / logo.height) : 0;
+            fuente(40, 700); const wNombre = ctx.measureText(CONFIG_NEGOCIO.nombre).width;
+            fuente(32, 400); const tel = CONFIG_NEGOCIO.telefono ? 'Tel. ' + CONFIG_NEGOCIO.telefono : '';
+            const wTexto = Math.max(wNombre, ctx.measureText(tel).width);
+            const wTotal = Math.min(ANCHO, wLogo + (wLogo ? 28 : 0) + wTexto);
+            let x0 = X + (ANCHO - wTotal) / 2;
+            if (logo && pintar) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(logo, x0, y, wLogo, H); }
+            if (logo) x0 += wLogo + 28;
+            fuente(40, 700); escribir(CONFIG_NEGOCIO.nombre, x0, y + (tel ? 14 : 34), C.texto);
+            if (tel) { fuente(32, 400); escribir(tel, x0, y + 64, C.suave); }
+            y += H + 32;
+            raya(y, C.linea, 3);
+            y += 36;
+            for (const b of bloques) {
+                if (b.t === 'titulo') {
+                    fuente(46, 700);
+                    imgRenglones(ctx, b.texto, ANCHO).forEach(r => { escribir(r, X, y, C.texto); y += 56; });
+                    if (b.sub) { fuente(30, 400); imgRenglones(ctx, b.sub, ANCHO).forEach(r => { escribir(r, X, y, C.suave); y += 40; }); }
+                    y += 18;
+                } else if (b.t === 'aviso') {
+                    fuente(34, 700);
+                    const rs = imgRenglones(ctx, b.texto, ANCHO - 48);
+                    const alto = rs.length * 44 + 28;
+                    if (pintar) { ctx.fillStyle = '#fee2e2'; ctx.fillRect(X, y, ANCHO, alto); }
+                    rs.forEach((r, k) => escribir(r, X + ANCHO / 2, y + 14 + k * 44, C.peligro, 'center'));
+                    y += alto + 22;
+                } else if (b.t === 'dato') {
+                    fuente(30, 400); const etq = (b.etiqueta || '') + ': ';
+                    const wE = ctx.measureText(etq).width;
+                    escribir(etq, X, y + 2, C.suave);
+                    fuente(32, 600);
+                    imgRenglones(ctx, b.valor, ANCHO - wE).forEach(r => { escribir(r, X + wE, y, C.texto); y += 44; });
+                    y += 4;
+                } else if (b.t === 'seccion') {
+                    y += 16; fuente(28, 700); escribir(String(b.texto || '').toUpperCase(), X, y, C.suave);
+                    y += 40; raya(y, C.linea, 2); y += 16;
+                } else if (b.t === 'item') {
+                    fuente(32, 700); const val = b.valor || '';
+                    const wV = val ? ctx.measureText(val).width + 32 : 0;
+                    escribir(val, X + ANCHO, y, col(b.color, C.texto), 'right');
+                    fuente(32, 400);
+                    imgRenglones(ctx, b.texto, ANCHO - wV).forEach(r => { escribir(r, X, y, C.texto); y += 42; });
+                    if (b.sub) { fuente(26, 400); imgRenglones(ctx, b.sub, ANCHO - wV).forEach(r => { escribir(r, X, y, C.suave); y += 34; }); }
+                    y += 10; raya(y, '#f3f4f6', 2); y += 14;
+                } else if (b.t === 'linea') {
+                    y += 6; raya(y, C.primario, 4); y += 22;
+                } else if (b.t === 'total') {
+                    const px = b.grande ? 42 : 34;
+                    fuente(px, 700);
+                    const val = b.valor || '';
+                    const wV = ctx.measureText(val).width + 32;
+                    escribir(val, X + ANCHO, y, col(b.color, C.texto), 'right');
+                    fuente(px, b.grande ? 700 : 600);
+                    imgRenglones(ctx, b.etiqueta, ANCHO - wV).forEach(r => { escribir(r, X, y, col(b.color, C.texto)); y += px + 14; });
+                    y += 4;
+                } else if (b.t === 'nota') {
+                    y += 12; fuente(30, 400);
+                    imgRenglones(ctx, b.texto, ANCHO).forEach(r => { escribir(r, X + ANCHO / 2, y, C.suave, 'center'); y += 42; });
+                }
+            }
+            return y + 48;
+        }
+        async function imgCanvas(bloques) {
+            const logo = await imgCargarLogo();
+            const alto = imgDibujar(document.createElement('canvas').getContext('2d'), bloques, logo, false);
+            const canvas = document.createElement('canvas');
+            canvas.width = IMG_ANCHO; canvas.height = Math.ceil(alto);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            imgDibujar(ctx, bloques, logo, true);
+            return canvas;
+        }
+        function imgBlob(canvas) {
+            return new Promise((res, rej) => canvas.toBlob(b => b ? res(b) : rej(new Error('No se pudo crear la imagen')), 'image/png'));
+        }
+        async function imgArmar(bloques) { return imgBlob(await imgCanvas(bloques)); }
+        // Fecha y hora para la imagen (dd/mm/aaaa h:mm a. m.)
+        function imgFechaHora(fecha) {
+            const f = new Date(fecha);
+            if (isNaN(f)) return '';
+            return `${formatearFechaCorta(f)} · ${f.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}`;
+        }
+        // Prepara la imagen y la recuerda: { blob, promesa }. Así el toque del botón comparte sin esperar.
+        function imgPreparar(bloquesFn) {
+            const reg = { blob: null, error: null };
+            reg.promesa = (async () => imgArmar(bloquesFn()))().then(b => (reg.blob = b), e => { reg.error = e; throw e; });
+            reg.promesa.catch(e => console.error('No se pudo armar la imagen:', e));
+            return reg;
+        }
+        // Comparte con el menú del celular; si no se puede, muestra la imagen para guardarla. Devuelve qué pasó.
+        async function imgCompartir(blob, nombre) {
+            const archivo = new File([blob], nombre, { type: 'image/png' });
+            if (navigator.canShare && navigator.share) {
+                let puede = false;
+                try { puede = navigator.canShare({ files: [archivo] }); } catch (e) {}
+                if (puede) {
+                    try { await navigator.share({ files: [archivo] }); return 'compartida'; }
+                    catch (e) {
+                        if (e && e.name === 'AbortError') return 'cancelada';   // el asesor cerró el menú
+                        console.warn('No se pudo abrir el menú de compartir:', e);
+                    }
+                }
+            }
+            imgMostrarVista(blob, nombre);
+            return 'vista';
+        }
+        let imgVistaUrl = null;
+        function imgMostrarVista(blob, nombre) {
+            if (imgVistaUrl) URL.revokeObjectURL(imgVistaUrl);
+            imgVistaUrl = URL.createObjectURL(blob);
+            document.getElementById('img-vista').src = imgVistaUrl;
+            const a = document.getElementById('img-vista-descargar');
+            a.href = imgVistaUrl; a.download = nombre;
+            document.getElementById('img-vista-modal').classList.add('active');
+        }
+        function imgCerrarVista() {
+            document.getElementById('img-vista-modal').classList.remove('active');
+        }
+        // Comparte una imagen preparada (imgPreparar); si aún no está, la espera.
+        async function imgCompartirPreparada(reg, nombre) {
+            let blob = reg && reg.blob;
+            if (!blob) {
+                try { blob = await reg.promesa; }
+                catch (e) { mostrarToast('❌ No se pudo armar la imagen del comprobante. Intente de nuevo.', 5000); return 'error'; }
+            }
+            return imgCompartir(blob, nombre);
+        }
+
         // ===== Comprobante por WhatsApp (mensaje de finalización de Remisiones) =====
         let remUltimoComprobante = null;
         const REM_NOMBRES_MEDIOS = Object.fromEntries(CONFIG_NEGOCIO.mediosPago.map(m => [m.codigo, m.nombre]));
@@ -6854,12 +7069,61 @@
             if (soloOcultar && mostrar) return;
             aviso.style.display = mostrar ? 'block' : 'none';
         }
-        function remEnviarWhatsApp() {
+        // Comprobante en imagen (decisión del usuario, dic. 2026): el mismo contenido de remTextoComprobante, que ya no se
+        // envía como texto. "📲 Enviar comprobante" comparte la imagen (menú del celular: WhatsApp y el chat);
+        // "💬 Abrir chat del cliente" abre el chat por su número (sin texto), para el cliente que no está en contactos.
+        function remBloquesComprobante(c) {
+            const pagado = c.pagos.reduce((t, p) => t + (Number(p.amount) || 0), 0);
+            const saldo = (Number(c.total) || 0) - pagado;
+            return [
+                ...(c.anulada ? [{ t: 'aviso', texto: 'ANULADA · Este comprobante ya no es válido' }] : []),
+                { t: 'titulo', texto: `Remisión #${c.numero}`, sub: imgFechaHora(c.fecha) },
+                { t: 'dato', etiqueta: 'Cliente', valor: c.cliente || '-' },
+                { t: 'dato', etiqueta: 'Asesor', valor: c.asesores || '-' },
+                { t: 'seccion', texto: 'Detalle' },
+                ...c.items.map(i => ({
+                    t: 'item', texto: remDescripcionCliente(i) + (i.cantidad > 1 ? ` x${i.cantidad}` : ''),
+                    sub: i.tipo !== 'accesorio' && i.imei && String(i.imei).length > 12 ? `IMEI ${i.imei}` : '',
+                    valor: remPrecioCliente(i), color: i.obsequio ? 'exito' : ''
+                })),
+                { t: 'linea' },
+                { t: 'total', etiqueta: 'Total', valor: formatMoney(c.total), grande: true },
+                { t: 'total', etiqueta: 'Pagado', valor: formatMoney(pagado), color: 'exito' },
+                ...(saldo > 0 ? [{ t: 'total', etiqueta: 'Saldo pendiente', valor: formatMoney(saldo), color: 'peligro' }] : []),
+                ...(c.pagos.length ? [{ t: 'seccion', texto: 'Pagos' }] : []),
+                // El recargo interno (E-Credit) no se le muestra al cliente: solo el valor del crédito
+                ...c.pagos.map(p => ({
+                    t: 'item',
+                    texto: p.cuotaInicial ? `Cuota inicial (${REM_NOMBRES_MEDIOS[p.method] || p.method})` : (REM_NOMBRES_MEDIOS[p.method] || p.method),
+                    sub: p.recargoMonto > 0 && !p.recargoInterno && !recInterno(p.method) ? `+ recargo ${formatMoney(p.recargoMonto)}` : '',
+                    valor: formatMoney(p.amount)
+                })),
+                { t: 'nota', texto: '¡Gracias por su compra!' }
+            ];
+        }
+        // La imagen se arma antes del toque (al abrir el comprobante): la ventana de compartir solo se abre con el toque.
+        let remImagen = null;   // { c, reg }
+        function remImagenPreparar(c) {
+            if (!c) return null;
+            if (!remImagen || remImagen.c !== c) remImagen = { c, reg: imgPreparar(() => remBloquesComprobante(c)) };
+            return remImagen.reg;
+        }
+        async function remEnviarWhatsApp() {
             const c = remUltimoComprobante;
             if (!c) { mostrarToast('⚠️ No hay comprobante para enviar'); return; }
-            const numero = remTelefonoWhatsApp(c.telefono);
-            window.open(`https://wa.me/${numero}?text=${encodeURIComponent(remTextoComprobante(c))}`, '_blank');
-            if (!numero) mostrarToast('El teléfono del cliente no es un celular colombiano: elija el contacto en WhatsApp.', 6000);
+            await imgCompartirPreparada(remImagenPreparar(c), `Remision-${c.numero}.png`);
+        }
+        function remAbrirChat(telefono) {
+            const numero = remTelefonoWhatsApp(telefono);
+            if (!numero) {
+                mostrarToast('El teléfono del cliente no es un celular colombiano: envíe la imagen y elija el contacto en WhatsApp.', 6000);
+                return;
+            }
+            window.open(`https://wa.me/${numero}`, '_blank');
+        }
+        function remAbrirChatCliente() {
+            if (!remUltimoComprobante) { mostrarToast('⚠️ No hay comprobante para enviar'); return; }
+            remAbrirChat(remUltimoComprobante.telefono);
         }
 
         // ============= ÍNDICE DE REMISIONES (para Buscar y Resumen del día) =============
@@ -7078,6 +7342,7 @@
                 const doc = await r.json();
                 const numero = String(doc.numero ?? '').padStart(4, '0');
                 busDetalleActual = { fileId, doc, numero, anulada: !!anulada };
+                try { remImagenPreparar(busComprobanteDe(busDetalleActual)); } catch (e) { console.error('Imagen del comprobante:', e); }
                 document.getElementById('bus-detalle-titulo').textContent = `Remisión #${numero}${anulada ? ' · ANULADA' : ''}`;
                 const asesores = [doc.asesor, ...(doc.colaboradores || []).map(c => c.nombre)].filter(Boolean).join(', ');
                 const items = (doc.items || []).map(i => `
@@ -7115,20 +7380,31 @@
             document.getElementById('bus-detalle-modal').classList.remove('active');
             busDetalleActual = null;
         }
-        // Reenviar el comprobante de una venta anterior (mismo texto que el mensaje final).
-        function busEnviarWhatsApp() {
+        // Reenviar el comprobante de una venta anterior (la misma imagen del mensaje final; la anulada lleva la marca).
+        function busComprobanteDe(d) {
+            if (!d.comprobante) {
+                const { doc, numero } = d;
+                d.comprobante = {
+                    numero, fecha: doc.fecha, cliente: doc.cliente || '', telefono: doc.telefono || '',
+                    asesores: [doc.asesor, ...(doc.colaboradores || []).map(c => c.nombre)].filter(Boolean).join(', '),
+                    items: doc.items || [],
+                    pagos: (doc.payments || []).map(p => ({ method: p.method, amount: p.amount || 0, recargoMonto: p.recargoMonto || 0,
+                        recargoInterno: !!p.recargoInterno, cuotaInicial: p.cuotaInicial || null })),
+                    total: doc.totalItems || 0, anulada: !!d.anulada
+                };
+            }
+            return d.comprobante;
+        }
+        async function busEnviarWhatsApp() {
             if (!busDetalleActual) return;
-            const { doc, numero } = busDetalleActual;
-            if (busDetalleActual.anulada && !confirm(`⛔ La remisión #${numero} fue ANULADA.\nEste comprobante ya no es válido.\n\n¿Enviarlo de todas formas?`)) return;
-            remUltimoComprobante = {
-                numero, fecha: doc.fecha, cliente: doc.cliente || '', telefono: doc.telefono || '',
-                asesores: [doc.asesor, ...(doc.colaboradores || []).map(c => c.nombre)].filter(Boolean).join(', '),
-                items: doc.items || [],
-                pagos: (doc.payments || []).map(p => ({ method: p.method, amount: p.amount || 0, recargoMonto: p.recargoMonto || 0,
-                    recargoInterno: !!p.recargoInterno, cuotaInicial: p.cuotaInicial || null })),
-                total: doc.totalItems || 0
-            };
-            remEnviarWhatsApp();
+            const d = busDetalleActual;
+            if (d.anulada && !confirm(`⛔ La remisión #${d.numero} fue ANULADA.\nEste comprobante ya no es válido.\n\n¿Enviarlo de todas formas?`)) return;
+            remUltimoComprobante = busComprobanteDe(d);
+            await remEnviarWhatsApp();
+        }
+        function busAbrirChat() {
+            if (!busDetalleActual) return;
+            remAbrirChat(busDetalleActual.doc.telefono);
         }
 
         // ============= MÓDULO RESUMEN DEL DÍA (res) =============
@@ -10398,7 +10674,7 @@
         }
 
         // ===== "Pago no completado": reintentar solo los equipos que faltaron =====
-        let prestPagoFaltante = null;   // { prestador, equipos, monto, metodo, ref, nota, foto, soporteYaSubido }
+        let prestPagoFaltante = null;   // { prestador, equipos, monto, metodo, ref, nota }
 
         function prestMotivoHttp(status) {
             if (status === 401) return 'la sesión de Google venció';
@@ -10418,17 +10694,73 @@
             prestPagoFaltante = null;
             const total = p.equipos.reduce((t, eq) => t + Number(eq.costo || 0), 0);
             _prestAbrirModal(p.prestador, p.equipos, total);
-            prestPagoActual.soporteYaSubido = p.soporteYaSubido;
             document.getElementById('prest-pago-metodo').value = p.metodo;
             document.getElementById('prest-pago-monto').value = new Intl.NumberFormat('es-CO').format(p.monto);
             document.getElementById('prest-pago-referencia').value = p.ref;
             document.getElementById('prest-pago-nota').value = p.nota;
-            const btnS = document.getElementById('btn-prest-soporte');
-            if (p.foto) capturedPhotos['prestSoporte'] = p.foto;
-            if (btnS && (p.foto || p.soporteYaSubido)) {
-                btnS.classList.add('captured');
-                btnS.innerHTML = p.foto ? '✅ Foto del Comprobante' : '✅ Comprobante ya subido';
+        }
+
+        // ===== Comprobante del pago en imagen (prestImagen…) =====
+        // Reemplaza la foto del soporte (decisión del usuario, dic. 2026). Cada pago (también el reintento de los
+        // faltantes) arma el suyo con lo que quedó pagado; se comparte por WhatsApp desde el modal y se guarda en
+        // Drive (carpeta recibosCaja, nombre en pagos[].soporte_archivo del Prestado-…).
+        let prestImagenActual = null;   // { reg, nombre }
+        function prestBloquesComprobante(d) {
+            const varios = new Set(d.equipos.map(eq => eq._prestador).filter(Boolean)).size > 1;
+            const valorEquipos = d.equipos.reduce((t, eq) => t + Number(eq.costo || 0), 0);
+            return [
+                { t: 'titulo', texto: 'Comprobante de pago', sub: imgFechaHora(d.fecha) },
+                { t: 'dato', etiqueta: 'Pagado a', valor: d.prestador },
+                { t: 'dato', etiqueta: 'Método', valor: d.metodo.charAt(0).toUpperCase() + d.metodo.slice(1) },
+                ...(d.ref ? [{ t: 'dato', etiqueta: 'Referencia', valor: d.ref }] : []),
+                ...(d.usuario ? [{ t: 'dato', etiqueta: 'Registró', valor: d.usuario }] : []),
+                { t: 'seccion', texto: `Equipos (${d.equipos.length})` },
+                ...d.equipos.map(eq => ({
+                    t: 'item', texto: eq.descripcion || eq.equipo || 'Equipo',
+                    sub: [eq.imei ? `IMEI ${eq.imei}` : '', eq._remision ? String(eq._remision).replace(/^Remision-/, 'Remisión ') : '',
+                          varios ? eq._prestador : ''].filter(Boolean).join(' · '),
+                    valor: formatMoney(eq.costo || 0)
+                })),
+                { t: 'linea' },
+                ...(valorEquipos !== d.monto ? [{ t: 'total', etiqueta: 'Valor de los equipos', valor: formatMoney(valorEquipos) }] : []),
+                { t: 'total', etiqueta: 'Total pagado', valor: formatMoney(d.monto), color: 'exito', grande: true },
+                ...(d.nota ? [{ t: 'nota', texto: `Nota: ${d.nota}` }] : [])
+            ];
+        }
+        // Arma la imagen, la deja lista para compartir y la sube a Drive. Devuelve la línea de estado para el modal.
+        async function prestComprobanteGuardar(d) {
+            let canvas;
+            try {
+                canvas = await imgCanvas(prestBloquesComprobante(d));
+                const blob = await imgBlob(canvas);
+                prestImagenActual = { reg: { blob, promesa: Promise.resolve(blob) },
+                    nombre: `Pago-${d.prestador.replace(/[\s\/\\,]+/g, '-')}-${fechaLocalYMD()}.png` };
+            } catch (e) {
+                console.error('No se pudo armar el comprobante:', e);
+                return '⚠️ El pago quedó registrado, pero no se pudo armar la imagen del comprobante.';
             }
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+            try {
+                // Con la sesión vencida no se insiste: va directo a la cola y sube al renovar
+                if (d.sinSesion) throw new Error('Image upload failed: 401');
+                await conReintentos(() => subirImagenDrive(dataUrl, d.archivo, FOLDER_IDS.recibosCaja));
+                return '✅ El comprobante quedó guardado en Drive.';
+            } catch (e) {
+                if (!d.sinSesion) console.error('Error subiendo el comprobante:', e);
+                try {
+                    await colaAgregar(`Pago ${d.prestador}`, [{ nombre: 'Comprobante del pago', detalle: colaMotivo(e, { tipo: 'foto' }).texto,
+                        dato: { tipo: 'foto', nombre: d.archivo, carpeta: FOLDER_IDS.recibosCaja, dataUrl } }]);
+                    colaProgramar(3000);
+                    return '⏳ El comprobante se guarda en Drive solo, apenas haya conexión. Ya lo puede enviar.';
+                } catch (err) {
+                    console.error('No se pudo dejar el comprobante en la cola:', err);
+                    return '⚠️ No se pudo guardar el comprobante en Drive: envíelo por WhatsApp para que quede el registro.';
+                }
+            }
+        }
+        async function prestCompartirImagen() {
+            if (!prestImagenActual) { mostrarToast('⚠️ No hay comprobante para enviar'); return; }
+            await imgCompartirPreparada(prestImagenActual.reg, prestImagenActual.nombre);
         }
 
         // ====================================================================
@@ -10451,7 +10783,6 @@
             const progresoTxt  = document.getElementById('prest-pago-progreso-texto');
 
             // Capturar valores ANTES de cualquier procesamiento
-            const soporteYaSubido = !!prestPagoActual.soporteYaSubido;   // reintento: el comprobante ya está en Drive
             const metodo = document.getElementById('prest-pago-metodo').value;
             const monto  = parsearValor(document.getElementById('prest-pago-monto').value);
             const ref    = document.getElementById('prest-pago-referencia').value.trim();
@@ -10466,11 +10797,8 @@
                 mostrarToast('⚠️ Ingresa un monto válido (mayor a cero)', 4000);
                 return;
             }
-            const requiereFoto = (metodo === 'transferencia') || (metodo === 'tarjeta');
-            if (requiereFoto && !capturedPhotos['prestSoporte'] && !soporteYaSubido) {
-                mostrarToast(`⚠️ El método "${metodo}" requiere foto del comprobante. Tómala primero.`, 5000);
-                return;
-            }
+            // Ya no se pide foto del comprobante (decisión del usuario, dic. 2026): al terminar, la app arma el
+            // comprobante en imagen de lo que quedó pagado, para WhatsApp, y lo guarda en Drive (prestComprobanteGuardar).
 
             // Verificar fileIds antes de proceder
             const todosEquipos = prestPagoActual?.equipos || [];
@@ -10513,15 +10841,18 @@
             progresoTxt.textContent = `⏳ Iniciando actualización de ${fileIdsUnicos.length} archivo(s)...`;
 
             const fechaPago = fechaLocalISO();
+            const nombrePrestador = prestPagoActual?.prestador || 'Prestador';
+            // El soporte es el comprobante que arma la app (misma carpeta de siempre, recibosCaja)
+            const soporteArchivo = `Pago-${nombrePrestador.replace(/[\s\/\\]+/g, '-')}-${Date.now()}-Comprobante.jpg`;
             const infoPago = {
                 monto, metodo,
                 referencia: ref || null,
                 nota: nota || null,
                 fecha: fechaPago,
-                soporte_foto: (capturedPhotos['prestSoporte'] || soporteYaSubido) ? true : false
+                soporte_foto: true,
+                soporte_archivo: soporteArchivo
             };
 
-            const nombrePrestador = prestPagoActual?.prestador || 'Prestador';
             const montoFinal = monto;
 
             // Acumular errores (NO ignorarlos)
@@ -10621,21 +10952,18 @@
                 }
             }
 
-            // Subir foto soporte si existe. Si falla, el pago ya quedó registrado: se avisa aparte
-            // (antes salía "Pago no completado" aunque los equipos ya estaban pagados).
+            // Comprobante en imagen de lo que SÍ quedó pagado (en un pago a medias, solo esos equipos y su parte del monto).
+            // Si no se sube a Drive, el pago ya quedó registrado: va a la cola automática y se sube solo.
+            const equiposPagados = todosEquipos.filter(eq => estadoArchivo[eq._fileId]?.ok);
+            const montoPagado = fileIdsUnicos.filter(fid => estadoArchivo[fid]?.ok).reduce((t, fid) => t + (montoPorArchivo[fid] || 0), 0);
+            prestImagenActual = null;
             let avisoFoto = '';
-            let fotoSubida = false;
-            if (capturedPhotos['prestSoporte'] && !tokenExpirado && archivosActualizados > 0) {
-                const fotoSoporte = capturedPhotos['prestSoporte'];
-                const nombreFoto = `Pago-${nombrePrestador.replace(/\s+/g,'-')}-${Date.now()}-Soporte.jpg`;
-                try {
-                    progresoTxt.textContent = '⏳ Subiendo foto del comprobante...';
-                    await conReintentos(() => subirImagenDrive(fotoSoporte, nombreFoto, FOLDER_IDS.recibosCaja));
-                    fotoSubida = true;
-                } catch (e) {
-                    console.error('Error subiendo foto:', e);
-                    avisoFoto = '⚠️ El pago quedó registrado, pero no se subió la foto del comprobante. Guárdela aparte.';
-                }
+            if (equiposPagados.length) {
+                progresoTxt.textContent = '⏳ Guardando el comprobante...';
+                avisoFoto = await prestComprobanteGuardar({
+                    prestador: nombrePrestador, equipos: equiposPagados, monto: montoPagado, metodo, ref, nota,
+                    fecha: fechaPago, usuario: ASE_ACCESO.prestadores.usuario || '', archivo: soporteArchivo, sinSesion: tokenExpirado
+                });
             }
 
             // ===== EVALUAR RESULTADO =====
@@ -10652,9 +10980,7 @@
                 prestPagoFaltante = faltantes.length ? {
                     prestador: nombrePrestador, equipos: faltantes.map(f => f.eq),
                     monto: archivosFaltantes.reduce((t, fid) => t + (montoPorArchivo[fid] || 0), 0),
-                    metodo, ref, nota,
-                    foto: fotoSubida ? null : (capturedPhotos['prestSoporte'] || null),
-                    soporteYaSubido: fotoSubida || soporteYaSubido
+                    metodo, ref, nota
                 } : null;
                 if (tokenExpirado) sesSesionRechazada();
                 prestCerrarPago();
@@ -10673,6 +10999,7 @@
                     detalleHTML += `<p style="margin-top:0.5rem;"><strong>⚠️ Tu sesión de Google venció.</strong> Toque "Renovar" arriba y luego reintente.</p>`;
                 }
                 document.getElementById('prest-error-reintentar-btn').style.display = prestPagoFaltante ? 'block' : 'none';
+                document.getElementById('prest-error-compartir').style.display = prestImagenActual ? 'block' : 'none';
                 document.getElementById('prest-error-pago-detalle').innerHTML = detalleHTML;
                 document.getElementById('prest-error-pago-modal').classList.add('active');
                 // Recargar lista para reflejar cambios parciales
@@ -10726,8 +11053,9 @@
                 <div style="margin-top:0.4rem; font-size:0.78rem; color:var(--gray-500);">
                     📅 ${new Date().toLocaleString('es-CO')}
                 </div>`;
+            document.getElementById('prest-exito-compartir').style.display = prestImagenActual ? 'block' : 'none';
+            document.getElementById('prest-exito-imagen-estado').textContent = avisoFoto;
             document.getElementById('prest-exito-modal').classList.add('active');
-            if (avisoFoto) mostrarToast(avisoFoto, 10000);
             setTimeout(() => prestCargar(), 800);
         }
 
