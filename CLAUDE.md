@@ -84,7 +84,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Pagar Prestadores    | `prest…`, `prestadores…` | Agrupa equipos prestados pendientes y registra pagos. **Con clave** (ver Asesores) |
 | Ingresos Pendientes  | `ing…`           | Cobros a empresas financieras. **Con clave** (ver Asesores) |
 | Inventario / Gastos  | `inv…`, `gas…`   | Menú "📦 Inventario y Gastos": pestañas 💸 Nuevo gasto, 📋 Gastos (con clave, totales por categoría) y 📦 Bajas (solicitudes y aprobación) |
-| Buscar Remisión      | `bus…`           | Busca por número, cliente, NIT, teléfono o IMEI; detalle y reenvío por WhatsApp. Sin internet (o si Drive falla) busca en el índice del celular (`busDatosLocales`, anuladas en `skadii-bus-anuladas`) y lo dice; el detalle pide internet. Una anulada se abre con `busVerDetalle(id, true)`: título "· ANULADA", franja roja y confirmación antes de reenviarla |
+| Buscar Remisión      | `bus…`           | Busca por número, cliente, NIT, teléfono o IMEI; detalle y reenvío del comprobante en imagen (`busComprobanteDe`; la anulada lleva la marca ANULADA) o "💬 Abrir chat". Sin internet (o si Drive falla) busca en el índice del celular (`busDatosLocales`, anuladas en `skadii-bus-anuladas`) y lo dice; el detalle pide internet. Una anulada se abre con `busVerDetalle(id, true)`: título "· ANULADA", franja roja y confirmación antes de reenviarla |
+| Comprobante en imagen | `img…`, `prestImagen…` | Arma el comprobante como imagen PNG en el celular (canvas, sin librerías) y lo comparte por WhatsApp con el menú del celular; ver abajo |
 | Índice de remisiones | `idx…`           | Resumen de cada remisión en IndexedDB del celular; solo lee de Drive lo nuevo o modificado, 16 a la vez y guardando cada tanda de 100 (si se sale a mitad no se pierde lo leído). Lleva `v: IDX_VERSION` (hoy 2: costo de cada ítem y retoma de cada pago). Solo el Resumen exige la versión, y solo en sus fechas: `idxActualizar(alAvanzar, { desde, hasta })` lee únicamente las remisiones creadas en ese rango (± `IDX_MARGEN_DIAS`, por `createdTime`); 🔎 Buscar (sin fechas) no relee las de versión vieja |
 | Resumen del día      | `res…`           | Ventas de un día o de un rango (sin anuladas): totales, por día, por medio de pago y por asesor; utilidad bruta y ganancia potencial solo para administradores; compartir por WhatsApp. **Con clave** (ver Asesores) |
 | Sesión de Google     | `ses…`, `menu-cerrar-sesion` | Recuerda la cuenta y el permiso vigente en este celular para no pedir la cuenta en cada ingreso; "Cerrar sesión de Google" en el menú. El chip del encabezado dice "📴 Sin internet" sin red (`sesEstadoRed`, eventos `online`/`offline`) |
@@ -296,7 +297,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 ### Accesorios
 - `CONFIG_NEGOCIO.accesorios` (= `ACCESORIOS_CATALOGO`): `{ codigo, nombre, categoria }`. El **código**
   (ACxx / V-x) es el identificador oficial y no se repite. Categorías en `CONFIG_NEGOCIO.categoriasAccesorios`.
-- **Comprobante del cliente** (modal de éxito y WhatsApp, `remTextoComprobante`; también lo reenvía Buscar): cada ítem con
+- **Comprobante del cliente** (modal de éxito e imagen de WhatsApp, `remBloquesComprobante`; también lo reenvía Buscar): cada ítem con
   su precio o "obsequio" (`remDescripcionCliente` quita el "(Obsequio)" del final; `remPrecioCliente`), Total, Pagado y, si
   falta, Saldo pendiente (`success-total-venta`, `success-total` = pagado, `success-saldo-fila`). El código del accesorio
   ("AC01 · …") **no** se muestra: `CONFIG_NEGOCIO.comprobanteCodigosAccesorios` está en `false` (decisión del usuario,
@@ -329,6 +330,24 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   el valor, el adicional y el crédito a solicitar (si el asesor lo abrió, sigue abierto mientras escribe el monto); en la
   lista de pagos, el adicional interno. El aviso al agregar dice solo "✅ Dispositivo agregado". Solo cambia lo que se ve.
 - Modales de éxito: `success-modal` (remisiones), `gar-success-modal` (garantías).
+
+### Comprobante en imagen (`img…`, decisión del usuario, dic. 2026)
+- **Motor común** `img…`: `imgCanvas(bloques)` dibuja en un canvas de `IMG_ANCHO` (1080 px) el logo
+  (`CONFIG_NEGOCIO.logoComprobante`), nombre y teléfono del negocio y los bloques (`titulo`, `aviso`, `dato`, `seccion`, `item`,
+  `linea`, `total`, `nota`; colores por nombre: `exito`, `peligro`, `suave`). `imgPreparar(fn)` la arma **antes** del toque
+  (la ventana de compartir solo se abre con un toque) e `imgCompartir(blob, nombre)` usa `navigator.share({ files })`:
+  el asesor elige WhatsApp y el chat. Si el celular no comparte archivos o no dejó, sale `img-vista-modal` con la imagen para
+  mantener presionada o descargar; si el asesor cierra el menú no pasa nada más. Sin emojis dentro de la imagen.
+- **Remisión** (y Buscar): "📲 Enviar comprobante por WhatsApp" comparte `Remision-NNNN.png` (`remBloquesComprobante`, el mismo
+  contenido que tenía el texto; `remTextoComprobante` queda pero ya no se envía) y "💬 Abrir chat del cliente"
+  (`remAbrirChat`) abre `wa.me/57…` sin texto, para el cliente que no está en contactos: se abre el chat y luego se envía la imagen.
+- **Pagar Prestadores**: ya **no** se pide foto del comprobante (se quitó `btn-prest-soporte`). Al confirmar, con lo que **sí**
+  quedó pagado (en un pago a medias, solo esos equipos y su parte del monto), `prestComprobanteGuardar` arma el comprobante
+  (`prestBloquesComprobante`: pagado a, método, referencia, quién registró, equipos con IMEI y remisión, total), lo deja listo
+  para "📲 Enviar comprobante por WhatsApp" (`prestCompartirImagen`, también en "Pago no completado") y lo sube en JPEG a
+  `recibosCaja` como `Pago-<prestador>-<ms>-Comprobante.jpg`; ese nombre queda en `pagos[].soporte_archivo` (con
+  `soporte_foto: true`). Si no sube, va a la cola automática (`{tipo: 'foto'}`, documento `Pago <prestador>`) y el pago no se
+  repite. Los pagos viejos con `-Soporte.jpg` no cambian.
 - El modal de éxito de Remisiones lleva el encabezado `success-encabezado`: logo SKADIICELL
   (PNG incrustado en base64), nombre y teléfono **317 146 5168**. Sin círculo verde ni título;
   la confirmación es la línea `success-drive-ok` (o la caja `success-pendientes`).
@@ -496,8 +515,8 @@ fresco y se verifica que sea del tipo y estado esperados (nunca reescribir con u
   - **Pago no completado** (`prest-error-pago-modal`): dice equipo por equipo qué quedó pagado, qué no (con el motivo,
     `prestMotivoHttp`) y qué no se tocó por estar ya pagado o anulado. "🔁 Reintentar solo los faltantes"
     (`prestReintentarFaltantes`) reabre el pago con los mismos datos y solo esos equipos; como se relee cada archivo, un
-    equipo que sí quedó pagado aunque no llegó la respuesta no se paga dos veces. Si el comprobante ya se subió no se pide
-    ni se sube otra vez (`soporteYaSubido`).
+    equipo que sí quedó pagado aunque no llegó la respuesta no se paga dos veces. Cada intento arma su propio comprobante
+    con lo que quedó pagado (ver "Comprobante en imagen").
 - **Cobros a financieras (`Cobro-…` en `ingresos`)**: un abono que no completa el cobro lo deja en `'parcial'` con
   `monto_recibido`, `diferencia` (recibido − esperado) y `abonos[]` (`monto, fecha, cuenta, soporte` del formato común con
   IMAX, más `fecha_pago, cuenta_bancaria` de siempre); sigue a la vista por el saldo y pasa a `recibido` al completarse.
