@@ -171,7 +171,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   - **Utilidad bruta** = venta de los equipos − su costo. Costo: el de la fila de Equipos si es de esta venta
     (`remision` = la remisión; costo + costo de mantenimiento); si no, el `costo` de la remisión (en el prestado, lo que se le
     paga al prestador). Sin costo no entra y se lista. Accesorios (sin costo registrado) y recargos (cubren comisiones) no entran.
-  - **Ganancia potencial** = precio de 📱 Equipos › Precios (`eqPrecioDe`, modelo + capacidad) − costo de cada retoma recibida
+  - **Ganancia potencial** = precio de 📱 Equipos › Precios (`eqPrecioDe`, modelo + capacidad, precio de usado) − costo de cada retoma recibida
     (valor de la retoma, o el costo de su fila de Equipos + mantenimiento si la fila es de esa retoma: notas
     `Retoma Remision-NNNN ·`). Sin precio no entra; si ya se vendió tampoco (su ganancia está en esa venta). No es dinero todavía.
   - Si Equipos no se puede leer, se avisa y se usan solo los costos de las remisiones, sin precios (nada de una lectura vieja).
@@ -206,8 +206,25 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 - Traído del módulo de IMAX. Vive en la hoja de Google `CONFIG_NEGOCIO.hojaInventario` (`INVENTARIO-EQUIPOS-SKADII`,
   carpeta principal; se crea la primera vez que el administrador guarda algo) con las pestañas **Equipos** (16 columnas,
   `EQ_COLUMNAS`, una fila por IMEI), **Movimientos** (Fecha, IMEI, Equipo, Movimiento, Detalle, Usuario) y **Precios**
-  (Modelo, Capacidad, Precio). Todo se escribe con `valueInputOption: 'RAW'`. `CONFIG_NEGOCIO.preciosEquiposIniciales`
-  siembra Precios al crear la hoja (hoy vacía: la llena el administrador).
+  (Modelo, Capacidad, Precio, Condición). Todo se escribe con `valueInputOption: 'RAW'`.
+- **Lista de precios por condición** (decisión del usuario, dic. 2026: los volantes traen nuevo y seminuevo): la columna
+  Condición dice `Nuevo`, `Usado` (también se lee "Seminuevo") o vacío (vale para los dos; así quedan las filas de antes, que
+  tenían 3 columnas). `eqPrecioDe(modelo, capacidad, condicion)` toma el de la condición del equipo; si no hay, el general;
+  sin condición conocida, el general o el de usado. Un usado nunca toma el precio de nuevo. La caja de 📱 Equipos con nuevos y
+  usados muestra los dos (`eqPrecioGrupo`); el aviso del IMEI en Remisiones y el margen usan la condición del equipo; la
+  ganancia potencial del Resumen usa el de usado. Guardar (`eqGuardarPrecios`) escribe encabezado y filas en una sola
+  llamada y **después** borra lo que sobra abajo (si falla, la lista anterior no se pierde); no se repite modelo + capacidad +
+  condición.
+- **Lista vigente** = `CONFIG_NEGOCIO.preciosEquiposIniciales` (`[modelo, capacidad, precio, condición]`, título en
+  `preciosEquiposTitulo`; hoy "Navidad, dic. 2026", 34 usados y 16 nuevos de los volantes). Siembra Precios al crear la hoja y
+  la carga el botón "📥 Cargar lista vigente" del cuadro (`eqCargarListaVigente`): actualiza el precio de cada modelo +
+  capacidad + condición, agrega los que faltan, reemplaza la fila sin condición de lo que la lista trae por condición y deja lo
+  demás; lo cambiado queda en amarillo (`eq-p-cambio`) y **nada se guarda hasta "Guardar precios"**. Sin precios en la hoja, el
+  cuadro abre con la lista vigente toda en amarillo. Para una lista nueva: reemplazar la lista y su título en `CONFIG_NEGOCIO`.
+  Decisiones del usuario: con SIM física (SF) no se carga aparte (va el precio normal, y el SF solo si es la única versión);
+  los agotados no van; los precios dudosos de los volantes se cargaron tal cual y el administrador los corrige en el cuadro.
+- Modelos como en la retoma: `Air`, `16e`, `17e`, `Duo`. Al leer un texto (`eqParsearEquipo`), "iPhone 17 Air" = `Air` y
+  "iPhone Duo" = `Duo`; un "Air"/"Duo" sin "iPhone" ni número sigue sin leerse. `eqOrdenModelo` pone el Air con los 17.
 - Los asesores ven Disponible y En mantenimiento. El modo administrador (permiso `administrador` + clave) ve costos y
   márgenes, agrega/edita equipos, carga el Excel, edita precios y coteja el conteo; se cierra al salir del módulo o tras
   5 minutos en segundo plano (`eqSalirAdmin`). Guardar equipo, precios, aplicar conteo y deshacer conteo van con `sinDobleToque`.

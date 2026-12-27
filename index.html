@@ -946,6 +946,28 @@
         .eq-caja-num small { display: block; margin-top: 0.15rem; line-height: 1; font-size: 0.6rem; font-weight: 700; color: var(--gray-500, #6b7280); text-transform: uppercase; letter-spacing: 0.05em; }
 
         .eq-caja-precio { display: flex; justify-content: space-between; align-items: center; gap: 0.3rem; font-weight: 700; font-size: 0.88rem; color: var(--gray-800); }
+        /* Lista de precios: modelo arriba; capacidad, condición y precio abajo (en pantalla ancha, una línea) */
+        .eq-precio-fila { display: grid; grid-template-columns: auto auto 1fr 44px; gap: 0.35rem; margin-bottom: 0.45rem;
+            padding-bottom: 0.45rem; border-bottom: 1px solid var(--gray-200); }
+        .eq-precio-fila .eq-p-modelo { grid-column: 1 / 4; grid-row: 1; }
+        .eq-precio-fila .eq-p-precio { grid-column: 3 / 5; }
+        .eq-precio-fila .eq-p-borrar { grid-column: 4; grid-row: 1; border: none; background: var(--gray-200); border-radius: 6px;
+            cursor: pointer; padding: 0; min-height: 44px; }
+        .eq-precio-fila select, .eq-precio-fila input { min-width: 0; padding: 0.5rem 0.4rem; min-height: 44px;
+            border: 2px solid var(--gray-200); border-radius: 8px; font-size: 1rem; font-family: inherit; color: var(--gray-800);
+            background-color: #fff; }
+        .eq-precio-fila input { width: 100%; }
+        .eq-precio-fila select:focus, .eq-precio-fila input:focus { outline: none; border-color: var(--primary); }
+        .eq-precio-enc { display: none; font-size: 0.75rem; font-weight: 600; color: var(--gray-600); border-bottom: none; padding-bottom: 0; margin-bottom: 0.2rem; }
+        .eq-p-cambio { background: #fef9c3; border-radius: 6px; padding: 0.3rem; }
+        @media (min-width: 560px) {   /* pantalla ancha: una sola línea por precio, con encabezado */
+            .eq-precio-fila { grid-template-columns: 1.4fr 1fr 1fr 1.2fr 44px; border-bottom: none; padding-bottom: 0; margin-bottom: 0.35rem; }
+            .eq-precio-fila .eq-p-modelo, .eq-precio-fila .eq-p-precio, .eq-precio-fila .eq-p-borrar { grid-column: auto; grid-row: auto; }
+            .eq-precio-fila select { width: 100%; }
+            .eq-precio-enc { display: grid; }
+        }
+        .eq-precio-cond { display: block; line-height: 1.3; white-space: nowrap; font-size: 0.82rem; }
+        .eq-precio-cond small { font-weight: 500; font-size: 0.7rem; color: var(--gray-600); }
         .eq-caja-precio .eq-sin-precio { font-weight: 500; font-size: 0.72rem; color: var(--gray-500, #6b7280); }
         .eq-caja-flecha {
             display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex-shrink: 0;
@@ -2904,7 +2926,8 @@
                 <h3>💲 Lista de precios</h3>
                 <button class="modal-close" onclick="eqCerrarModal('eq-precios-modal')">×</button>
             </div>
-            <p style="font-size:0.8rem; color:var(--gray-600); margin-bottom:0.6rem;">Precio de venta por modelo y capacidad. Los asesores lo ven junto a cada modelo.</p>
+            <p style="font-size:0.8rem; color:var(--gray-600); margin-bottom:0.6rem;">Precio de venta por modelo, capacidad y condición (nuevo o usado; "Ambos" vale para los dos). Los asesores lo ven junto a cada modelo.</p>
+            <button class="btn btn-primary" id="eq-btn-lista-vigente" style="display:none; margin-bottom:0.6rem; padding:0.6rem;" onclick="eqCargarListaVigente()">📥 Cargar lista vigente</button>
             <div id="eq-precios-filas"></div>
             <button class="btn btn-secondary" style="margin:0.5rem 0; padding:0.6rem;" onclick="eqAgregarFilaPrecio()">➕ Agregar precio</button>
             <button class="btn btn-success" id="eq-btn-guardar-precios" onclick="sinDobleToque(this, 'eq-guardar-precios', eqGuardarPrecios)">💾 Guardar precios</button>
@@ -3070,9 +3093,66 @@
             logoComprobante: 'data:image/png;base64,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',
             tituloHojaRegistro: 'Remisiones SKADIICELL - Registro Automático',   // solo hojas nuevas
             hojaInventario: 'INVENTARIO-EQUIPOS-SKADII',
-            // Módulo Equipos: siembra la pestaña Precios al crear la hoja: [['15 Pro Max', '256 GB', 2480000], ...].
-            // Vacía: el administrador llena la lista en 📱 Equipos → 💲 Lista de precios.
-            preciosEquiposIniciales: [],
+            // Módulo Equipos: lista de precios vigente, [modelo, capacidad, precio, condición] (condición 'Nuevo' o 'Usado';
+            // vacía = vale para las dos). Siembra la pestaña Precios al crear la hoja y la carga el botón "📥 Cargar lista
+            // vigente" de 📱 Equipos → 💲 Lista de precios (el administrador revisa y guarda). Modelo como en 📱 Equipos
+            // ('13 Pro', '17e', 'Air'). Decisiones del usuario (dic. 2026): precio por condición; con SIM física (SF) no se
+            // carga aparte: va el precio normal, y el SF solo cuando es la única versión. Los agotados no van.
+            preciosEquiposTitulo: 'Navidad, dic. 2026',
+            preciosEquiposIniciales: [
+                // Seminuevos (en 📱 Equipos: Usado). Agotado: 13 Pro Max 512 GB.
+                ['12', '64 GB', 949900, 'Usado'],
+                ['12 Pro', '128 GB', 1249900, 'Usado'],   // la imagen decía $1.24.900 (confirmado: $1.249.900)
+                ['12 Pro Max', '128 GB', 1649900, 'Usado'],
+                ['12 Pro Max', '256 GB', 1599900, 'Usado'],   // así en la imagen (menos que el de 128 GB): revisar
+                ['13', '128 GB', 1199900, 'Usado'],
+                ['13', '256 GB', 1449900, 'Usado'],
+                ['13 Pro', '128 GB', 1599900, 'Usado'],
+                ['13 Pro', '256 GB', 1749900, 'Usado'],
+                ['13 Pro Max', '128 GB', 1799900, 'Usado'],
+                ['13 Pro Max', '256 GB', 2099900, 'Usado'],
+                ['14', '128 GB', 1399900, 'Usado'],
+                ['14', '256 GB', 1499900, 'Usado'],
+                ['14 Plus', '128 GB', 1549900, 'Usado'],
+                ['14 Pro', '128 GB', 1749900, 'Usado'],
+                ['14 Pro', '256 GB', 1849900, 'Usado'],
+                ['14 Pro Max', '128 GB', 1899900, 'Usado'],
+                ['14 Pro Max', '256 GB', 2049900, 'Usado'],
+                ['15', '128 GB', 1799900, 'Usado'],
+                ['15', '256 GB', 1949900, 'Usado'],
+                ['15 Plus', '128 GB', 1799900, 'Usado'],
+                ['15 Pro', '128 GB', 2099900, 'Usado'],
+                ['15 Pro', '256 GB', 2199900, 'Usado'],
+                ['15 Pro Max', '256 GB', 2499900, 'Usado'],
+                ['15 Pro Max', '512 GB', 2699900, 'Usado'],
+                ['16', '128 GB', 2249900, 'Usado'],
+                ['16', '256 GB', 2399900, 'Usado'],
+                ['16 Pro', '128 GB', 2499900, 'Usado'],
+                ['16 Pro', '256 GB', 2699900, 'Usado'],
+                ['16 Pro Max', '256 GB', 2949900, 'Usado'],
+                ['16 Pro Max', '512 GB', 3009900, 'Usado'],   // así en la imagen: revisar
+                ['17', '256 GB', 2949900, 'Usado'],
+                ['17 Pro', '256 GB', 3799900, 'Usado'],
+                ['17 Pro Max', '256 GB', 4049900, 'Usado'],
+                ['Air', '256 GB', 2799900, 'Usado'],
+                // Nuevos. Agotados: 14 128 GB, 16e 128 GB, 17 256 GB eSIM y 17 Pro Max 1 TB.
+                ['13', '128 GB', 2049900, 'Nuevo'],
+                ['15', '128 GB', 2479900, 'Nuevo'],   // con SIM física (es la única versión de la lista)
+                ['16', '128 GB', 2849900, 'Nuevo'],
+                ['17', '256 GB', 3599900, 'Nuevo'],   // con SIM física (la eSIM está agotada)
+                ['17e', '256 GB', 2949900, 'Nuevo'],
+                ['Air', '256 GB', 4049900, 'Nuevo'],
+                ['17 Pro', '256 GB', 4599900, 'Nuevo'],   // con SIM física: $4.799.900
+                ['17 Pro', '512 GB', 5049900, 'Nuevo'],
+                ['17 Pro Max', '256 GB', 4849900, 'Nuevo'],   // con SIM física: $5.199.900
+                ['17 Pro Max', '512 GB', 5249900, 'Nuevo'],   // con SIM física: $5.599.900
+                ['18 Pro', '256 GB', 4949900, 'Nuevo'],
+                ['18 Pro', '512 GB', 5699900, 'Nuevo'],
+                ['18 Pro Max', '256 GB', 5349000, 'Nuevo'],   // así en la imagen ($5.349.000): revisar
+                ['18 Pro Max', '512 GB', 6099900, 'Nuevo'],   // con SIM física: $6.899.900
+                ['18 Pro Max', '1 TB', 7449900, 'Nuevo'],
+                ['Duo', '256 GB', 8549900, 'Nuevo'],
+            ],
             // Mantenimientos: valor de "origen" para los equipos de la tienda (los de clientes llevan 'cliente').
             // Se guarda en cada archivo: no cambiarlo después de usarlo.
             origenPropio: 'skadii',
@@ -7568,7 +7648,7 @@
                     const modelo = (delCiclo && e.modelo) || leido.modelo || '';
                     const capacidad = (delCiclo && e.capacidad) || leido.capacidad || '';
                     const costoU = delCiclo ? ((e.costo || 0) > 0 ? e.costo : rt.valor || 0) + (e.costoMant || 0) : rt.valor || 0;
-                    const precioU = modelo && capacidad ? precioDe(modelo, capacidad) : 0;
+                    const precioU = modelo && capacidad ? precioDe(modelo, capacidad, 'Usado') : 0;   // se revende como usado
                     const x = { numero: r.numero, descripcion: rt.descripcion || '-', costo: costoU * cant, precio: precioU * cant,
                         estado: delCiclo && e.estado === 'Vendido' ? 'vendido' : precioU > 0 ? 'ok' : 'sinPrecio' };
                     x.potencial = x.precio - x.costo;
@@ -12267,6 +12347,9 @@
         };
         // Lista de precios inicial: solo siembra la pestaña Precios al crear la hoja (CONFIG_NEGOCIO).
         const EQ_PRECIOS_INICIALES = CONFIG_NEGOCIO.preciosEquiposIniciales || [];
+        const EQ_PRECIOS_ENCABEZADO = ['Modelo', 'Capacidad', 'Precio', 'Condición'];
+        // [modelo, capacidad, precio, condición] tal como va a la hoja (las listas viejas de 3 valores: sin condición)
+        function eqPrecioFilaHoja(f) { return [f[0], f[1], f[2], eqCondicionPrecio(f[3])]; }
         const EQ_DIAS_VERDE = 15, EQ_DIAS_AMARILLO = 30;   // semáforo de rotación: 🟢 ≤15 · 🟡 16–30 · 🔴 >30
         const EQ_CAPACIDADES = ['64 GB', '128 GB', '256 GB', '512 GB', '1 TB', '2 TB'];
         const EQ_COLORES = { GOLD: 'Dorado', DORADO: 'Dorado', SILVER: 'Plateado', PLATEADO: 'Plateado', PLATA: 'Plateado',
@@ -12277,7 +12360,7 @@
 
         let eqSheetId = null;
         let eqEquipos = [];        // [{fila, imei, modelo, capacidad, ...}]
-        let eqPrecios = [];        // [{modelo, capacidad, precio}]
+        let eqPrecios = [];        // [{modelo, capacidad, precio, condicion}] (condicion '' = vale para Nuevo y Usado)
         let eqMovimientos = [];    // [{fecha, imei, equipo, movimiento, detalle, usuario}]
         let eqCargado = false;
         let eqCargadoEn = 0;       // cuándo se leyó el inventario (para el aviso de IMEI en Remisiones)
@@ -12344,20 +12427,27 @@
                 if (m) { capacidad = `${m[1]} GB`; t = t.replace(m[1], ' '); }
             }
             if (capacidad === '1024 GB') capacidad = '1 TB';
+            // "iPhone Air" / "iPhone 17 Air" y "iPhone Duo": en 📱 Equipos el modelo es "Air" o "Duo" (antes "17 Air" quedaba
+            // como "17" con color "Air" y el Duo sin modelo)
+            const especial = (t.match(/\b(AIR|DUO)\b/) || [])[1];
+            let esAir = !!especial;
+            if (esAir) t = t.replace(/\b(AIR|DUO)\b/g, ' ');
             m = t.match(/(?:^|[^\d])(1[1-9])\s*(E)?(?![\dA-Z])/);
-            if (!m) return { esIphone: /IPHONE/.test(t), original, modelo: '', capacidad, color: '', ok: false };
-            const gen = m[1] + (m[2] ? 'e' : '');
-            t = t.replace(m[0], ' ');
-            const variante = /PRO\s+MAX/.test(t) ? 'Pro Max' : /\bPRO\b/.test(t) ? 'Pro'
+            if (esAir && !m && !/IPHONE/.test(t)) esAir = false;   // "Air" / "Duo" sin "iPhone" ni número: como antes
+            if (!m && !esAir) return { esIphone: /IPHONE/.test(t), original, modelo: '', capacidad, color: '', ok: false };
+            const gen = m ? m[1] + (m[2] ? 'e' : '') : '';
+            if (m) t = t.replace(m[0], ' ');
+            const variante = esAir ? '' : /PRO\s+MAX/.test(t) ? 'Pro Max' : /\bPRO\b/.test(t) ? 'Pro'
                 : /\bPLUS\b/.test(t) ? 'Plus' : /\bMINI\b/.test(t) ? 'Mini' : '';
             const NO_COLOR = new Set(['IPHONE', 'PRO', 'MAX', 'PLUS', 'MINI', 'DE', 'BASE', 'GB', 'TB', 'E', 'Y', 'CON', 'NUEVO', 'USADO']);
             const palabras = t.replace(/[^A-Z\s]/g, ' ').split(/\s+/).filter(p => p && !NO_COLOR.has(p));
             const color = palabras.map(p => EQ_COLORES[p] || (p.charAt(0) + p.slice(1).toLowerCase())).join(' ');
-            return { esIphone: true, original, modelo: variante ? `${gen} ${variante}` : gen, capacidad, color, ok: !!capacidad };
+            return { esIphone: true, original, modelo: esAir ? (especial === 'DUO' ? 'Duo' : 'Air') : variante ? `${gen} ${variante}` : gen, capacidad, color, ok: !!capacidad };
         }
 
         // Orden como la lista de precios: 13, 13 Pro, 13 Pro Max, 14 ...
         function eqOrdenModelo(modelo) {
+            if (String(modelo || '').toLowerCase() === 'air') return 1725;   // con los 17: después del 17, antes del 17 Pro
             const m = String(modelo || '').match(/^(\d+)(e)?\s*(.*)$/);
             if (!m) return 99999;
             const variante = { '': 0, 'Mini': 1, 'Plus': 2, 'Pro': 3, 'Pro Max': 4 }[m[3]] ?? 5;
@@ -12375,9 +12465,31 @@
             const s = String(v ?? '').trim().replace(/[.,]\d{1,2}\s*$/, '');
             return parseInt(s.replace(/\D/g, ''), 10) || 0;
         }
-        function eqPrecioDe(modelo, capacidad) {
-            const p = eqPrecios.find(x => x.modelo.toLowerCase() === String(modelo).toLowerCase() && x.capacidad === capacidad);
+        // Condición de la lista de precios: 'Nuevo', 'Usado' (también "Seminuevo") o '' (vale para las dos)
+        function eqCondicionPrecio(v) {
+            const t = String(v || '').trim().toLowerCase();
+            return t === 'nuevo' ? 'Nuevo' : (t === 'usado' || t === 'seminuevo') ? 'Usado' : '';
+        }
+        // Precio de lista de un modelo + capacidad para esa condición; si no hay, el general (sin condición). Si no se sabe
+        // la condición (equipos sin ella), el general o, si no, el de usado. 0 = sin precio de lista.
+        function eqPrecioDe(modelo, capacidad, condicion) {
+            const m = String(modelo || '').toLowerCase(), cond = eqCondicionPrecio(condicion);
+            const filas = eqPrecios.filter(x => String(x.modelo || '').toLowerCase() === m && x.capacidad === capacidad);
+            const de = c => filas.find(x => eqCondicionPrecio(x.condicion) === c);
+            const p = (cond && de(cond)) || de('') || (!cond && de('Usado'));
             return p ? p.precio : 0;
+        }
+        // Precio de una caja (modelo + capacidad): el de la condición de sus equipos, o uno por condición si hay nuevos y
+        // usados. [[etiqueta, precio], ...]; etiqueta '' = un solo precio. [] = sin precio de lista.
+        function eqPrecioGrupo(c) {
+            if (!c.modelo || !c.capacidad) return [];
+            const conds = [...new Set(c.items.map(e => eqCondicionPrecio(e.condicion)))].sort();
+            if (conds.length <= 1) { const p = eqPrecioDe(c.modelo, c.capacidad, conds[0] || ''); return p ? [['', p]] : []; }
+            const partes = conds.map(k => [k || 'Sin condición', eqPrecioDe(c.modelo, c.capacidad, k)]).filter(([, p]) => p > 0);
+            return partes.length === 1 && partes[0][0] === 'Sin condición' ? [['', partes[0][1]]] : partes;
+        }
+        function eqPrecioGrupoTexto(c) {
+            return eqPrecioGrupo(c).map(([k, p]) => (k ? `${k} ` : '') + formatMoney(p)).join(' · ');
         }
         function eqNombre(e) {
             return `iPhone ${e.modelo || '?'} ${e.capacidad || ''} ${e.color || ''}`.replace(/\s+/g, ' ').trim();
@@ -12438,7 +12550,7 @@
             await gapi.client.sheets.spreadsheets.values.batchUpdate({ spreadsheetId: id, resource: { valueInputOption: 'RAW', data: [
                 { range: 'Equipos!A1', values: [EQ_COLUMNAS] },
                 { range: 'Movimientos!A1', values: [['Fecha', 'IMEI', 'Equipo', 'Movimiento', 'Detalle', 'Usuario']] },
-                { range: 'Precios!A1', values: [['Modelo', 'Capacidad', 'Precio'], ...EQ_PRECIOS_INICIALES] }
+                { range: 'Precios!A1', values: [EQ_PRECIOS_ENCABEZADO, ...EQ_PRECIOS_INICIALES.map(eqPrecioFilaHoja)] }
             ] } });
             eqSheetId = id;
             return id;
@@ -12467,11 +12579,12 @@
             const id = await eqBuscarArchivo();
             if (id) {
                 const r = await gapi.client.sheets.spreadsheets.values.batchGet({
-                    spreadsheetId: id, ranges: ['Equipos!A2:P', 'Precios!A2:C', ...(conMovimientos ? ['Movimientos!A2:F'] : [])]
+                    spreadsheetId: id, ranges: ['Equipos!A2:P', 'Precios!A2:D', ...(conMovimientos ? ['Movimientos!A2:F'] : [])]
                 });
                 const [eqs, pre, mov] = r.result.valueRanges.map(v => v.values || []);
                 eqEquipos = eqs.map(eqFilaAObjeto).filter(e => e.imei);
-                eqPrecios = pre.filter(p => p[0]).map(p => ({ modelo: String(p[0]).trim(), capacidad: String(p[1] || '').trim(), precio: eqParsearMonto(p[2]) }));
+                eqPrecios = pre.filter(p => p[0]).map(p => ({ modelo: String(p[0]).trim(), capacidad: String(p[1] || '').trim(),
+                    precio: eqParsearMonto(p[2]), condicion: eqCondicionPrecio(p[3]) }));
                 if (conMovimientos) eqMovimientos = mov.map(m => ({ fecha: m[0] || '', imei: String(m[1] || ''), equipo: m[2] || '', movimiento: m[3] || '', detalle: m[4] || '', usuario: m[5] || '' }));
             } else {
                 eqEquipos = []; eqPrecios = []; eqMovimientos = [];
@@ -12646,7 +12759,8 @@
         function eqRenderGrupo(c, conFlecha) {
             const abierta = eqGruposAbiertos.has(c.clave);
             const n = c.items.length;
-            const precio = c.modelo && c.capacidad ? eqPrecioDe(c.modelo, c.capacidad) : 0;
+            const precios = eqPrecioGrupo(c), precio = eqPrecioGrupoTexto(c);   // uno, o uno por condición (nuevo / usado)
+            const precioCaja = precios.map(([k, p]) => k ? `<span class="eq-precio-cond"><small>${escHtml(k)}</small> ${formatMoney(p)}</span>` : formatMoney(p)).join('');
             const idx = s => { const i = EQ_ESTADOS.indexOf(s); return i < 0 ? 99 : i; };
 
             // Rotación de lo que está en stock: franja 🟢/🟡/🔴 al pie de la caja + aviso de los de más de 30 días
@@ -12672,7 +12786,7 @@
                         </span>
                         <span class="eq-caja-num"><b>${n}</b><small>unid.</small></span>
                     </span>
-                    <span class="eq-caja-precio">${precio ? formatMoney(precio) : '<span class="eq-sin-precio">Sin precio de lista</span>'}<span class="eq-caja-flecha" aria-hidden="true">▼</span></span>
+                    <span class="eq-caja-precio">${precio ? `<span>${precioCaja}</span>` : '<span class="eq-sin-precio">Sin precio de lista</span>'}<span class="eq-caja-flecha" aria-hidden="true">▼</span></span>
                     <span class="eq-colores">${eqHtmlColores(c.items, 3)}</span>
                     ${pie ? `<span class="eq-caja-pie">${pie}</span>` : ''}
                     ${franja}
@@ -12692,7 +12806,7 @@
                     <div class="eq-panel-cab">
                         <div style="min-width:0;">
                             <div class="eq-panel-titulo">${titulo}</div>
-                            <div class="eq-panel-sub">${n} ${n === 1 ? 'equipo' : 'equipos'} · ${precio ? `Precio de lista <b>${formatMoney(precio)}</b>` : 'Sin precio de lista'}</div>${costoProm}
+                            <div class="eq-panel-sub">${n} ${n === 1 ? 'equipo' : 'equipos'} · ${precio ? `Precio de lista <b>${escHtml(precio)}</b>` : 'Sin precio de lista'}</div>${costoProm}
                         </div>
                         <button type="button" class="eq-panel-cerrar" data-clave="${escHtml(c.clave)}" aria-label="Cerrar" onclick="eqToggleGrupo(this, this.dataset.clave)">✕</button>
                     </div>
@@ -12707,7 +12821,7 @@
             const enStock = EQ_ESTADOS_STOCK.includes(e.estado);
             const dias = eqDias(e.fechaIngreso);
             const sem = eqSemaforo(dias);
-            const precio = eqPrecioDe(e.modelo, e.capacidad);
+            const precio = eqPrecioDe(e.modelo, e.capacidad, e.condicion);
             const rotClase = dias == null ? '' : dias <= EQ_DIAS_VERDE ? 'eq-u-verde' : dias <= EQ_DIAS_AMARILLO ? 'eq-u-amarillo' : 'eq-u-rojo';
             const tiempo = enStock
                 ? `<div class="eq-u-tiempo"><b class="${rotClase}">${sem.icono} ${dias ?? '?'} ${dias === 1 ? 'día' : 'días'} en inventario</b> · ingresó ${eqFechaCorta(e.fechaIngreso)}</div>`
@@ -13650,50 +13764,117 @@
         }
 
         // ----- Lista de precios -----
-        function eqPrecioFilaHTML(p) {
-            return `<div class="eq-precio-fila" style="display:grid; grid-template-columns:1.3fr 1fr 1.2fr auto; gap:0.35rem; margin-bottom:0.35rem;">
-                <input type="text" class="eq-p-modelo" value="${escHtml(p.modelo)}" placeholder="15 Pro Max">
-                <select class="eq-p-capacidad">${EQ_CAPACIDADES.map(c => `<option ${c === p.capacidad ? 'selected' : ''}>${c}</option>`).join('')}</select>
-                <input type="text" class="eq-p-precio" inputmode="numeric" value="${p.precio ? new Intl.NumberFormat('es-CO').format(p.precio) : ''}" placeholder="0" oninput="formatearInput(this)">
-                <button type="button" onclick="this.parentElement.remove()" style="border:none; background:var(--gray-200); border-radius:6px; cursor:pointer; padding:0 0.6rem;">🗑️</button>
+        // Cada precio: modelo (arriba) y capacidad, condición y precio (abajo); en pantalla ancha, en una sola línea.
+        // marca: la fila cambió con "Cargar lista vigente" (se resalta hasta guardar).
+        function eqPrecioFilaHTML(p, marca) {
+            const cond = eqCondicionPrecio(p.condicion);
+            return `<div class="eq-precio-fila${marca ? ' eq-p-cambio' : ''}">
+                <input type="text" class="eq-p-modelo" value="${escHtml(p.modelo)}" placeholder="15 Pro Max" aria-label="Modelo">
+                <select class="eq-p-capacidad" aria-label="Capacidad">${EQ_CAPACIDADES.map(c => `<option ${c === p.capacidad ? 'selected' : ''}>${c}</option>`).join('')}</select>
+                <select class="eq-p-condicion" aria-label="Condición">${[['', 'Ambos'], ['Usado', 'Usado'], ['Nuevo', 'Nuevo']]
+                    .map(([v, t]) => `<option value="${v}" ${v === cond ? 'selected' : ''}>${t}</option>`).join('')}</select>
+                <input type="text" class="eq-p-precio" inputmode="numeric" value="${p.precio ? new Intl.NumberFormat('es-CO').format(p.precio) : ''}" placeholder="Precio" aria-label="Precio" oninput="formatearInput(this)">
+                <button type="button" class="eq-p-borrar" aria-label="Quitar este precio" onclick="this.parentElement.remove()">🗑️</button>
             </div>`;
+        }
+        function eqPreciosOrdenar(lista) {
+            const k = { Nuevo: 0, Usado: 1, '': 2 };
+            return lista.slice().sort((a, b) => eqOrdenModelo(a.modelo) - eqOrdenModelo(b.modelo) || String(a.modelo).localeCompare(String(b.modelo))
+                || eqOrdenCapacidad(a.capacidad) - eqOrdenCapacidad(b.capacidad) || k[eqCondicionPrecio(a.condicion)] - k[eqCondicionPrecio(b.condicion)]);
+        }
+        function eqPintarPrecios(lista, marcadas) {
+            document.getElementById('eq-precios-filas').innerHTML = `
+                <div class="eq-precio-fila eq-precio-enc" aria-hidden="true"><span>Modelo</span><span>Capacidad</span>
+                    <span>Condición</span><span>Precio</span><span></span></div>` +
+                eqPreciosOrdenar(lista).map(p => eqPrecioFilaHTML(p, marcadas && marcadas.has(p))).join('');
+        }
+        // Lo que hay escrito en el cuadro (para unirlo con la lista vigente sin perder lo editado)
+        function eqPreciosDelCuadro() {
+            return [...document.querySelectorAll('#eq-precios-filas .eq-precio-fila:not(.eq-precio-enc)')].map(f => ({
+                modelo: f.querySelector('.eq-p-modelo').value.trim(), capacidad: f.querySelector('.eq-p-capacidad').value,
+                condicion: f.querySelector('.eq-p-condicion').value, precio: parsearValor(f.querySelector('.eq-p-precio').value)
+            }));
         }
 
         function eqAbrirPrecios() {
             if (!eqAdmin) return;
-            const lista = (eqPrecios.length ? eqPrecios : EQ_PRECIOS_INICIALES.map(([modelo, capacidad, precio]) => ({ modelo, capacidad, precio })))
-                .slice().sort((a, b) => eqOrdenModelo(a.modelo) - eqOrdenModelo(b.modelo) || eqOrdenCapacidad(a.capacidad) - eqOrdenCapacidad(b.capacidad));
-            document.getElementById('eq-precios-filas').innerHTML = `
-                <div style="display:grid; grid-template-columns:1.3fr 1fr 1.2fr auto; gap:0.35rem; font-size:0.75rem; font-weight:600; color:var(--gray-600); margin-bottom:0.25rem;">
-                    <span>Modelo</span><span>Capacidad</span><span>Precio</span><span></span></div>` + lista.map(eqPrecioFilaHTML).join('');
+            // Sin precios en la hoja: el cuadro abre con la lista vigente, toda en amarillo (aún no está guardada)
+            const lista = eqPrecios.length ? eqPrecios
+                : EQ_PRECIOS_INICIALES.map(([modelo, capacidad, precio, condicion]) => ({ modelo, capacidad, precio, condicion: eqCondicionPrecio(condicion) }));
+            eqPintarPrecios(lista, eqPrecios.length ? null : new Set(lista));
+            const btn = document.getElementById('eq-btn-lista-vigente');
+            if (btn) {
+                btn.style.display = EQ_PRECIOS_INICIALES.length ? 'block' : 'none';
+                btn.textContent = `📥 Cargar lista vigente${CONFIG_NEGOCIO.preciosEquiposTitulo ? ` (${CONFIG_NEGOCIO.preciosEquiposTitulo})` : ''}`;
+            }
             document.getElementById('eq-precios-modal').classList.add('active');
         }
 
+        // Une la lista vigente (CONFIG_NEGOCIO.preciosEquiposIniciales) con lo del cuadro: actualiza el precio de cada
+        // modelo + capacidad + condición, agrega los que faltan y quita la fila sin condición de un modelo + capacidad
+        // que la lista trae por condición. Lo demás (p. ej. modelos que la lista no trae) se queda. Nada se guarda hasta
+        // "Guardar precios"; lo que cambió queda resaltado.
+        function eqCargarListaVigente() {
+            if (!eqAdmin || !EQ_PRECIOS_INICIALES.length) return;
+            const yaMarcadas = new Set([...document.querySelectorAll('#eq-precios-filas .eq-p-cambio')].map(f => f.querySelector('.eq-p-modelo').value.trim()
+                + '|' + f.querySelector('.eq-p-capacidad').value + '|' + f.querySelector('.eq-p-condicion').value));
+            const mc = (m, c) => `${eqNormalizarModelo(m).toLowerCase()}|${c}`;
+            const clave = (m, c, k) => `${mc(m, c)}|${eqCondicionPrecio(k)}`;
+            const conCondicion = new Set(EQ_PRECIOS_INICIALES.filter(f => eqCondicionPrecio(f[3])).map(([m, c]) => mc(m, c)));
+            let quitados = 0;
+            const lista = eqPreciosDelCuadro().filter(p => {
+                if (!p.modelo) return false;
+                const fuera = !eqCondicionPrecio(p.condicion) && conCondicion.has(mc(p.modelo, p.capacidad));
+                if (fuera) quitados++;
+                return !fuera;
+            });
+            const marcadas = new Set();
+            let actualizados = 0, nuevos = 0;
+            EQ_PRECIOS_INICIALES.forEach(([modelo, capacidad, precio, condicion]) => {
+                const k = clave(modelo, capacidad, condicion);
+                const ya = lista.find(p => clave(p.modelo, p.capacidad, p.condicion) === k);
+                if (ya) {
+                    if (ya.precio !== precio) { ya.precio = precio; actualizados++; marcadas.add(ya); }
+                } else {
+                    const p = { modelo, capacidad, precio, condicion: eqCondicionPrecio(condicion) };
+                    lista.push(p); marcadas.add(p); nuevos++;
+                }
+            });
+            // Lo que ya estaba en amarillo (sin guardar) sigue en amarillo
+            lista.forEach(p => { if (yaMarcadas.has(`${p.modelo}|${p.capacidad}|${eqCondicionPrecio(p.condicion)}`)) marcadas.add(p); });
+            eqPintarPrecios(lista, marcadas);
+            const n = (k, uno, varios) => `${k} ${k === 1 ? uno : varios}`;
+            const partes = [actualizados && n(actualizados, 'precio cambiado', 'precios cambiados'), nuevos && n(nuevos, 'nuevo', 'nuevos'),
+                quitados && n(quitados, 'sin condición reemplazado', 'sin condición reemplazados')].filter(Boolean);
+            mostrarToast(partes.length
+                ? `📥 ${partes.join(', ').replace(/, ([^,]*)$/, ' y $1')}. Revise lo marcado en amarillo y toque "Guardar precios".`
+                : eqPrecios.length ? 'ℹ️ La lista ya estaba al día' : 'ℹ️ La lista vigente ya está en el cuadro: toque "Guardar precios" para guardarla', 8000);
+        }
+
         function eqAgregarFilaPrecio() {
-            document.getElementById('eq-precios-filas').insertAdjacentHTML('beforeend', eqPrecioFilaHTML({ modelo: '', capacidad: '128 GB', precio: 0 }));
+            document.getElementById('eq-precios-filas').insertAdjacentHTML('beforeend', eqPrecioFilaHTML({ modelo: '', capacidad: '128 GB', precio: 0, condicion: '' }));
         }
 
         async function eqGuardarPrecios() {
             if (!eqAdmin || eqGuardando) return;
-            const filas = [...document.querySelectorAll('#eq-precios-filas .eq-precio-fila')].map(f => [
-                eqNormalizarModelo(f.querySelector('.eq-p-modelo').value), f.querySelector('.eq-p-capacidad').value,
-                parsearValor(f.querySelector('.eq-p-precio').value)
-            ]).filter(f => f[0]);
+            const filas = eqPreciosDelCuadro().map(p => [eqNormalizarModelo(p.modelo), p.capacidad, p.precio, eqCondicionPrecio(p.condicion)])
+                .filter(f => f[0]);
             if (filas.some(f => !f[2])) { mostrarToast('⚠️ Hay modelos sin precio'); return; }
-            const claves = filas.map(f => `${f[0].toLowerCase()}|${f[1]}`);
-            if (new Set(claves).size !== claves.length) { mostrarToast('⚠️ Hay un modelo y capacidad repetidos'); return; }
+            const claves = filas.map(f => `${f[0].toLowerCase()}|${f[1]}|${f[3]}`);
+            if (new Set(claves).size !== claves.length) { mostrarToast('⚠️ Hay un modelo, capacidad y condición repetidos'); return; }
             eqGuardando = true;
             const btn = document.getElementById('eq-btn-guardar-precios');
             const textoBtn = btn.innerHTML;
             btn.disabled = true; btn.innerHTML = '⏳ Guardando...';
             try {
                 const id = eqSheetId || await eqBuscarArchivo() || await eqCrearArchivo();
-                await gapi.client.sheets.spreadsheets.values.clear({ spreadsheetId: id, range: 'Precios!A2:C' });
-                if (filas.length) {
-                    await gapi.client.sheets.spreadsheets.values.update({
-                        spreadsheetId: id, range: 'Precios!A2', valueInputOption: 'RAW', resource: { values: filas }
-                    });
-                }
+                // Primero se escribe todo (encabezado con la columna Condición, que las hojas de antes no tenían, y los
+                // precios) y después se borra lo que sobra abajo: si algo falla, la lista anterior no queda borrada.
+                await gapi.client.sheets.spreadsheets.values.batchUpdate({ spreadsheetId: id, resource: { valueInputOption: 'RAW', data: [
+                    { range: 'Precios!A1:D1', values: [EQ_PRECIOS_ENCABEZADO] },
+                    ...(filas.length ? [{ range: 'Precios!A2', values: filas }] : [])
+                ] } });
+                await gapi.client.sheets.spreadsheets.values.clear({ spreadsheetId: id, range: `Precios!A${filas.length + 2}:D` });
                 await eqRegistrarMovimientos(id, [['', 'Lista de precios', 'Precios actualizados', `${filas.length} precio(s)`]]);
                 eqCerrarModal('eq-precios-modal');
                 mostrarToast('✅ Lista de precios actualizada');
@@ -14094,7 +14275,7 @@
                 html = 'ℹ️ Este IMEI no está en el inventario de equipos.';
                 fondo = 'var(--gray-100)'; color = 'var(--gray-700)';
             } else if (e.estado === 'Disponible') {
-                const precio = eqPrecioDe(e.modelo, e.capacidad);
+                const precio = eqPrecioDe(e.modelo, e.capacidad, e.condicion);
                 html = `✅ En inventario: <strong>${escHtml(eqNombre(e))}</strong> · Disponible${precio ? ` · Precio de lista ${formatMoney(precio)}` : ''}`;
                 fondo = '#dcfce7'; color = '#166534';
                 const desc = document.getElementById('item-descripcion');
