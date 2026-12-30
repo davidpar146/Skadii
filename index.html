@@ -874,6 +874,12 @@
             border-radius: 999px; padding: 0.05rem 0.4rem;
         }
         .eq-filtro.eq-filtro-activo { background: var(--primary); border-color: var(--primary); color: white; }
+        .eq-filtro-bodega { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-bottom: 0.5rem;
+            padding-bottom: 0.5rem; border-bottom: 1px solid var(--gray-200); }
+        .eq-bod-titulo { flex-basis: 100%; font-size: 0.8rem; font-weight: 700; color: var(--gray-700); }
+        .eq-mini-bodega { background: #e0f2fe; color: #075985; }
+        .eq-u-bodega { font-size: 0.72rem; font-weight: 700; background: #e0f2fe; color: #075985; border-radius: 999px; padding: 0.1rem 0.45rem; }
+        .eq-f-imei-aviso { font-size: 0.78rem; color: #b45309; margin-top: 0.3rem; }
         .eq-filtro.eq-filtro-activo span { background: rgba(255,255,255,0.25); color: white; }
 
         .eq-leyenda { font-size: 0.75rem; color: var(--gray-600); margin: 0 0.1rem 0.3rem; line-height: 1.45; }
@@ -2825,6 +2831,7 @@
             <div class="form-group" style="margin-bottom:0.6rem;">
                 <input type="text" id="eq-buscar" placeholder="🔍 Buscar modelo, color o IMEI..." oninput="eqRender()">
             </div>
+            <div id="eq-filtro-bodega" class="eq-filtro-bodega" style="display:none;"></div>
             <div id="eq-filtros" style="display:flex; flex-wrap:wrap; gap:0.35rem;"></div>
         </div>
         <div id="eq-contenido"></div>
@@ -2860,6 +2867,11 @@
             <div class="form-group">
                 <label>IMEI *</label>
                 <input type="text" id="eq-f-imei" placeholder="15 dígitos">
+                <div id="eq-f-imei-aviso" class="eq-f-imei-aviso" style="display:none;">⚠️ Este IMEI no es válido (deben ser 15 dígitos correctos). Corrígelo mirando el equipo (marca *#06#).</div>
+            </div>
+            <div class="form-group" id="eq-f-bodega-grupo">
+                <label>Bodega *</label>
+                <select id="eq-f-bodega"></select>
             </div>
             <div class="form-row">
                 <div class="form-group">
@@ -2952,6 +2964,7 @@
                 <h3>🧩 Columnas del Excel</h3>
                 <button class="modal-close" onclick="eqCerrarModal('eq-columnas-modal')">×</button>
             </div>
+            <div id="eq-col-bodega-caja"></div>
             <div id="eq-columnas-campos"></div>
             <button class="btn btn-success" id="eq-btn-columnas" style="margin-top:0.75rem;" onclick="sinDobleToque(this, 'eq-columnas', eqContinuarConColumnas)">➡️ Continuar</button>
         </div>
@@ -3093,6 +3106,10 @@
             logoComprobante: 'data:image/png;base64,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',
             tituloHojaRegistro: 'Remisiones SKADIICELL - Registro Automático',   // solo hojas nuevas
             hojaInventario: 'INVENTARIO-EQUIPOS-SKADII',
+            // Módulo Equipos: bodegas donde están los equipos (decisión del usuario, dic. 2026: Skadii y Sirley). La primera es
+            // la principal: allí entran las retomas y los equipos que llegan por garantía, y en ella quedan los equipos que no
+            // tienen bodega en la hoja (los de antes). El nombre se guarda en la columna Bodega: no cambiarlo después de usarlo.
+            bodegas: ['Skadii', 'Sirley'],
             // Módulo Equipos: lista de precios vigente, [modelo, capacidad, precio, condición] (condición 'Nuevo' o 'Usado';
             // vacía = vale para las dos). Siembra la pestaña Precios al crear la hoja y la carga el botón "📥 Cargar lista
             // vigente" de 📱 Equipos → 💲 Lista de precios (el administrador revisa y guarda). Modelo como en 📱 Equipos
@@ -12336,7 +12353,7 @@
         const EQ_ARCHIVO = CONFIG_NEGOCIO.hojaInventario;
         const EQ_COLUMNAS = ['IMEI', 'Modelo', 'Capacidad', 'Color', 'Condición', 'Batería', 'Estado',
             'Fecha ingreso', 'Fecha último movimiento', 'Último movimiento', 'Costo', 'Costo mantenimiento',
-            'Precio venta', 'Remisión', 'Descripción original', 'Notas'];
+            'Precio venta', 'Remisión', 'Descripción original', 'Notas', 'Bodega'];   // Bodega (Q) se agregó después: va al final
         const EQ_ESTADOS = ['Disponible', 'En mantenimiento', 'Por revisar', 'Vendido', 'De baja', 'En consignación'];
         const EQ_ESTADOS_ASESOR = ['Disponible', 'En mantenimiento'];
         const EQ_ESTADOS_STOCK = ['Disponible', 'En mantenimiento', 'Por revisar'];   // cuentan para rotación y valor
@@ -12358,14 +12375,52 @@
             ROJO: 'Rojo', RED: 'Rojo', CELESTE: 'Celeste', GRAFITO: 'Grafito', NATURAL: 'Natural', NARANJA: 'Naranja',
             ORANGE: 'Naranja', AMARILLO: 'Amarillo', TITANIO: 'Titanio', DESERT: 'Desierto', DESIERTO: 'Desierto', ULTRAMAR: 'Ultramar' };
 
+        // ----- Bodegas (CONFIG_NEGOCIO.bodegas; la primera es la principal) -----
+        const EQ_BODEGAS = (CONFIG_NEGOCIO.bodegas || []).map(b => String(b || '').trim()).filter(Boolean);
+        const EQ_BODEGA_PRINCIPAL = EQ_BODEGAS[0] || '';
+        // Para comparar nombres: sin tildes, mayúsculas, "Bodega (de)" ni letras dobles ("Skaddi" = "Skadii")
+        function eqBodegaClave(v) {
+            return eqNormEnc(String(v ?? '').replace(/[_\-.]+/g, ' ')).replace(/^bodega( de)? /, '').replace(/([a-z])\1+/g, '$1');
+        }
+        // "sirley", "Bodega de Sirley" → "Sirley" (el nombre de la lista); lo que no está en la lista queda tal cual
+        function eqBodegaNorm(v) {
+            const t = String(v ?? '').trim();
+            if (!t) return '';
+            const k = eqBodegaClave(t);
+            return EQ_BODEGAS.find(b => eqBodegaClave(b) === k) || t;
+        }
+        // Bodega de un equipo: los que no tienen (los de antes de las bodegas) están en la principal
+        function eqBodegaDe(e) { return eqBodegaNorm(e && e.bodega) || EQ_BODEGA_PRINCIPAL; }
+        // Bodega que nombra un texto (p. ej. el nombre del archivo "Bodega_de_Sirley.xlsx"); '' si ninguna o más de una
+        function eqBodegaDeTexto(texto) {
+            const palabras = ' ' + eqBodegaClave(texto) + ' ';
+            const c = EQ_BODEGAS.filter(b => palabras.includes(' ' + eqBodegaClave(b) + ' '));
+            return c.length === 1 ? c[0] : '';
+        }
+        function eqHayBodegas() { return EQ_BODEGAS.length > 1 || eqEquipos.some(e => !EQ_BODEGAS.includes(eqBodegaDe(e))); }
+        // Las bodegas de la lista y las que aparezcan en la hoja sin estar en ella (escritas a mano)
+        function eqBodegasConocidas() {
+            return [...new Set([...EQ_BODEGAS, ...eqEquipos.map(eqBodegaDe)])].filter(Boolean);
+        }
+        // La columna Bodega (Q) no existía en las hojas de antes: se escribe su nombre la primera vez que se guarda algo
+        const eqColumnaBodegaLista = new Set();
+        async function eqAsegurarColumnaBodega(id) {
+            if (eqColumnaBodegaLista.has(id)) return;
+            await gapi.client.sheets.spreadsheets.values.update({
+                spreadsheetId: id, range: 'Equipos!Q1', valueInputOption: 'RAW', resource: { values: [['Bodega']] }
+            });
+            eqColumnaBodegaLista.add(id);
+        }
+
         let eqSheetId = null;
-        let eqEquipos = [];        // [{fila, imei, modelo, capacidad, ...}]
+        let eqEquipos = [];        // [{fila, imei, modelo, capacidad, ..., bodega}]
         let eqPrecios = [];        // [{modelo, capacidad, precio, condicion}] (condicion '' = vale para Nuevo y Usado)
         let eqMovimientos = [];    // [{fecha, imei, equipo, movimiento, detalle, usuario}]
         let eqCargado = false;
         let eqCargadoEn = 0;       // cuándo se leyó el inventario (para el aviso de IMEI en Remisiones)
         let eqAdmin = null;        // nombre del administrador autenticado (null = vista de asesor)
         let eqFiltro = 'Disponible';
+        let eqFiltroBodega = 'Todas';   // 'Todas' o el nombre de una bodega
         const eqGruposAbiertos = new Set();
         let eqGuardando = false;
         let eqEditandoImei = null; // null = equipo nuevo
@@ -12439,7 +12494,10 @@
             if (m) t = t.replace(m[0], ' ');
             const variante = esAir ? '' : /PRO\s+MAX/.test(t) ? 'Pro Max' : /\bPRO\b/.test(t) ? 'Pro'
                 : /\bPLUS\b/.test(t) ? 'Plus' : /\bMINI\b/.test(t) ? 'Mini' : '';
-            const NO_COLOR = new Set(['IPHONE', 'PRO', 'MAX', 'PLUS', 'MINI', 'DE', 'BASE', 'GB', 'TB', 'E', 'Y', 'CON', 'NUEVO', 'USADO']);
+            // Palabras que no son color: las del modelo y las que traen los nombres del inventario ("SEMI", "SIM FISICA",
+            // "COLOR MORADO", "RETOMA")
+            const NO_COLOR = new Set(['IPHONE', 'PRO', 'MAX', 'PLUS', 'MINI', 'DE', 'BASE', 'GB', 'TB', 'E', 'Y', 'CON', 'NUEVO', 'USADO',
+                'SEMI', 'SEMINUEVO', 'SIM', 'FISICA', 'ESIM', 'DUAL', 'RETOMA', 'COLOR', 'BATERIA', 'BAT', 'IP']);
             const palabras = t.replace(/[^A-Z\s]/g, ' ').split(/\s+/).filter(p => p && !NO_COLOR.has(p));
             const color = palabras.map(p => EQ_COLORES[p] || (p.charAt(0) + p.slice(1).toLowerCase())).join(' ');
             return { esIphone: true, original, modelo: esAir ? (especial === 'DUO' ? 'Duo' : 'Air') : variante ? `${gen} ${variante}` : gen, capacidad, color, ok: !!capacidad };
@@ -12504,13 +12562,13 @@
                 fechaMov: eqFechaISO(g('Fecha último movimiento')), ultimoMov: g('Último movimiento'),
                 costo: eqParsearMonto(g('Costo')), costoMant: eqParsearMonto(g('Costo mantenimiento')),
                 precioVenta: eqParsearMonto(g('Precio venta')), remision: g('Remisión'),
-                original: g('Descripción original'), notas: g('Notas')
+                original: g('Descripción original'), notas: g('Notas'), bodega: g('Bodega').trim()
             };
         }
         function eqObjetoAFila(e) {
             return [e.imei, e.modelo, e.capacidad, e.color, e.condicion || '', e.bateria || '', e.estado,
                 e.fechaIngreso || '', e.fechaMov || '', e.ultimoMov || '', e.costo || '', e.costoMant || '',
-                e.precioVenta || '', e.remision || '', e.original || '', e.notas || ''];
+                e.precioVenta || '', e.remision || '', e.original || '', e.notas || '', eqBodegaDe(e)];
         }
 
         function eqMensajeError(e, base) {
@@ -12553,6 +12611,7 @@
                 { range: 'Precios!A1', values: [EQ_PRECIOS_ENCABEZADO, ...EQ_PRECIOS_INICIALES.map(eqPrecioFilaHoja)] }
             ] } });
             eqSheetId = id;
+            eqColumnaBodegaLista.add(id);   // el encabezado ya trae la columna Bodega
             return id;
         }
 
@@ -12579,7 +12638,7 @@
             const id = await eqBuscarArchivo();
             if (id) {
                 const r = await gapi.client.sheets.spreadsheets.values.batchGet({
-                    spreadsheetId: id, ranges: ['Equipos!A2:P', 'Precios!A2:D', ...(conMovimientos ? ['Movimientos!A2:F'] : [])]
+                    spreadsheetId: id, ranges: ['Equipos!A2:Q', 'Precios!A2:D', ...(conMovimientos ? ['Movimientos!A2:F'] : [])]
                 });
                 const [eqs, pre, mov] = r.result.valueRanges.map(v => v.values || []);
                 eqEquipos = eqs.map(eqFilaAObjeto).filter(e => e.imei);
@@ -12665,7 +12724,21 @@
             const permitidos = eqEstadosPermitidos();
             const filtros = eqAdmin ? [...EQ_ESTADOS, 'Todos'] : [...EQ_ESTADOS_ASESOR, 'Todos'];
             if (!filtros.includes(eqFiltro)) eqFiltro = 'Disponible';
-            const base = eqEquipos.filter(e => eqAdmin || permitidos.includes(e.estado));
+            const visibles = eqEquipos.filter(e => eqAdmin || permitidos.includes(e.estado));
+            // Bodega: "Todas" o una; los conteos de cada botón son de lo que esta persona puede ver
+            const bodegas = eqBodegasConocidas();
+            if (eqFiltroBodega !== 'Todas' && !bodegas.includes(eqFiltroBodega)) eqFiltroBodega = 'Todas';
+            const cajaBod = document.getElementById('eq-filtro-bodega');
+            if (cajaBod) {
+                const mostrar = eqHayBodegas();
+                cajaBod.style.display = mostrar ? '' : 'none';
+                cajaBod.innerHTML = mostrar ? `<span class="eq-bod-titulo">🏬 Bodega</span>` + ['Todas', ...bodegas].map(b => {
+                    const n = b === 'Todas' ? visibles.length : visibles.filter(e => eqBodegaDe(e) === b).length;
+                    return `<button type="button" class="eq-filtro${eqFiltroBodega === b ? ' eq-filtro-activo' : ''}" aria-pressed="${eqFiltroBodega === b}"
+                        onclick="eqSetBodega(${jsArg(b)})">${escHtml(b)} <span>${n}</span></button>`;
+                }).join('') : '';
+            }
+            const base = visibles.filter(e => eqFiltroBodega === 'Todas' || eqBodegaDe(e) === eqFiltroBodega);
             const cuenta = est => est === 'Todos' ? base.length : base.filter(e => e.estado === est).length;
             document.getElementById('eq-filtros').innerHTML = filtros.map(f => `
                 <button type="button" class="eq-filtro${eqFiltro === f ? ' eq-filtro-activo' : ''}" onclick="eqSetFiltro('${f}')">${f} <span>${cuenta(f)}</span></button>`).join('');
@@ -12685,13 +12758,13 @@
             const tile = (titulo, valor, grad, filtro) => `
                 <div ${filtro ? `onclick="eqSetFiltro('${filtro}')"` : ''} style="${filtro ? 'cursor:pointer;' : ''} background:linear-gradient(135deg,${grad}); color:white; border-radius:10px; padding:0.7rem 0.4rem; text-align:center;">
                     <div style="font-size:0.72rem; opacity:0.9;">${titulo}</div>
-                    <div style="font-weight:700; font-size:1.2rem; margin-top:0.15rem;">${valor}</div>
+                    <div style="font-weight:700; font-size:${String(valor).length > 11 ? '0.95rem' : '1.2rem'}; margin-top:0.15rem; overflow-wrap:anywhere;">${valor}</div>
                 </div>`;
             let tiles = tile('📱 Disponibles', enStock.length, '#15803d,#16a34a', 'Disponible') +
                 tile('🔧 En mantenimiento', cuenta('En mantenimiento'), '#d97706,#b45309', 'En mantenimiento') +
                 tile(`🔴 Más de ${EQ_DIAS_AMARILLO} días`, viejos, '#dc2626,#b91c1c', 'Disponible');
             if (eqAdmin) {
-                const valor = eqEquipos.filter(e => EQ_ESTADOS_STOCK.includes(e.estado)).reduce((s, e) => s + (e.costo || 0) + (e.costoMant || 0), 0);
+                const valor = base.filter(e => EQ_ESTADOS_STOCK.includes(e.estado)).reduce((s, e) => s + (e.costo || 0) + (e.costoMant || 0), 0);
                 tiles += tile('🔍 Por revisar', cuenta('Por revisar'), '#4f46e5,#4338ca', 'Por revisar') +
                     tile('💰 Costo en stock', formatMoney(valor), '#1e40af,#1d4ed8', null);
             }
@@ -12700,7 +12773,7 @@
             const q = (document.getElementById('eq-buscar').value || '').toLowerCase().trim();
             const lista = base
                 .filter(e => eqFiltro === 'Todos' || e.estado === eqFiltro)
-                .filter(e => !q || [e.imei, 'iphone ' + e.modelo, e.capacidad, e.color, e.original, e.notas].join(' ').toLowerCase().includes(q));
+                .filter(e => !q || [e.imei, 'iphone ' + e.modelo, e.capacidad, e.color, e.original, e.notas, eqBodegaDe(e)].join(' ').toLowerCase().includes(q));
             const cajas = {};
             lista.forEach(e => {
                 const k = eqClaveCaja(e);
@@ -12719,7 +12792,7 @@
 
             // Qué cajas se ven abiertas. Solo se decide de nuevo cuando cambia la búsqueda, el filtro o el modo;
             // así un eqRender() por otra causa (recarga tras editar, etc.) respeta lo que la persona abrió o cerró.
-            const firma = `${q}|${eqFiltro}|${eqAdmin ? 1 : 0}`;
+            const firma = `${q}|${eqFiltro}|${eqFiltroBodega}|${eqAdmin ? 1 : 0}`;
             if (firma !== eqVistaFirma) {
                 if (q || eqVistaBusqueda) eqGruposAbiertos.clear();                 // empezar, cambiar o borrar la búsqueda
                 if (q && orden.length <= EQ_AUTOABRIR) orden.forEach(c => eqGruposAbiertos.add(c.clave));
@@ -12774,8 +12847,13 @@
             const estados = {};
             c.items.forEach(e => { estados[e.estado] = (estados[e.estado] || 0) + 1; });
             const claves = Object.keys(estados).sort((a, b) => idx(a) - idx(b));
+            const porBodega = {};
+            if (eqFiltroBodega === 'Todas' && eqHayBodegas()) c.items.forEach(e => { const b = eqBodegaDe(e); porBodega[b] = (porBodega[b] || 0) + 1; });
+            const minisBodega = Object.keys(porBodega).length > 1
+                ? Object.entries(porBodega).map(([b, k]) => `<span class="eq-mini eq-mini-bodega">🏬 ${escHtml(b)} ${k}</span>`).join('') : '';
             const pie = (rot.r ? `<span class="eq-mini eq-mini-alerta">🔴 ${rot.r} con +${EQ_DIAS_AMARILLO} días</span>` : '') +
-                (claves.length > 1 ? claves.map(s => `<span class="eq-mini" style="${EQ_ESTADO_ESTILO[s] || 'background:#f3f4f6;'}">${estados[s]} ${escHtml(EQ_ESTADO_CORTO[s] || s)}</span>`).join('') : '');
+                (claves.length > 1 ? claves.map(s => `<span class="eq-mini" style="${EQ_ESTADO_ESTILO[s] || 'background:#f3f4f6;'}">${estados[s]} ${escHtml(EQ_ESTADO_CORTO[s] || s)}</span>`).join('') : '') +
+                minisBodega;
             const caja = `
                 <button type="button" class="eq-caja${abierta ? ' eq-caja-abierta' : ''}${abierta && conFlecha ? ' eq-con-flecha' : ''}" data-clave="${escHtml(c.clave)}"
                     aria-expanded="${abierta}" onclick="eqToggleGrupo(this, this.dataset.clave)">
@@ -12841,7 +12919,8 @@
                     <div class="eq-u-l1">${eqPuntoColor(e.color)}<b>${escHtml(e.color || 'Sin color')}</b>
                         <span class="eq-u-meta">· ${escHtml(e.capacidad || '⚠️ Sin capacidad')}${e.condicion ? ` · <span class="${e.condicion === 'Nuevo' ? 'eq-u-nuevo' : ''}">${escHtml(e.condicion)}</span>` : ''}</span></div>
                     <span class="eq-estado" style="${EQ_ESTADO_ESTILO[e.estado] || 'background:#f3f4f6;'}">${escHtml(e.estado)}</span>
-                    <div class="eq-u-imei"><span>IMEI ${escHtml(e.imei)}</span>${e.bateria ? `<span class="eq-u-bat">🔋 ${escHtml(e.bateria)}</span>` : ''}</div>
+                    <div class="eq-u-imei"><span>IMEI ${escHtml(e.imei)}</span>${e.bateria ? `<span class="eq-u-bat">🔋 ${escHtml(e.bateria)}</span>` : ''}${
+                        eqHayBodegas() ? `<span class="eq-u-bodega">🏬 ${escHtml(eqBodegaDe(e))}</span>` : ''}</div>
                     ${eqAdmin ? `<button type="button" class="eq-u-editar" data-imei="${escHtml(e.imei)}" onclick="eqAbrirEquipo(this.dataset.imei)">✏️ Editar</button>` : ''}
                     <div class="eq-u-resto">${tiempo}${costo}${e.notas ? `<div class="eq-u-nota">📝 ${escHtml(e.notas)}</div>` : ''}</div>
                 </div>`;
@@ -12873,6 +12952,7 @@
         }
 
         function eqSetFiltro(f) { eqFiltro = f; eqRender(); }
+        function eqSetBodega(b) { eqFiltroBodega = b; eqRender(); }
 
         // ----- Administrador -----
         function eqActualizarBarraAdmin() {
@@ -12941,7 +13021,14 @@
             $('eq-equipo-titulo').textContent = e ? `✏️ ${eqNombre(e)}` : '➕ Agregar equipo';
             $('eq-f-estado').innerHTML = EQ_ESTADOS.map(s => `<option>${s}</option>`).join('');
             $('eq-f-imei').value = e ? e.imei : '';
-            $('eq-f-imei').readOnly = !!e;
+            // El IMEI es la llave del equipo: solo se puede corregir si el que hay no es válido (p. ej. de la carga inicial)
+            const imeiMalo = !!e && !eqImeiValido(e.imei);
+            $('eq-f-imei').readOnly = !!e && !imeiMalo;
+            $('eq-f-imei-aviso').style.display = imeiMalo ? '' : 'none';
+            const bodegas = [...new Set([...EQ_BODEGAS, ...(e ? [eqBodegaDe(e)] : [])])].filter(Boolean);
+            $('eq-f-bodega').innerHTML = bodegas.map(b => `<option value="${escHtml(b)}">${escHtml(b)}</option>`).join('');
+            $('eq-f-bodega').value = e ? eqBodegaDe(e) : (eqFiltroBodega !== 'Todas' && bodegas.includes(eqFiltroBodega) ? eqFiltroBodega : EQ_BODEGA_PRINCIPAL);
+            $('eq-f-bodega-grupo').style.display = bodegas.length > 1 ? '' : 'none';
             $('eq-f-modelo').value = e ? e.modelo : '';
             $('eq-f-capacidad').value = e && EQ_CAPACIDADES.includes(e.capacidad) ? e.capacidad : '';
             $('eq-f-color').value = e ? e.color : '';
@@ -12981,16 +13068,23 @@
                 [estado, 'eq-f-estado', 'Estado'], [fechaIngreso, 'eq-f-fecha', 'Fecha de ingreso']
             ])) return;
             const anterior = eqEditandoImei ? eqEquipos.find(x => x.imei === eqEditandoImei) : null;
-            if (!anterior && !confirmarImeiDudoso(imei, 'eq-f-imei')) return;
+            const corrigeImei = !!anterior && imei !== anterior.imei;   // solo se deja si el que había no era válido
+            if ((!anterior || corrigeImei) && !confirmarImeiDudoso(imei, 'eq-f-imei')) return;
+            const bodega = eqBodegaNorm($('eq-f-bodega').value) || EQ_BODEGA_PRINCIPAL;
             const eq = {
-                ...(anterior || {}), imei, modelo, capacidad, estado, fechaIngreso,
+                ...(anterior || {}), imei, modelo, capacidad, estado, fechaIngreso, bodega,
                 color: $('eq-f-color').value.trim(), condicion: $('eq-f-condicion').value, bateria: $('eq-f-bateria').value.trim(),
                 costo: parsearValor($('eq-f-costo').value), costoMant: parsearValor($('eq-f-costomant').value),
                 notas: $('eq-f-notas').value.trim(), fechaMov: eqHoy()
             };
-            const movimiento = !anterior ? 'Ingreso manual'
-                : anterior.estado !== estado ? `Cambio de estado: ${anterior.estado} → ${estado}` : 'Datos actualizados';
+            const cambiosMov = !anterior ? [] : [
+                corrigeImei ? `IMEI corregido: de ${anterior.imei} a ${imei}` : '',
+                anterior.estado !== estado ? `Cambio de estado: ${anterior.estado} → ${estado}` : '',
+                eqBodegaDe(anterior) !== bodega ? `Traslado: ${eqBodegaDe(anterior)} → ${bodega}` : ''
+            ].filter(Boolean);
+            const movimiento = !anterior ? 'Ingreso manual' : cambiosMov.join(' · ') || 'Datos actualizados';
             eq.ultimoMov = movimiento;
+            if (corrigeImei) eq.notas = eqAgregarNota({ notas: eqQuitarNotaImei(eq.notas) }, `IMEI anterior: ${anterior.imei}`);
             eqGuardando = true;
             const btn = $('eq-btn-guardar-equipo');
             const textoBtn = btn.innerHTML;
@@ -12998,20 +13092,21 @@
             try {
                 const id = eqSheetId || await eqBuscarArchivo() || await eqCrearArchivo();
                 const imeis = await eqImeisActuales(id);
-                const pos = imeis.indexOf(imei);
-                if (!anterior && pos >= 0) { mostrarToast('⚠️ Ya hay un equipo con ese IMEI en el inventario'); return; }
+                if ((!anterior || corrigeImei) && imeis.includes(imei)) { mostrarToast('⚠️ Ya hay un equipo con ese IMEI en el inventario'); return; }
+                const pos = imeis.indexOf(anterior ? anterior.imei : imei);
+                await eqAsegurarColumnaBodega(id);
                 if (pos >= 0) {
                     await gapi.client.sheets.spreadsheets.values.update({
-                        spreadsheetId: id, range: `Equipos!A${pos + 2}:P${pos + 2}`, valueInputOption: 'RAW',
+                        spreadsheetId: id, range: `Equipos!A${pos + 2}:Q${pos + 2}`, valueInputOption: 'RAW',
                         resource: { values: [eqObjetoAFila(eq)] }
                     });
                 } else {
                     await gapi.client.sheets.spreadsheets.values.append({
-                        spreadsheetId: id, range: 'Equipos!A:P', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
+                        spreadsheetId: id, range: 'Equipos!A:Q', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
                         resource: { values: [eqObjetoAFila(eq)] }
                     });
                 }
-                await eqRegistrarMovimientos(id, [[imei, eqNombre(eq), movimiento, `Estado: ${estado}`]]);
+                await eqRegistrarMovimientos(id, [[imei, eqNombre(eq), movimiento, `Estado: ${estado}${eqHayBodegas() ? ` · Bodega: ${bodega}` : ''}`]]);
                 eqCerrarModal('eq-equipo-modal');
                 mostrarToast(anterior ? '✅ Equipo actualizado' : '✅ Equipo agregado al inventario');
                 await eqCargar();
@@ -13048,7 +13143,7 @@
             imei: ['imei', 'imei 1', 'imei1', 'imei principal', 'imei / serial', 'imei/serial', 'serial / imei', 'serial imei',
                 'imei o serial', 'numero imei', 'numero de imei', 'no imei', 'nro imei', 'n imei'],
             equipo: ['equipo', 'descripcion', 'descripcion del equipo', 'producto', 'articulo', 'referencia', 'nombre',
-                'nombre del equipo', 'nombre del producto', 'item', 'dispositivo', 'detalle'],
+                'nombre del equipo', 'nombre del producto', 'nombre producto', 'nombre de producto', 'item', 'dispositivo', 'detalle'],
             modelo: ['modelo', 'modelo del equipo', 'linea'],
             capacidad: ['capacidad', 'almacenamiento', 'memoria', 'gb', 'capacidad gb'],
             color: ['color'],
@@ -13058,7 +13153,7 @@
                 'fecha del ultimo movimiento', 'fecha'],
             mov: ['ultimo movimiento'],
             costo: ['costo', 'costo compra', 'costo de compra', 'precio compra', 'precio de compra', 'valor compra',
-                'valor de compra', 'costo unitario', 'valor costo'],
+                'valor de compra', 'costo unitario', 'valor costo', 'costo real', 'valor unitario', 'costo promedio'],
             mant: ['costos de mantenimiento', 'costo mantenimiento', 'costo de mantenimiento', 'costos mantenimiento',
                 'mantenimiento', 'reparacion', 'costo reparacion'],
             tec: ['tecnico'],
@@ -13066,27 +13161,67 @@
                 'condicion de bateria', '% bateria', 'porcentaje bateria', 'estado bateria'],
             cond: ['condicion', 'estado fisico', 'grado', 'calidad', 'estetica'],
             proveedor: ['proveedor'],
-            notas: ['notas', 'nota', 'observaciones', 'observacion', 'comentarios', 'comentario']
+            notas: ['notas', 'nota', 'observaciones', 'observacion', 'comentarios', 'comentario'],
+            bod: ['bodega', 'ubicacion', 'sede', 'almacen', 'punto de venta'],
+            // Existencias (p. ej. "Total en productos" del informe de inventario): 0 = ya no está
+            cant: ['cantidad', 'total en productos', 'existencias', 'existencia', 'stock', 'unidades', 'saldo', 'cant']
         };
         // [campo, nombre en pantalla]: los principales y los de "Más datos"
         const EQ_EXCEL_ETIQUETAS = [['imei', 'IMEI'], ['equipo', 'Equipo / descripción'], ['modelo', 'Modelo'],
             ['capacidad', 'Capacidad'], ['color', 'Color'], ['est', 'Estado'], ['costo', 'Costo'], ['bat', 'Batería'],
             ['cond', 'Condición'], ['fecha', 'Fecha de ingreso']];
         const EQ_EXCEL_ETIQUETAS_MAS = [['prop', 'Propiedad (prestado / consignación)'], ['mant', 'Costo de mantenimiento'],
-            ['mov', 'Último movimiento'], ['tec', 'Técnico'], ['proveedor', 'Proveedor'], ['notas', 'Notas']];
+            ['mov', 'Último movimiento'], ['tec', 'Técnico'], ['proveedor', 'Proveedor'], ['notas', 'Notas'],
+            ['bod', 'Bodega (si el Excel la trae)'], ['cant', 'Cantidad (0 = ya no está)']];
 
         function eqNormEnc(s) {
             return String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
                 .replace(/[._:#°º()\[\]*]/g, ' ').replace(/\s+/g, ' ').trim();
         }
-        // "35 678901 234567 8", "356789012345678 / 357..." (dos SIM) → el primer IMEI; lo que no parezca IMEI queda igual
+        // "35 678901 234567 8", "356789012345678 / 357..." (dos SIM) → el primer IMEI; lo que no parezca IMEI queda igual.
+        // Con letras (el nombre trae el IMEI: "iPhone 12-128- 356962141349051") → el primer número de 8 a 17 dígitos, sin
+        // pegarle los números de antes (quitar los guiones juntaba "12-128-3569…" en un solo número).
         function eqImeiDeExcel(v) {
-            const s = String(v ?? '').replace(/[\s-]/g, '');
+            const crudo = String(v ?? '');
+            if (/[a-z]/i.test(crudo)) {
+                const n = (crudo.match(/\d+/g) || []).find(x => x.length >= 8 && x.length <= 17);
+                if (n) return n;
+            }
+            const s = crudo.replace(/[\s-]/g, '');
             if (/^\d+$/.test(s)) return s;
             const m = s.match(/\d{15}/);
             return m ? m[0] : s;
         }
         function eqEsImei(v) { return /^\d{15}$/.test(eqImeiDeExcel(v)); }
+        // IMEI de verdad: 15 dígitos con el dígito de control correcto (Luhn)
+        function eqImeiValido(v) { const d = String(v ?? ''); return /^\d{15}$/.test(d) && validarLuhn(d); }
+        // Por qué un IMEI no es válido (para la nota del equipo); '' si está bien
+        function eqImeiProblema(imei) {
+            if (eqImeiValido(imei)) return '';
+            if (!/^\d{15}$/.test(imei)) {
+                let pista = '';
+                if (/^\d{14}$/.test(imei)) {   // casi siempre le falta el último dígito (el de control): se sugiere
+                    const d = [...'0123456789'].find(x => validarLuhn(imei + x));
+                    if (d) pista = ` (si le falta el último, sería ${imei}${d})`;
+                }
+                return `IMEI de ${imei.length} dígitos${pista}`;
+            }
+            return 'el IMEI no cuadra (un número mal digitado)';
+        }
+        // Batería del Excel → "87%": "87 %", 0,87 / 0.87 (fracción), "87" o "100%"; lo demás (p. ej. "No muestra") queda igual
+        // Quita la nota "⚠️ Revisar: IMEI de N dígitos…" / "…el IMEI no cuadra…" (ya se corrigió)
+        function eqQuitarNotaImei(notas) {
+            return String(notas || '').replace(/(^|\s*[·|]\s*)⚠️ Revisar: (?:IMEI de \d+ dígitos|el IMEI no cuadra)[^·|]*?(?=\s*[·|]|$)/g, '').replace(/^\s*[·|]\s*/, '').trim();
+        }
+        function eqBateriaDeExcel(v) {
+            const t = String(v ?? '').trim();
+            if (!t) return '';
+            const m = t.match(/^(\d{1,3}(?:[.,]\d+)?)\s*%?$/);
+            if (!m) return t.replace(/\s+%/, '%');
+            let x = parseFloat(m[1].replace(',', '.'));
+            if (!t.includes('%') && x <= 1) x *= 100;   // 0,87 = 87 %
+            return x >= 0 && x <= 100 ? `${Math.round(x)}%` : t;
+        }
         function eqLetraCol(i) {
             let s = '';
             for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s;
@@ -13135,17 +13270,26 @@
                 }
                 return mejorCol;
             };
+            // ¿La mayoría de valores de la columna c cumplen la prueba? (para cuando el nombre trae el IMEI)
+            const mayoria = (c, prueba) => {
+                const vals = datos.map(f => String((f || [])[c] ?? '').trim()).filter(Boolean);
+                return vals.length > 0 && vals.filter(prueba).length >= vals.length * 0.5;
+            };
+            const esNombreIphone = v => { const p = eqParsearEquipo(v); return p.esIphone && !!p.modelo; };
             if (col.imei == null) {
                 const c = porContenido(eqEsImei);
                 if (c >= 0) {
                     col.imei = c;
                     // Sin nombres reconocidos: la fila anterior al primer IMEI hace de encabezado (o no hay, -1)
                     if (!mejor) enc = filas.findIndex(f => eqEsImei((f || [])[c])) - 1;
+                } else if (col.equipo != null && mayoria(col.equipo, eqEsImei)) {
+                    col.imei = col.equipo;   // "iPhone 13 Pro 128- 356942286081438": el IMEI va en el nombre
                 }
             }
             if (col.equipo == null && col.modelo == null) {
-                const c = porContenido(v => { const p = eqParsearEquipo(v); return p.esIphone && !!p.modelo; });
+                const c = porContenido(esNombreIphone);
                 if (c >= 0) col.equipo = c;
+                else if (col.imei != null && mayoria(col.imei, esNombreIphone)) col.equipo = col.imei;   // el nombre trae el IMEI
             }
             return { enc, col };
         }
@@ -13185,19 +13329,28 @@
 
         // filas: valores de la hoja del Excel · mapa: { enc, col } (eqDetectarColumnas o lo elegido por el administrador)
         // soloImei: para el conteo, que puede traer solo la lista de IMEI
-        function eqInterpretarExcel(filas, mapa, { soloImei = false } = {}) {
+        // bodega: la de estos equipos (la elige el administrador); una columna Bodega del Excel manda sobre ella
+        function eqInterpretarExcel(filas, mapa, { soloImei = false, bodega = '' } = {}) {
             mapa = mapa || eqDetectarColumnas(filas);
             const c = mapa.col || {};
             if (eqColumnasFaltan(soloImei ? 'cotejar' : 'importar', c)) throw new Error('El Excel no tiene las columnas "IMEI" y "Equipo"');
             const v = (f, i) => i != null && i >= 0 ? String((f || [])[i] ?? '').trim() : '';
             const nuevos = [], omitidos = [], vistos = new Set();
             filas.slice(mapa.enc + 1).forEach(f => {
-                const imei = eqImeiDeExcel(v(f, c.imei));
-                const desc = eqDescripcionFila(f, c);
+                let imei = eqImeiDeExcel(v(f, c.imei));
+                let desc = eqDescripcionFila(f, c);
+                // El nombre traía el IMEI: se le quita ("iPhone 13 Pro 128- 3569…" → "iPhone 13 Pro 128")
+                if (imei.length >= 8 && desc.includes(imei)) desc = desc.replace(imei, ' ').replace(/[\s\-–—:#/]+$/, '').replace(/\s+/g, ' ').trim();
+                if (/\D/.test(imei)) imei = '';   // texto que no es un IMEI (p. ej. "IP 128GB AZUL RETOMA" sin número)
                 if (!imei && !desc) return;
                 if (!imei) { omitidos.push(`${desc}: sin IMEI`); return; }
+                const cant = c.cant != null && c.cant >= 0 && v(f, c.cant) !== '' ? parseFloat(v(f, c.cant).replace(',', '.')) : null;
+                if (cant === 0) { omitidos.push(`${desc || 'Sin nombre'} (${imei}): sin existencias (cantidad 0)`); return; }
                 if (/consignaci|prestad/i.test(v(f, c.prop))) { omitidos.push(`${desc || imei} (${imei}): equipo prestado`); return; }
-                const p = desc || !soloImei ? eqParsearEquipo(desc) : { esIphone: true, modelo: '', capacidad: '', color: '', ok: true };
+                // Lo que va entre paréntesis es una nota, no parte del nombre: "(-$95,000.00 accesorios facturados aparte)"
+                const notasNombre = [...desc.matchAll(/\(([^)]*)\)/g)].map(m => m[1].trim()).filter(Boolean);
+                const descLimpia = desc.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+                const p = desc || !soloImei ? eqParsearEquipo(descLimpia) : { esIphone: true, modelo: '', capacidad: '', color: '', ok: true };
                 if (!p.esIphone) { omitidos.push(`${desc || 'Sin nombre'} (${imei}): no es iPhone`); return; }
                 if (vistos.has(imei)) { omitidos.push(`${desc || 'Sin nombre'} (${imei}): IMEI repetido en el Excel`); return; }
                 vistos.add(imei);
@@ -13212,12 +13365,32 @@
                 if (v(f, c.proveedor)) notas.push(`Proveedor: ${v(f, c.proveedor)}`);
                 if (v(f, c.notas)) notas.push(v(f, c.notas));
                 if (!p.ok) notas.push('⚠️ Revisar: el nombre no trae capacidad');
+                const nomU = descLimpia.toUpperCase();
+                if (/\bMAX\b/.test(nomU) && !/\bPRO\b/.test(nomU)) notas.push('⚠️ Revisar el modelo: el nombre dice "Max" sin "Pro"');
+                if (/SIM\s*F[IÍ]SIC/.test(nomU)) notas.push('SIM física');
+                notasNombre.forEach(n => notas.push(`Nota del Excel: ${n}`));
+                if (cant != null && cant > 1) notas.push(`⚠️ El Excel dice ${cant} unidades con este IMEI`);
+                // Costo negativo (p. ej. un descuento mal registrado): no se carga como costo, se deja la nota
+                const costoTxt = v(f, c.costo);
+                let costo = eqParsearMonto(costoTxt);
+                if (costo && /^\s*[-−]|^\s*\(.*\)\s*$|[-−]\s*\$/.test(costoTxt)) { notas.push(`⚠️ Costo negativo en el Excel (${costoTxt}): revisar`); costo = 0; }
+                // IMEI incompleto o mal digitado: no se ofrece para la venta hasta corregirlo (✏️ Editar deja cambiarlo)
+                const problemaImei = soloImei ? '' : eqImeiProblema(imei);
+                if (problemaImei) {
+                    notas.push(`⚠️ Revisar: ${problemaImei}`);
+                    if (estado === 'Disponible') estado = 'Por revisar';
+                }
+                // Condición y batería: de su columna o, si no hay, de lo que diga el nombre ("SEMI", "75%")
+                const condicion = v(f, c.cond) || (/\bSEMI(NUEVO)?\b|\bUSADO\b/.test(nomU) ? 'Usado' : /\bNUEVO\b/.test(nomU) ? 'Nuevo' : '');
+                const batNombre = (descLimpia.match(/\b(\d{2,3})\s*%/) || [])[1];
+                const bateria = eqBateriaDeExcel(v(f, c.bat)) || (batNombre && +batNombre <= 100 ? `${batNombre}%` : '');
                 const fecha = eqFechaISO(v(f, c.fecha)) || eqHoy();   // sin fecha de ingreso: se usa la del último movimiento
                 nuevos.push({
-                    imei, modelo: p.modelo, capacidad: p.capacidad, color: p.color, condicion: v(f, c.cond),
-                    bateria: v(f, c.bat).replace(/\s+%/, '%'), estado, fechaIngreso: fecha, fechaMov: fecha,
-                    ultimoMov: v(f, c.mov) || 'Carga inicial', costo: eqParsearMonto(v(f, c.costo)), costoMant: eqParsearMonto(v(f, c.mant)),
-                    precioVenta: 0, remision: '', original: desc || 'Sin nombre en el Excel', notas: notas.join(' · ')
+                    imei, modelo: p.modelo, capacidad: p.capacidad, color: p.color, condicion,
+                    bateria, estado, fechaIngreso: fecha, fechaMov: fecha,
+                    ultimoMov: v(f, c.mov) || 'Carga inicial', costo, costoMant: eqParsearMonto(v(f, c.mant)),
+                    precioVenta: 0, remision: '', original: desc || 'Sin nombre en el Excel', notas: notas.join(' · '),
+                    bodega: eqBodegaNorm(v(f, c.bod)) || bodega || ''
                 });
             });
             return { nuevos, omitidos };
@@ -13263,10 +13436,14 @@
                 if (!filas.some(f => (f || []).some(x => String(x ?? '').trim()))) throw new Error('El archivo está vacío');
                 const mapa = eqColumnasRecordadas(filas) || eqDetectarColumnas(filas);
                 const falta = eqColumnasFaltan(accion, mapa.col);
-                if (accion === 'cotejar' && !falta) {
-                    await eqAbrirCotejo(eqInterpretarExcel(filas, mapa, { soloImei: true }).nuevos, eqTextoColumnas({ ...mapa, filas }));
+                // Bodega: la que nombre el archivo ("Bodega_de_Sirley.xlsx"); si no, la del filtro de la vista
+                const bodega = eqBodegaDeTexto(archivo.name) || (eqFiltroBodega !== 'Todas' && EQ_BODEGAS.includes(eqFiltroBodega) ? eqFiltroBodega : '');
+                // Con varias bodegas el conteo siempre pasa por el cuadro: un conteo con la bodega equivocada
+                // mandaría a Por revisar los equipos de la otra
+                if (accion === 'cotejar' && !falta && !eqVariasBodegas(mapa.col)) {
+                    await eqAbrirCotejo(eqInterpretarExcel(filas, mapa, { soloImei: true, bodega: EQ_BODEGA_PRINCIPAL }).nuevos, eqTextoColumnas({ ...mapa, filas }));
                 } else {
-                    eqPedirColumnas(accion, filas, mapa, !falta);
+                    eqPedirColumnas(accion, filas, mapa, !falta, bodega);
                 }
             } catch (e) {
                 console.error('Error leyendo el Excel de equipos:', e);
@@ -13278,12 +13455,40 @@
         }
 
         // ----- Revisar / elegir las columnas (modal eq-columnas-modal) -----
-        let eqColPend = null;   // { accion, filas, enc, col, auto }: el Excel leído que espera "Continuar"
+        let eqColPend = null;   // { accion, filas, enc, col, auto, bodega }: el Excel leído que espera "Continuar"
 
-        function eqPedirColumnas(accion, filas, mapa, auto) {
-            eqColPend = { accion, filas, enc: mapa.enc, col: { ...mapa.col }, auto };
+        function eqPedirColumnas(accion, filas, mapa, auto, bodega = '') {
+            eqColPend = { accion, filas, enc: mapa.enc, col: { ...mapa.col }, auto, bodega: EQ_BODEGAS.length > 1 ? bodega : EQ_BODEGA_PRINCIPAL };
             eqRenderColumnas();
             document.getElementById('eq-columnas-modal').classList.add('active');
+        }
+
+        // ¿Hay que elegir la bodega? Con más de una en la lista, salvo que el Excel traiga su columna
+        function eqVariasBodegas(col) { return EQ_BODEGAS.length > 1 && (col.bod == null || col.bod < 0); }
+        function eqColBodegaFalta(p) { return eqVariasBodegas(p.col) && !p.bodega ? 'Elige la bodega de estos equipos' : ''; }
+
+        function eqRenderColBodega() {
+            const p = eqColPend, caja = document.getElementById('eq-col-bodega-caja');
+            if (!p || !caja) return;
+            if (EQ_BODEGAS.length < 2) { caja.innerHTML = ''; return; }
+            const conColumna = !eqVariasBodegas(p.col);
+            caja.innerHTML = `<div class="form-group eq-col-bodega" style="margin-bottom:0.6rem;">
+                <label>🏬 Bodega de estos equipos${conColumna ? '' : ' *'}</label>
+                <div id="eq-col-bodegas" role="radiogroup" style="display:flex; flex-wrap:wrap; gap:0.35rem;">${EQ_BODEGAS.map(b => `
+                    <button type="button" role="radio" aria-checked="${p.bodega === b}" class="eq-filtro${p.bodega === b ? ' eq-filtro-activo' : ''}"
+                        onclick="eqColBodegaElegir(${jsArg(b)})">${escHtml(b)}</button>`).join('')}</div>
+                <div style="font-size:0.78rem; color:var(--gray-600); margin-top:0.3rem;">${conColumna
+                    ? 'El Excel trae la columna Bodega: manda la de cada fila. Esta se usa solo en las filas que no la traen.'
+                    : p.accion === 'cotejar' ? 'Solo se revisan los Disponibles de esta bodega; los de la otra no se tocan.'
+                    : 'Todos los equipos de este Excel quedan en esta bodega (se puede cambiar uno por uno en ✏️ Editar).'}</div></div>`;
+        }
+
+        function eqColBodegaElegir(b) {
+            if (!eqColPend) return;
+            eqColPend.bodega = b;
+            document.getElementById('eq-col-bodegas')?.classList.remove('campo-faltante');
+            eqRenderColBodega();
+            eqColumnasVista();
         }
 
         function eqRenderColumnas() {
@@ -13322,6 +13527,7 @@
                     ${EQ_EXCEL_ETIQUETAS_MAS.map(selector).join('')}
                 </details>
                 <div id="eq-col-vista"></div>`;
+            eqRenderColBodega();
             eqColumnasVista();
         }
 
@@ -13334,7 +13540,7 @@
             });
             const enc = parseInt(document.getElementById('eq-col-enc').value, 10);
             if (enc !== p.enc) { p.enc = enc; eqRenderColumnas(); }   // cambian los nombres y ejemplos de cada columna
-            else eqColumnasVista();
+            else { eqRenderColBodega(); eqColumnasVista(); }   // la columna Bodega cambia si hay que elegirla
         }
 
         function eqColumnasVista() {
@@ -13343,18 +13549,23 @@
             if (!p || !caja) return;
             const falta = eqColumnasFaltan(p.accion, p.col);
             if (falta) { caja.innerHTML = `<p style="font-size:0.85rem; color:var(--danger); font-weight:600;">⚠️ ${escHtml(falta)}</p>`; return; }
-            const interp = eqInterpretarExcel(p.filas, p, { soloImei: p.accion === 'cotejar' });
+            const interp = eqInterpretarExcel(p.filas, p, { soloImei: p.accion === 'cotejar', bodega: p.bodega });
             // Al cargar, lo vendido o dado de baja no entra al inventario: se cuenta como omitido
             const nuevos = p.accion === 'importar' ? interp.nuevos.filter(e => e.estado !== 'Vendido' && e.estado !== 'De baja') : interp.nuevos;
             const omitidos = interp.omitidos.length + interp.nuevos.length - nuevos.length;
-            const raros = nuevos.filter(e => !/^\d{15}$/.test(e.imei)).length;
+            const raros = nuevos.filter(e => !eqImeiValido(e.imei)).length;
+            const faltaBodega = eqColBodegaFalta(p);
+            const bodegas = [...new Set(nuevos.map(e => e.bodega || EQ_BODEGA_PRINCIPAL))].filter(Boolean);
             caja.innerHTML = `
                 <div style="background:var(--gray-50); border-radius:8px; padding:0.6rem 0.7rem; font-size:0.8rem;">
-                    <div style="font-weight:600; margin-bottom:0.3rem;">Vista previa: ${nuevos.length} equipo(s)${omitidos ? ` · ${omitidos} omitido(s)` : ''}</div>
+                    <div style="font-weight:600; margin-bottom:0.3rem;">Vista previa: ${nuevos.length} equipo(s)${omitidos ? ` · ${omitidos} omitido(s)` : ''}${
+                        EQ_BODEGAS.length > 1 && !faltaBodega && bodegas.length ? ` · 🏬 ${escHtml(bodegas.join(', '))}` : ''}</div>
+                    ${faltaBodega ? `<div style="color:var(--danger); font-weight:600; margin-bottom:0.3rem;">⚠️ ${escHtml(faltaBodega)} (arriba)</div>` : ''}
                     ${nuevos.slice(0, 5).map(e => `<div>• ${escHtml(e.imei)} · ${escHtml(e.modelo ? eqNombre(e) : e.original)} · ${escHtml(e.estado)}</div>`).join('')
                         || '<div>Con estas columnas no se lee ningún equipo.</div>'}
                     ${nuevos.length > 5 ? `<div style="color:var(--gray-500);">… y ${nuevos.length - 5} más</div>` : ''}
-                    ${raros ? `<div style="color:#b45309; margin-top:0.3rem;">⚠️ ${raros} IMEI no tienen 15 dígitos: revisa que la columna del IMEI sea la correcta.</div>` : ''}
+                    ${raros ? `<div style="color:#b45309; margin-top:0.3rem;">⚠️ ${raros} IMEI no son válidos (incompletos o mal digitados)${p.accion === 'importar'
+                        ? ': entran en Por revisar con una nota, para corregirlos en ✏️ Editar mirando el equipo' : ''}${raros > nuevos.length / 2 ? '. Revisa que la columna del IMEI sea la correcta.' : '.'}</div>` : ''}
                 </div>`;
         }
 
@@ -13364,7 +13575,9 @@
             eqColumnasCambiar();
             const falta = eqColumnasFaltan(p.accion, p.col);
             if (falta) { mostrarToast('⚠️ ' + falta); return; }
-            const interp = eqInterpretarExcel(p.filas, p, { soloImei: p.accion === 'cotejar' });
+            const faltaBodega = eqColBodegaFalta(p);
+            if (faltaBodega) { marcarCampoFaltante('eq-col-bodegas', '⚠️ ' + faltaBodega); return; }
+            const interp = eqInterpretarExcel(p.filas, p, { soloImei: p.accion === 'cotejar', bodega: p.bodega });
             if (!interp.nuevos.length) { mostrarToast('⚠️ Con estas columnas no se lee ningún equipo'); return; }
             eqGuardando = true;
             try {
@@ -13400,16 +13613,22 @@
                 aAgregar.push(e);
             });
             if (aAgregar.length) {
+                await eqAsegurarColumnaBodega(id);
                 await gapi.client.sheets.spreadsheets.values.append({
-                    spreadsheetId: id, range: 'Equipos!A:P', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
+                    spreadsheetId: id, range: 'Equipos!A:Q', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
                     resource: { values: aAgregar.map(eqObjetoAFila) }
                 });
-                await eqRegistrarMovimientos(id, aAgregar.map(e => [e.imei, eqNombre(e), 'Carga inicial desde Excel', `Estado: ${e.estado}`]));
+                await eqRegistrarMovimientos(id, aAgregar.map(e => [e.imei, eqNombre(e), 'Carga inicial desde Excel',
+                    `Estado: ${e.estado}${EQ_BODEGAS.length > 1 ? ` · Bodega: ${eqBodegaDe(e)}` : ''}`]));
             }
+            const bodegasAgregadas = [...new Set(aAgregar.map(eqBodegaDe))].filter(Boolean);
+            const imeiMalos = aAgregar.filter(e => !eqImeiValido(e.imei)).length;
             const sinCap = aAgregar.filter(e => !e.capacidad).length;
             const porRevisar = aAgregar.filter(e => /Estado en el Excel:/.test(e.notas)).length;
             document.getElementById('eq-import-resultado').innerHTML = `
-                <p style="font-weight:600; color:var(--success); margin-bottom:0.5rem;">✅ ${aAgregar.length} equipo(s) agregados al inventario</p>
+                <p style="font-weight:600; color:var(--success); margin-bottom:0.5rem;">✅ ${aAgregar.length} equipo(s) agregados al inventario${
+                    EQ_BODEGAS.length > 1 && bodegasAgregadas.length ? ` · 🏬 Bodega ${escHtml(bodegasAgregadas.join(', '))}` : ''}</p>
+                ${imeiMalos ? `<p style="font-size:0.85rem; margin-bottom:0.4rem; color:#b45309;">⚠️ ${imeiMalos} con el IMEI incompleto o mal digitado: quedan en Por revisar; corrígelos en ✏️ Editar mirando el equipo (marca *#06#)</p>` : ''}
                 ${yaEstaban ? `<p style="font-size:0.85rem; margin-bottom:0.4rem;">↩️ ${yaEstaban} ya estaban en el inventario (no se tocaron)</p>` : ''}
                 ${sinCap ? `<p style="font-size:0.85rem; margin-bottom:0.4rem; color:#b45309;">⚠️ ${sinCap} sin capacidad en el nombre: quedan en el inventario marcados para revisar (✏️ Editar)</p>` : ''}
                 ${porRevisar ? `<p style="font-size:0.85rem; margin-bottom:0.4rem; color:#b45309;">⚠️ ${porRevisar} con un estado que la app no conoce: quedan en Por revisar con el estado del Excel en las notas</p>` : ''}
@@ -13490,8 +13709,11 @@
 
         // Equipo de la app cuyo IMEI es el de `e` con un dígito mal digitado: del mismo modelo y que ya no viene en el
         // Excel (enExcel: IMEIs del archivo). Solo si hay exactamente uno; si no, null.
+        // También el IMEI de 14 dígitos de la app al que le faltaba el último (el Excel trae los 15).
         function eqImeiCorregidoDe(e, equipos, enExcel) {
-            const c = equipos.filter(x => !enExcel.has(x.imei) && eqUnDigitoDistinto(x.imei, e.imei) && (!e.modelo || x.modelo === e.modelo));
+            const faltabaUltimo = (a, b) => a.length === 14 && b.length === 15 && b.startsWith(a);
+            const c = equipos.filter(x => !enExcel.has(x.imei) && (eqUnDigitoDistinto(x.imei, e.imei) || faltabaUltimo(x.imei, e.imei))
+                && (!e.modelo || x.modelo === e.modelo));
             return c.length === 1 ? c[0] : null;
         }
 
@@ -13502,7 +13724,9 @@
         //    corregirlo (y pasa a Disponible si en el Excel está Disponible). Si no y está Disponible, solo se avisa
         //  · Disponible en la app que no está Disponible en el Excel → pasa a Por revisar. Si son muchos (más de 10 y
         //    más del 20 % de los Disponibles) el archivo seguramente está incompleto: quedan sin marcar
-        function eqCompararConteo(contados, equipos, todos = contados) {
+        //  · con bodegas (alcance: Set de bodegas del conteo): solo se revisan los Disponibles de esas bodegas, y un
+        //    equipo contado que en la app está en otra bodega se propone trasladar
+        function eqCompararConteo(contados, equipos, todos = contados, alcance = null) {
             const porImei = new Map(equipos.map(e => [e.imei, e]));
             const contadosSet = new Set(contados.map(c => c.imei));
             const enExcel = new Map(todos.map(t => [t.imei, t]));
@@ -13511,6 +13735,9 @@
             contados.forEach(c => {
                 const e = porImei.get(c.imei);
                 if (e && e.estado !== 'Disponible') cambios.push({ tipo: 'disponible', imei: e.imei, nombre: eqNombre(e), antes: e.estado, marcado: !delicado(e.estado) });
+                if (e && alcance && eqBodegaDe(c) && eqBodegaDe(e) !== eqBodegaDe(c)) {
+                    cambios.push({ tipo: 'traslado', imei: e.imei, nombre: eqNombre(e), antes: e.estado, de: eqBodegaDe(e), a: eqBodegaDe(c), marcado: !delicado(e.estado) });
+                }
             });
             todos.forEach(c => {
                 if (porImei.has(c.imei)) return;
@@ -13523,7 +13750,7 @@
                     cambios.push({ tipo: 'falta', imei: c.imei, nombre: c.original || eqNombre(c), marcado: false });
                 }
             });
-            const disponibles = equipos.filter(e => e.estado === 'Disponible');
+            const disponibles = equipos.filter(e => e.estado === 'Disponible' && (!alcance || alcance.has(eqBodegaDe(e))));
             const revisar = disponibles.filter(e => !contadosSet.has(e.imei) && !usados.has(e.imei));
             const muchos = revisar.length > 10 && revisar.length > disponibles.length * 0.2;
             revisar.forEach(e => cambios.push({ tipo: 'revisar', imei: e.imei, nombre: eqNombre(e), antes: e.estado,
@@ -13560,14 +13787,18 @@
             if (!contados.length) throw new Error('El Excel no trae equipos en estado Disponible');
             await eqLeerInventario();
             eqRender();
-            eqConteoCambios = eqCompararConteo(contados, eqEquipos, todos);
-            eqRenderConteo(contados.length, eqEquipos.filter(e => e.estado === 'Disponible').length);
+            // Bodegas que cubre el Excel (la elegida o las de su columna Bodega): solo se revisan sus Disponibles
+            const bodegas = new Set(todos.map(eqBodegaDe).filter(Boolean));
+            const alcance = bodegas.size ? bodegas : null;
+            eqConteoCambios = eqCompararConteo(contados, eqEquipos, todos, alcance);
+            eqRenderConteo(contados.length, eqEquipos.filter(e => e.estado === 'Disponible' && (!alcance || alcance.has(eqBodegaDe(e)))).length,
+                eqHayBodegas() && alcance ? [...alcance] : null);
             if (textoColumnas) document.getElementById('eq-conteo-resultado').insertAdjacentHTML('beforeend',
                 `<p style="font-size:0.72rem; color:var(--gray-500); margin-top:0.5rem;">Columnas leídas: ${escHtml(textoColumnas)}</p>`);
             document.getElementById('eq-conteo-modal').classList.add('active');
         }
 
-        function eqRenderConteo(nContados, nDisponibles) {
+        function eqRenderConteo(nContados, nDisponibles, bodegas = null) {
             const item = (c, i, detalle) => `
                 <label style="display:flex; gap:0.5rem; align-items:flex-start; padding:0.45rem 0.55rem; border:1px solid var(--gray-200); border-radius:8px; margin-bottom:0.35rem; cursor:pointer;">
                     <input type="checkbox" class="eq-conteo-chk" data-i="${i}" ${c.marcado ? 'checked' : ''} style="margin-top:0.2rem; width:auto;">
@@ -13585,10 +13816,12 @@
             const revisar = eqConteoCambios.filter(c => c.tipo === 'revisar');
             const muchos = revisar.length && revisar.every(c => !c.marcado);
             document.getElementById('eq-conteo-resultado').innerHTML = `
+                ${bodegas ? `<p style="font-size:0.88rem; margin-bottom:0.3rem;">🏬 Bodega: <strong>${escHtml(bodegas.join(', '))}</strong> · solo se revisan sus Disponibles</p>` : ''}
                 <p style="font-size:0.88rem; margin-bottom:0.3rem;">📦 Disponibles en el Excel: <strong>${nContados}</strong> · Disponibles en la app: <strong>${nDisponibles}</strong></p>
                 ${!eqConteoCambios.length ? '<p style="font-weight:600; color:var(--success);">✅ Todo cuadra: los disponibles de la app coinciden con el Excel.</p>' : ''}
                 ${hayCambios ? '<p style="font-size:0.8rem; color:var(--gray-600);">Revisa la lista y desmarca lo que no quieras cambiar. Solo se corrigen los Disponibles.</p>' : ''}
                 ${seccion('✅ En el Excel están Disponibles: pasan a Disponible', 'disponible', c => `IMEI ${escHtml(c.imei)} · en la app estaba: ${escHtml(c.antes)}${aviso(c)}`)}
+                ${seccion('🏬 Están en otra bodega en la app: se trasladan', 'traslado', c => `IMEI ${escHtml(c.imei)} · en la app: ${escHtml(c.de)} → en el Excel: <strong>${escHtml(c.a)}</strong>${aviso(c)}`)}
                 ${seccion('🔢 IMEI mal digitado: se corrige', 'imei', c => `En la app: ${escHtml(c.imei)} → en el Excel: <strong>${escHtml(c.imeiNuevo)}</strong>${c.aDisponible && c.antes !== 'Disponible' ? ` · pasa de ${escHtml(c.antes)} a Disponible` : ''}${aviso(c)}`)}
                 ${muchos ? `<p style="font-size:0.8rem; color:var(--danger); margin-top:0.75rem;">⚠️ Hay ${revisar.length} Disponibles de la app que no vienen Disponibles en el Excel. ¿El archivo trae todos los equipos? Quedaron sin marcar: márcalos solo si de verdad no están. Si el archivo solo trae equipos nuevos, cierra esto y usa ⬆️ Cargar Excel.</p>` : ''}
                 ${seccion('🔍 No están Disponibles en el Excel: pasan a Por revisar', 'revisar', c => `IMEI ${escHtml(c.imei)} · estaba Disponible en la app${c.enExcel ? ` · en el Excel: <strong>${escHtml(c.enExcel)}</strong>` : ' · no viene en el Excel'}`)}
@@ -13615,8 +13848,13 @@
                 const hoy = eqHoy(), cambios = [], movs = [];
                 marcados.forEach(c => {
                     const e = porImei.get(c.imei);
-                    if (!e || e.estado !== c.antes) return;   // cambió mientras se revisaba (p. ej. se vendió): no se toca
-                    if (c.tipo === 'imei') {
+                    if (!e || e.estado !== c.antes && !(c.tipo === 'traslado' && cambios.includes(e))) return;   // cambió mientras se revisaba (p. ej. se vendió): no se toca
+                    if (c.tipo === 'traslado') {
+                        if (eqBodegaDe(e) !== c.de) return;
+                        e.bodega = c.a;
+                        e.ultimoMov = e.ultimoMov && cambios.includes(e) ? `${e.ultimoMov} · Traslado: ${c.de} → ${c.a}` : `Traslado: ${c.de} → ${c.a}`;
+                        movs.push([e.imei, eqNombre(e), `Traslado: ${c.de} → ${c.a}`, 'Conteo físico: está en esta bodega']);
+                    } else if (c.tipo === 'imei') {
                         if (porImei.has(c.imeiNuevo)) return;   // el IMEI correcto ya existe: no se duplica
                         e.imei = c.imeiNuevo;
                         if (c.aDisponible) e.estado = 'Disponible';
@@ -13631,7 +13869,7 @@
                         movs.push([e.imei, eqNombre(e), `Cambio de estado: ${c.antes} → ${nuevo}`, `Conteo físico: ${c.tipo === 'revisar' ? 'no apareció en la tienda' : 'está en la tienda'}`]);
                     }
                     e.fechaMov = hoy;
-                    cambios.push(e);
+                    if (!cambios.includes(e)) cambios.push(e);
                 });
                 if (cambios.length) {
                     await eqEscribirFilas(id, cambios, []);
@@ -13905,20 +14143,21 @@
 
         // Lee la pestaña Equipos y devuelve un Map imei → equipo (con su fila real en la hoja)
         async function eqLeerFilasEquipos(id) {
-            const r = await gapi.client.sheets.spreadsheets.values.get({ spreadsheetId: id, range: 'Equipos!A2:P' });
+            const r = await gapi.client.sheets.spreadsheets.values.get({ spreadsheetId: id, range: 'Equipos!A2:Q' });
             const porImei = new Map();
             (r.result.values || []).map(eqFilaAObjeto).forEach(e => { if (e.imei && !porImei.has(e.imei)) porImei.set(e.imei, e); });
             return porImei;
         }
 
         async function eqEscribirFilas(id, cambios, nuevos) {
+            if (cambios.length || nuevos.length) await eqAsegurarColumnaBodega(id);
             if (cambios.length) {
                 await gapi.client.sheets.spreadsheets.values.batchUpdate({ spreadsheetId: id, resource: { valueInputOption: 'RAW',
-                    data: cambios.map(e => ({ range: `Equipos!A${e.fila}:P${e.fila}`, values: [eqObjetoAFila(e)] })) } });
+                    data: cambios.map(e => ({ range: `Equipos!A${e.fila}:Q${e.fila}`, values: [eqObjetoAFila(e)] })) } });
             }
             if (nuevos.length) {
                 await gapi.client.sheets.spreadsheets.values.append({
-                    spreadsheetId: id, range: 'Equipos!A:P', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
+                    spreadsheetId: id, range: 'Equipos!A:Q', valueInputOption: 'RAW', insertDataOption: 'INSERT_ROWS',
                     resource: { values: nuevos.map(eqObjetoAFila) }
                 });
             }
@@ -13970,7 +14209,7 @@
                     // Ya estuvo en el inventario (p. ej. se vendió antes): empieza un ciclo nuevo
                     const antes = e.estado;
                     Object.assign(e, { estado: 'Por revisar', fechaIngreso: hoy, fechaMov: hoy, ultimoMov: `Retoma recibida en ${docName}`,
-                        costo: rt.valor, costoMant: 0, precioVenta: 0, remision: '', notas: eqAgregarNota(e, nota),
+                        costo: rt.valor, costoMant: 0, precioVenta: 0, remision: '', notas: eqAgregarNota(e, nota), bodega: EQ_BODEGA_PRINCIPAL,
                         ...(rt.bateria ? { bateria: rt.bateria } : {}) });
                     if (e.fila && !lote.cambios.includes(e)) lote.cambios.push(e);
                     lote.movs.push([rt.imei, eqNombre(e), 'Retoma recibida', `${detalle} · estaba ${antes}`]);
@@ -13980,7 +14219,7 @@
                     const nuevo = { imei: rt.imei, modelo: p.modelo || '', capacidad: p.capacidad || '', color: p.color || '', condicion: 'Usado',
                         bateria: rt.bateria || '', estado: 'Por revisar', fechaIngreso: hoy, fechaMov: hoy, ultimoMov: `Retoma recibida en ${docName}`,
                         costo: rt.valor, costoMant: 0, precioVenta: 0, remision: '', original: rt.descripcion,
-                        notas: [nota, p.ok && p.modelo ? '' : '⚠️ Revisar modelo / capacidad'].filter(Boolean).join(' · ') };
+                        notas: [nota, p.ok && p.modelo ? '' : '⚠️ Revisar modelo / capacidad'].filter(Boolean).join(' · '), bodega: EQ_BODEGA_PRINCIPAL };
                     porImei.set(rt.imei, nuevo);
                     lote.nuevos.push(nuevo);
                     lote.movs.push([rt.imei, eqNombre(nuevo), 'Retoma recibida', detalle]);
@@ -14028,7 +14267,7 @@
                     const antes = e.estado;
                     if (aInventario) {
                         Object.assign(e, { estado: 'Por revisar', fechaIngreso: hoy, fechaMov: hoy, ultimoMov: ultimo,
-                            precioVenta: 0, remision: '', notas: eqAgregarNota(e, `Garantía ${docName}: ${motivo}`) });
+                            precioVenta: 0, remision: '', notas: eqAgregarNota(e, `Garantía ${docName}: ${motivo}`), bodega: EQ_BODEGA_PRINCIPAL });
                     } else {
                         Object.assign(e, { estado: 'De baja', fechaMov: hoy, ultimoMov: ultimo,
                             notas: eqAgregarNota(e, `${destino === 'proveedor' ? 'Devuelto al proveedor' : 'Pérdida'} por garantía ${docName}`) });
@@ -14040,7 +14279,7 @@
                     const nuevo = { imei, modelo: p.modelo || '', capacidad: p.capacidad || '', color: p.color || '', condicion: 'Usado',
                         bateria: '', estado: 'Por revisar', fechaIngreso: hoy, fechaMov: hoy, ultimoMov: ultimo,
                         costo: dato.entra.precio || 0, costoMant: 0, precioVenta: 0, remision: '', original: dato.entra.descripcion || '',
-                        notas: [`Garantía ${docName}: ${motivo}`, p.ok && p.modelo ? '' : '⚠️ Revisar modelo / capacidad'].filter(Boolean).join(' · ') };
+                        notas: [`Garantía ${docName}: ${motivo}`, p.ok && p.modelo ? '' : '⚠️ Revisar modelo / capacidad'].filter(Boolean).join(' · '), bodega: EQ_BODEGA_PRINCIPAL };
                     porImei.set(imei, nuevo);
                     lote.nuevos.push(nuevo);
                     lote.movs.push([imei, eqNombre(nuevo), 'Entra por garantía', `${docName} · costo ${formatMoney(dato.entra.precio || 0)}`]);
@@ -14270,13 +14509,14 @@
             }
             if (eqLimpiarImei(campo.value) !== imei || !eqSheetId) return;   // cambió mientras consultaba / aún no hay inventario
             const e = eqEquipos.find(x => x.imei === imei);
+            const enBodega = e && eqHayBodegas() ? ` · Bodega <strong>${escHtml(eqBodegaDe(e))}</strong>` : '';
             let html, fondo, color;
             if (!e) {
                 html = 'ℹ️ Este IMEI no está en el inventario de equipos.';
                 fondo = 'var(--gray-100)'; color = 'var(--gray-700)';
             } else if (e.estado === 'Disponible') {
                 const precio = eqPrecioDe(e.modelo, e.capacidad, e.condicion);
-                html = `✅ En inventario: <strong>${escHtml(eqNombre(e))}</strong> · Disponible${precio ? ` · Precio de lista ${formatMoney(precio)}` : ''}`;
+                html = `✅ En inventario: <strong>${escHtml(eqNombre(e))}</strong> · Disponible${enBodega}${precio ? ` · Precio de lista ${formatMoney(precio)}` : ''}`;
                 fondo = '#dcfce7'; color = '#166534';
                 const desc = document.getElementById('item-descripcion');
                 if (desc && !desc.value.trim()) desc.value = eqNombre(e);
@@ -14284,7 +14524,7 @@
                 html = `⚠️ <strong>${escHtml(eqNombre(e))}</strong> figura como <strong>VENDIDO</strong>${e.remision ? ` en ${escHtml(e.remision)}` : ''}${e.fechaMov ? ` (${eqFechaCorta(e.fechaMov)})` : ''}. Revisa el IMEI antes de continuar.`;
                 fondo = '#fee2e2'; color = '#991b1b';
             } else {
-                html = `⚠️ <strong>${escHtml(eqNombre(e))}</strong> figura como <strong>${escHtml(e.estado)}</strong>. Confirma con el administrador antes de venderlo.`;
+                html = `⚠️ <strong>${escHtml(eqNombre(e))}</strong> figura como <strong>${escHtml(e.estado)}</strong>${enBodega}. Confirma con el administrador antes de venderlo.`;
                 fondo = '#fef3c7'; color = '#92400e';
             }
             info.innerHTML = html;

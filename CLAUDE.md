@@ -91,7 +91,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 | Sesión de Google     | `ses…`, `menu-cerrar-sesion` | Recuerda la cuenta y el permiso vigente en este celular para no pedir la cuenta en cada ingreso; "Cerrar sesión de Google" en el menú. El chip del encabezado dice "📴 Sin internet" sin red (`sesEstadoRed`, eventos `online`/`offline`) |
 | Configuración del negocio | `CONFIG_NEGOCIO`, `neg…` | Lo que cambia entre negocios (Skadii, IMAX): nombre, teléfono, logo del comprobante, títulos de hojas, carpetas, medios de pago con recargos y cobros, asesores de transición, prestadores iniciales, accesorios |
 | Asesores             | `ase…`           | Lista de asesores desde `CLAVES-ASESORES-V2` (activos, `solo_remisiones`), respaldo en el celular y lectura tolerante del archivo |
-| Equipos              | `eq…`            | Inventario de iPhones por IMEI en la hoja `INVENTARIO-EQUIPOS-SKADII` (Equipos / Movimientos / Precios); se mueve solo con Remisiones, Anulación y Garantías |
+| Equipos              | `eq…`            | Inventario de iPhones por IMEI en la hoja `INVENTARIO-EQUIPOS-SKADII` (Equipos / Movimientos / Precios), en dos bodegas (Skadii y Sirley); se mueve solo con Remisiones, Anulación y Garantías |
 
 ### Configuración del negocio (`CONFIG_NEGOCIO`, al inicio del script)
 - Todo valor propio del negocio vive ahí y el resto del código lo lee de ese objeto (meta del plan de
@@ -204,8 +204,8 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
 
 ### Equipos (inventario de iPhones, `eq…`)
 - Traído del módulo de IMAX. Vive en la hoja de Google `CONFIG_NEGOCIO.hojaInventario` (`INVENTARIO-EQUIPOS-SKADII`,
-  carpeta principal; se crea la primera vez que el administrador guarda algo) con las pestañas **Equipos** (16 columnas,
-  `EQ_COLUMNAS`, una fila por IMEI), **Movimientos** (Fecha, IMEI, Equipo, Movimiento, Detalle, Usuario) y **Precios**
+  carpeta principal; se crea la primera vez que el administrador guarda algo) con las pestañas **Equipos** (17 columnas,
+  `EQ_COLUMNAS`, una fila por IMEI; la 17, **Bodega** (Q), se agregó al final), **Movimientos** (Fecha, IMEI, Equipo, Movimiento, Detalle, Usuario) y **Precios**
   (Modelo, Capacidad, Precio, Condición). Todo se escribe con `valueInputOption: 'RAW'`.
 - **Lista de precios por condición** (decisión del usuario, dic. 2026: los volantes traen nuevo y seminuevo): la columna
   Condición dice `Nuevo`, `Usado` (también se lee "Seminuevo") o vacío (vale para los dos; así quedan las filas de antes, que
@@ -225,6 +225,20 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   los agotados no van; los precios dudosos de los volantes se cargaron tal cual y el administrador los corrige en el cuadro.
 - Modelos como en la retoma: `Air`, `16e`, `17e`, `Duo`. Al leer un texto (`eqParsearEquipo`), "iPhone 17 Air" = `Air` y
   "iPhone Duo" = `Duo`; un "Air"/"Duo" sin "iPhone" ni número sigue sin leerse. `eqOrdenModelo` pone el Air con los 17.
+- **Bodegas** (decisión del usuario, dic. 2026: inventario inicial de dos bodegas, Skadii y Sirley):
+  `CONFIG_NEGOCIO.bodegas` (`EQ_BODEGAS`; la primera, `EQ_BODEGA_PRINCIPAL`, es la principal). La bodega va en la columna
+  Bodega; una fila sin bodega (las de antes) es de la principal (`eqBodegaDe`). En las hojas que no la tenían, `Q1` se
+  escribe la primera vez que se guarda un equipo (`eqAsegurarColumnaBodega`). Los nombres se comparan sin tildes,
+  mayúsculas, "Bodega de" ni letras dobles ("Skaddi" = Skadii, `eqBodegaNorm` / `eqBodegaClave`). En 📱 Equipos: botones
+  Todas / Skadii / Sirley (`eq-filtro-bodega`, `eqSetBodega`; las tarjetas, los estados y el costo en stock cuentan la bodega
+  elegida), el chip 🏬 en cada equipo, cuántos de cada bodega en la caja (viendo Todas) y el buscador también busca la
+  bodega. ✏️ Editar tiene la bodega (`eq-f-bodega`); cambiarla deja el movimiento "Traslado: A → B". El aviso del IMEI en
+  Remisiones dice la bodega. Las retomas y lo que entra por garantía van a la principal; una venta no cambia la bodega.
+- **IMEI malo** (los Excel traían IMEI de 14 o 16 dígitos, o que no cuadran con el dígito de control): `eqImeiValido`
+  (15 dígitos + Luhn). Al cargar entran en **Por revisar** con la nota de qué revisar (`eqImeiProblema`; con 14 dígitos
+  sugiere el último). Solo un IMEI que no es válido se puede corregir en ✏️ Editar (`eq-f-imei-aviso`): la fila es la
+  misma, la nota pasa a "IMEI anterior: …" (`eqQuitarNotaImei`) y queda el movimiento "IMEI corregido". Una carga o
+  conteo con los 15 dígitos de un IMEI al que le faltaba el último también lo propone corregir (`eqImeiCorregidoDe`).
 - Los asesores ven Disponible y En mantenimiento. El modo administrador (permiso `administrador` + clave) ve costos y
   márgenes, agrega/edita equipos, carga el Excel, edita precios y coteja el conteo; se cierra al salir del módulo o tras
   5 minutos en segundo plano (`eqSalirAdmin`). Guardar equipo, precios, aplicar conteo y deshacer conteo van con `sinDobleToque`.
@@ -238,6 +252,16 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   "Continuar" (`sinDobleToque`). Si no reconoce el IMEI (o el equipo, al cargar), el administrador elige la columna y queda
   recordada en el celular para los Excel con los mismos encabezados (`skadii-eq-columnas`, solo posiciones). Un estado que
   la app no conoce entra como Por revisar con el del Excel en Notas (`eqEstadoDeExcel`). El conteo puede traer solo IMEI.
+  Desde las bodegas el cuadro también pide **la bodega** de esos equipos (`eq-col-bodegas`, obligatoria salvo que el Excel
+  traiga su columna Bodega / Ubicación / Sede), ya elegida si el nombre del archivo la dice (`eqBodegaDeTexto`:
+  "Bodega_de_Sirley.xlsx"); no se recuerda con las columnas. Con dos bodegas **el conteo siempre pasa por el cuadro** y solo
+  revisa los Disponibles de su bodega (`eqCompararConteo(..., alcance)`): los de la otra no se tocan, y un equipo contado que
+  la app tiene en otra bodega se propone trasladar (tipo `traslado`).
+  Formato del informe de inventario (Bodega Skadii): "Nombre producto" con el IMEI al final ("iPhone 12-128- 3569…":
+  `eqImeiDeExcel` toma el número de 8 a 17 dígitos sin pegarle "12-128", y el nombre queda sin él), "Total en productos"
+  (cantidad: 0 = se omite, más de 1 = nota) y "Valor unitario"; también "Costo real". Lo que va entre paréntesis en el nombre
+  pasa a notas; "SEMI" = Usado; "SIM FISICA", "COLOR", "SEMI", "RETOMA" no son color; un "75%" del nombre es la batería
+  (`eqBateriaDeExcel` lee también 0,81); un costo negativo no se carga (nota); un "Max" sin "Pro" deja nota.
   Ojo: `eqImeiDeExcel` (limpia la celda del Excel) no es `eqLimpiarImei` (la de las conexiones con los demás módulos).
 - Conexiones (`eqRegistrarDesdeRemision`, `eqRevertirAnulacion`, `eqRegistrarDesdeGarantia`, `eqRegistrarDesdeMantenimiento`
   → `eqAplicarOperacion`): venta de equipo propio → Vendido; retoma (solo iPhone) → Por revisar con costo = valor de la
