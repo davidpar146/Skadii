@@ -270,6 +270,12 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   (cantidad: 0 = se omite, más de 1 = nota) y "Valor unitario"; también "Costo real". Lo que va entre paréntesis en el nombre
   pasa a notas; "SEMI" = Usado; "SIM FISICA", "COLOR", "SEMI", "RETOMA" no son color; un "75%" del nombre es la batería
   (`eqBateriaDeExcel` lee también 0,81); un costo negativo no se carga (nota); un "Max" sin "Pro" deja nota.
+  **Formato común con el programa multi-empresas** (decisión del usuario, dic. 2026: un solo archivo para los dos;
+  plantilla `Plantilla_carga_equipos.xlsx`, pestaña "Equipos"): Nombre, Propiedad (Propio / Consignación), Dueño, IMEI, Estado,
+  Fecha de último movimiento (= fecha de ingreso aquí), Costo, Batería, Condición, Bodega y Notas. Una fila "Consignación" o
+  "Prestado" es de otro dueño y se omite, como en el formato de IMAX, **salvo** que su bodega (columna Bodega o la elegida en el
+  cuadro) sea una bodega de la tienda que no es la principal (Sirley, `eqEsBodegaPrestador`): esa entra a esa bodega.
+  El multi-empresas ignora Bodega y Notas; esta app ignora Dueño.
   Ojo: `eqImeiDeExcel` (limpia la celda del Excel) no es `eqLimpiarImei` (la de las conexiones con los demás módulos).
 - Conexiones (`eqRegistrarDesdeRemision`, `eqRevertirAnulacion`, `eqRegistrarDesdeGarantia`, `eqRegistrarDesdeMantenimiento`
   → `eqAplicarOperacion`): venta de equipo propio → Vendido; retoma (solo iPhone) → Por revisar con costo = valor de la

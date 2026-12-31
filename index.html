@@ -13199,7 +13199,7 @@
             prop: ['propiedad', 'propietario', 'dueno', 'origen', 'tipo de equipo'],
             est: ['estado', 'estado del equipo', 'status', 'situacion'],
             fecha: ['fecha ingreso', 'fecha de ingreso', 'fecha compra', 'fecha de compra', 'fecha entrada', 'fecha de entrada',
-                'fecha del ultimo movimiento', 'fecha'],
+                'fecha del ultimo movimiento', 'fecha de ultimo movimiento', 'fecha ultimo movimiento', 'fecha'],
             mov: ['ultimo movimiento'],
             costo: ['costo', 'costo compra', 'costo de compra', 'precio compra', 'precio de compra', 'valor compra',
                 'valor de compra', 'costo unitario', 'valor costo', 'costo real', 'valor unitario', 'costo promedio'],
@@ -13395,7 +13395,11 @@
                 if (!imei) { omitidos.push(`${desc}: sin IMEI`); return; }
                 const cant = c.cant != null && c.cant >= 0 && v(f, c.cant) !== '' ? parseFloat(v(f, c.cant).replace(',', '.')) : null;
                 if (cant === 0) { omitidos.push(`${desc || 'Sin nombre'} (${imei}): sin existencias (cantidad 0)`); return; }
-                if (/consignaci|prestad/i.test(v(f, c.prop))) { omitidos.push(`${desc || imei} (${imei}): equipo prestado`); return; }
+                // Prestado / en consignación: es de otro dueño y no entra, salvo que sea de una bodega de la tienda (la de
+                // Sirley: su Bodega en el Excel o la elegida en el cuadro), como en el formato común con el programa multi-empresas
+                if (/consignaci|prestad/i.test(v(f, c.prop)) && !eqEsBodegaPrestador(eqBodegaNorm(v(f, c.bod)) || bodega)) {
+                    omitidos.push(`${desc || imei} (${imei}): equipo prestado`); return;
+                }
                 // Lo que va entre paréntesis es una nota, no parte del nombre: "(-$95,000.00 accesorios facturados aparte)"
                 const notasNombre = [...desc.matchAll(/\(([^)]*)\)/g)].map(m => m[1].trim()).filter(Boolean);
                 const descLimpia = desc.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
