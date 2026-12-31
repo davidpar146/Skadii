@@ -5352,6 +5352,7 @@
                 marcarCampoFaltante('prest-chips-list', '⚠️ Selecciona quién presta el equipo');
                 return;
             }
+            if (!eqRemConfirmarBodega(imei, currentEstado, prestadoPor)) return;   // ¿propio o de la bodega de Sirley?
             if (!confirmarImeiDudoso(imei, 'item-imei')) return;
 
             const costo = parsearValor(document.getElementById('item-costo').value);
@@ -12402,6 +12403,54 @@
         function eqBodegasConocidas() {
             return [...new Set([...EQ_BODEGAS, ...eqEquipos.map(eqBodegaDe)])].filter(Boolean);
         }
+        // ----- Bodega en Remisiones y Garantías (decisión del usuario, dic. 2026) -----
+        // Un equipo de la bodega principal es propio; uno de otra bodega de la lista se vende como "Prestado" por el
+        // prestador que se llama como la bodega (Sirley → SIRLEY: así se le paga en 💰 Pagar Prestadores).
+        function eqEsBodegaPrestador(nombre) {
+            const k = eqBodegaClave(nombre);
+            return !!k && EQ_BODEGAS.slice(1).some(b => eqBodegaClave(b) === k);
+        }
+        function eqPrestadorDeBodega(bodega) {
+            const k = eqBodegaClave(bodega);
+            const p = (prestadoresLista || []).find(x => x && eqBodegaClave(x.nombre) === k);
+            return p ? p.nombre : String(bodega || '').toUpperCase();
+        }
+        // Cómo debe ir este IMEI en la remisión según 📱 Equipos (inventario ya leído): { estado, bodega, prestador }.
+        // null si no hay bodegas, no se ha leído el inventario, no está o ya no está en stock (vendido / de baja).
+        function eqRemEstadoSugerido(imei) {
+            if (EQ_BODEGAS.length < 2 || !eqCargado || !eqSheetId) return null;
+            const e = eqEquipos.find(x => x.imei === eqLimpiarImei(imei));
+            if (!e || e.estado === 'Vendido' || e.estado === 'De baja') return null;
+            const bodega = eqBodegaDe(e);
+            if (bodega === EQ_BODEGA_PRINCIPAL) return { estado: 'propio', bodega, prestador: '' };
+            return EQ_BODEGAS.includes(bodega) ? { estado: 'prestado', bodega, prestador: eqPrestadorDeBodega(bodega) } : null;
+        }
+        function eqRemNoCoincide(sug, estado, prestadoPor) {
+            return !!sug && (sug.estado !== estado || (estado === 'prestado' && eqBodegaClave(prestadoPor) !== eqBodegaClave(sug.bodega)));
+        }
+        // Marca en el formulario del dispositivo lo que dice 📱 Equipos (Propio, o Prestado por SIRLEY)
+        function eqRemAplicarSugerido(sug) {
+            setEstado(sug.estado);
+            if (sug.estado !== 'prestado') return;
+            const buscar = document.getElementById('prest-buscar');
+            if (buscar) buscar.value = sug.prestador;   // así se ve el prestador elegido aunque no esté entre los 5 primeros
+            prestadoresSeleccionar(sug.prestador);
+        }
+        // Al agregar el dispositivo: si no coincide con la bodega del equipo, pregunta; "Cancelar" lo deja como debe ir
+        function eqRemConfirmarBodega(imei, estado, prestadoPor) {
+            const sug = eqRemEstadoSugerido(imei);
+            if (!eqRemNoCoincide(sug, estado, prestadoPor)) return true;
+            const debe = sug.estado === 'prestado' ? `Prestado por ${sug.prestador}` : 'Propio';
+            const dice = estado === 'prestado' ? `Prestado por ${prestadoPor}` : 'Propio';
+            if (confirm(`⚠️ Según 📱 Equipos este equipo es de la bodega ${sug.bodega}: debe ir como ${debe}.\n\n`
+                + `Está marcado como ${dice}. ¿Agregarlo así de todas formas?\n\n(Cancelar lo cambia a ${debe}.)`)) return true;
+            eqRemAplicarSugerido(sug);
+            document.getElementById('estado-propio')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            mostrarToast(sug.estado === 'prestado'
+                ? `✏️ Quedó como Prestado por ${sug.prestador}: revise el valor a pagar y toque Agregar` : '✏️ Quedó como Propio: toque Agregar', 6000);
+            return false;
+        }
+
         // La columna Bodega (Q) no existía en las hojas de antes: se escribe su nombre la primera vez que se guarda algo
         const eqColumnaBodegaLista = new Set();
         async function eqAsegurarColumnaBodega(id) {
@@ -14185,8 +14234,10 @@
         function eqProcesarRemision(dato, porImei, hoy, lote) {
             const docName = dato.docName;
             for (const it of dato.ventas || []) {
-                const detalle = `${docName} · ${formatMoney(it.valor)} · ${dato.usuario || ''}`;
+                const detalle = `${docName} · ${formatMoney(it.valor)} · ${dato.usuario || ''}${it.prestado ? ` · prestado por ${it.prestadoPor}` : ''}`;
                 const e = porImei.get(it.imei);
+                // Prestado: solo el equipo de una bodega que sigue en stock (los de otros prestadores no están aquí)
+                if (it.prestado && (!e || ((e.estado === 'Vendido' || e.estado === 'De baja') && e.remision !== docName))) continue;
                 if (!e) { lote.movs.push([it.imei, it.descripcion, 'Venta (no estaba en el inventario)', detalle]); continue; }
                 if (e.estado === 'Vendido' && e.remision === docName) {   // ya se aplicó (reintento): solo el movimiento
                     lote.movs.push([it.imei, eqNombre(e), 'Venta', detalle]); continue;
@@ -14292,7 +14343,10 @@
                 const e = porImei.get(imei);
                 const ultimo = `Entregado en garantía (${docName})`;
                 const detalle = `${docName} · cambio de Remision-${dato.remisionOriginal || '?'} · ${formatMoney(dato.sale.precio || 0)}`;
-                if (!e) {
+                // Prestado (p. ej. por SIRLEY, de su bodega): solo si sigue en stock; los de otros prestadores no están aquí
+                if (dato.sale.prestado && (!e || ((e.estado === 'Vendido' || e.estado === 'De baja') && e.ultimoMov !== ultimo))) {
+                    // nada que mover
+                } else if (!e) {
                     lote.movs.push([imei, dato.sale.descripcion || '', 'Salida por garantía (no estaba en el inventario)', detalle]);
                 } else if (e.ultimoMov === ultimo) {   // ya se aplicó
                     lote.movs.push([imei, eqNombre(e), 'Salida por garantía', detalle]);
@@ -14418,9 +14472,13 @@
             const vistos = new Set(), ventas = [], retomas = [];
             (documento.items || []).forEach(i => {
                 const imei = eqLimpiarImei(i.imei);
-                if (i.tipo === 'accesorio' || i.estado !== 'propio' || !imei || vistos.has(imei)) return;
+                if (i.tipo === 'accesorio' || !imei || vistos.has(imei)) return;
+                // Un prestado solo si es de una bodega (Prestado por SIRLEY, de su bodega); los de los demás prestadores
+                // no se tocan, como siempre
+                const prestado = i.estado === 'prestado';
+                if (i.estado !== 'propio' && !(prestado && eqEsBodegaPrestador(i.prestadoPor))) return;
                 vistos.add(imei);
-                ventas.push({ imei, descripcion: i.descripcion || '', valor: i.valor || 0 });
+                ventas.push({ imei, descripcion: i.descripcion || '', valor: i.valor || 0, ...(prestado ? { prestado: true, prestadoPor: i.prestadoPor || '' } : {}) });
             });
             (documento.payments || []).forEach(p => {
                 const rt = p.retomaItem;
@@ -14456,12 +14514,15 @@
             }
         }
 
-        // Cambio por garantía (después de guardarla). Los prestados que salen no se tocan (van a Pagar Prestadores).
+        // Cambio por garantía (después de guardarla). Los prestados que salen no se tocan (van a Pagar Prestadores), salvo los
+        // de una bodega (Prestado por SIRLEY): esos también salen de 📱 Equipos.
         async function eqRegistrarDesdeGarantia(doc, docName) {
             if (!doc) return;
             const entra = doc.equipo_que_entra || {}, sale = doc.equipo_que_sale || {};
             const imeiEntra = eqLimpiarImei(entra.imei);
-            const imeiSale = sale.estado === 'prestado' ? '' : eqLimpiarImei(sale.imei);
+            const salePrestado = sale.estado === 'prestado';
+            const imeiSale = salePrestado && !eqEsBodegaPrestador(sale.prestadoPor)
+                ? '' : eqLimpiarImei(sale.imei);   // prestado: solo si es de una bodega (Prestado por SIRLEY)
             if (!imeiEntra && !imeiSale) return;
             const dato = {
                 tipo: 'inventario', accion: 'garantia', docName,
@@ -14469,7 +14530,7 @@
                 motivo: (doc.motivo && (doc.motivo.descripcion || doc.motivo.tipo)) || '',
                 remisionOriginal: doc.remision_original || '',
                 entra: imeiEntra ? { imei: imeiEntra, descripcion: entra.descripcion || '', precio: entra.precio || 0, destino: entra.destino || 'inventario' } : null,
-                sale: imeiSale ? { imei: imeiSale, descripcion: sale.descripcion || '', precio: sale.precio || 0 } : null
+                sale: imeiSale ? { imei: imeiSale, descripcion: sale.descripcion || '', precio: sale.precio || 0, ...(salePrestado ? { prestado: true } : {}) } : null
             };
             try {
                 await eqAplicarOperacion(dato, false);
@@ -14526,6 +14587,15 @@
             } else {
                 html = `⚠️ <strong>${escHtml(eqNombre(e))}</strong> figura como <strong>${escHtml(e.estado)}</strong>${enBodega}. Confirma con el administrador antes de venderlo.`;
                 fondo = '#fef3c7'; color = '#92400e';
+            }
+            const sug = eqRemEstadoSugerido(imei);
+            if (sug) {
+                html += sug.estado === 'prestado'
+                    ? `<br>🤝 Es de la bodega <strong>${escHtml(sug.bodega)}</strong>: va como <strong>Prestado por ${escHtml(sug.prestador)}</strong>.`
+                    : `<br>🏢 Es <strong>propio</strong> (bodega ${escHtml(sug.bodega)}).`;
+                if (!currentEstado) eqRemAplicarSugerido(sug);   // si el asesor ya eligió, no se cambia: se avisa
+                else if (eqRemNoCoincide(sug, currentEstado, document.getElementById('item-prestado-por').value))
+                    html += ` <strong>⚠️ Revise el estado del equipo: está marcado distinto.</strong>`;
             }
             info.innerHTML = html;
             info.style.background = fondo; info.style.color = color;
