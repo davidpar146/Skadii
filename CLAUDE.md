@@ -232,8 +232,16 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   mayúsculas, "Bodega de" ni letras dobles ("Skaddi" = Skadii, `eqBodegaNorm` / `eqBodegaClave`). En 📱 Equipos: botones
   Todas / Skadii / Sirley (`eq-filtro-bodega`, `eqSetBodega`; las tarjetas, los estados y el costo en stock cuentan la bodega
   elegida), el chip 🏬 en cada equipo, cuántos de cada bodega en la caja (viendo Todas) y el buscador también busca la
-  bodega. ✏️ Editar tiene la bodega (`eq-f-bodega`); cambiarla deja el movimiento "Traslado: A → B". El aviso del IMEI en
-  Remisiones dice la bodega. Las retomas y lo que entra por garantía van a la principal; una venta no cambia la bodega.
+  bodega. ✏️ Editar tiene la bodega (`eq-f-bodega`); cambiarla deja el movimiento "Traslado: A → B" (solo el administrador
+  traslada y cambia estados; los asesores ven la disponibilidad de las dos). Las retomas y lo que entra por garantía van a la
+  principal; una venta no cambia la bodega.
+- **Propio o de Sirley en la remisión** (decisión del usuario, dic. 2026: que el asesor no se equivoque): un equipo de la
+  principal es **Propio**; uno de otra bodega se vende como **Prestado por** el prestador que se llama como la bodega
+  (Sirley → SIRLEY, `eqPrestadorDeBodega`; así se le paga en 💰 Pagar Prestadores). El aviso del IMEI (`eqRemisionRevisarImei`)
+  lo dice y, si el asesor aún no eligió, lo marca solo (`eqRemAplicarSugerido`); si eligió distinto, avisa, y al agregar el
+  dispositivo pregunta (`eqRemConfirmarBodega`: Cancelar lo cambia a como debe ir). Solo con el inventario ya leído y el
+  equipo en stock (`eqRemEstadoSugerido`); el valor a pagar sigue escribiéndolo el asesor. Vendido así (o en una garantía
+  que sale prestada por SIRLEY) el equipo pasa a Vendido en 📱 Equipos (`eqEsBodegaPrestador`); los demás prestados no se tocan.
 - **IMEI malo** (los Excel traían IMEI de 14 o 16 dígitos, o que no cuadran con el dígito de control): `eqImeiValido`
   (15 dígitos + Luhn). Al cargar entran en **Por revisar** con la nota de qué revisar (`eqImeiProblema`; con 14 dígitos
   sugiere el último). Solo un IMEI que no es válido se puede corregir en ✏️ Editar (`eq-f-imei-aviso`): la fila es la
@@ -269,7 +277,7 @@ Respetar SIEMPRE el prefijo del módulo al añadir código:
   que entra, Por revisar (o De baja si va al proveedor o es pérdida); mantenimiento de un equipo **de la tienda** → En
   mantenimiento al ingresar; al cerrarlo, Entregado → Disponible y No reparado → Por revisar, y el precio final se suma al
   costo de mantenimiento (un Vendido o De baja no se "revive": queda una nota para verificar). Los prestados y los equipos
-  de clientes nunca se tocan. Si no existe la hoja, no se hace nada.
+  de clientes nunca se tocan, salvo el prestado por la dueña de una bodega (SIRLEY). Si no existe la hoja, no se hace nada.
 - **Si el inventario falla, la operación ya quedó guardada**: el paso va a la cola automática como
   `{tipo: 'inventario', accion: 'remision'|'anulacion'|'garantia'|'mantenimiento', docName, ...}`. Es idempotente: cada
   cambio revisa si ya se aplicó (estado / "Último movimiento" con el mismo documento) y al reintentar no se escriben los
